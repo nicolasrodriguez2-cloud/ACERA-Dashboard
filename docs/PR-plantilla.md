@@ -81,7 +81,8 @@ Notas:
 
 ## Plantilla del Issue `alerta-dashboard`
 
-Título del Issue: `Alerta del dashboard AAAA-MM-DD`. Etiqueta: `alerta-dashboard`.
+Título del Issue: `alerta-dashboard` (si ya hay uno abierto con ese título, la Action lo
+actualiza en vez de abrir otro). Etiqueta `alerta-dashboard`, si existe en el repo.
 
 ```markdown
 # Alerta del dashboard: la corrida del AAAA-MM-DD no generó nada
@@ -100,3 +101,15 @@ dashboard anterior sigue vigente.
 2. Súbelo de nuevo: la Action vuelve a correr sola.
 3. Cuando la corrida termine bien, cierra este Issue.
 ```
+
+## Nota para la Action
+
+- En una rama `datos/AAAA-MM`, `procesar` debe recibir **`--base-diff` con el `estado/` de `main`**
+  (la Action descarga `main` en `base/` y pasa `--base-diff base/estado`). Si se usara el
+  `estado/` de la propia rama, el resumen compararía contra lo ya procesado y mostraría "sin
+  cambios" aunque el PR siga abierto.
+- `--base-ids` es el `estado/` de la rama si ya existe (así los ids no cambian entre corridas del
+  mismo mes) y, si no, el de `main`.
+- La Action nunca escribe en `main`, nunca fusiona ni fuerza un push: si la rama `datos/AAAA-MM`
+  ya existe (el CSV se subió dos veces el mismo mes) solo se le trae `entrada/` desde `main`, así
+  que los commits de la investigación se conservan.
