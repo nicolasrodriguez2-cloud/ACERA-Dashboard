@@ -8,12 +8,14 @@ mecánico sin gastar tokens; Claude solo investiga lo nuevo, y tú revisas y fus
 
 1. En GitHub, sube `entrada/Mapa de Proyectos ACERA.csv` (reemplaza el anterior) y el PDF del
    boletín en `entrada/boletines/`. Se hace desde la web: **Add file → Upload files**, a la rama
-   `main`.
+   `main`. El orden da igual y pueden ser dos subidas separadas: cada vez que cambia el CSV o un
+   boletín, la Action vuelve a correr y actualiza el mismo PR (sin perder lo que Claude ya
+   haya hecho en la rama).
 2. Espera unos minutos. La Action valida el CSV y abre un PR llamado `Datos AAAA-MM` con el
    resumen de cambios y un comentario "N pendientes por investigar".
    - Si algo está mal en los datos, en vez del PR abre un Issue `alerta-dashboard` que dice qué
      corregir. Corrige el archivo, súbelo de nuevo y cierra el Issue.
-   - Si el CSV es idéntico al del mes anterior, no hace nada.
+   - Si no hay nada nuevo (mismo CSV y mismos boletines que lo ya aprobado), no hace nada.
 3. En Claude Code pide: **"investiga pendientes"**. Claude busca solo lo que falta y guarda cada
    dato con su fuente, en commits sobre la misma rama `datos/AAAA-MM`. El HTML se rehace solo.
 4. Revisa el PR (cambios, discrepancias y la muestra para auditar) y **fusiónalo tú**. Al
@@ -37,7 +39,7 @@ En el repo: **Settings → Actions → General → Workflow permissions**:
 ## Las pruebas no corren solas en el PR de la Action
 
 Los commits y PR que crea la Action usan el `GITHUB_TOKEN`, y GitHub no dispara otros workflows
-por ellos. Por eso el job `pruebas` (que corre en tus propios push y PR) no se ejecuta solo en
+por ellos. Por eso el workflow `pruebas` (que corre en tus propios push y PR) no se ejecuta solo en
 el PR `Datos AAAA-MM`. No es un error. Si quieres verlas ahí, haz cualquier commit en la rama o
 corre las pruebas en tu computador (abajo).
 
