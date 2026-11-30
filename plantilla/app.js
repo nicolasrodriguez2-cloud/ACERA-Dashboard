@@ -145,6 +145,7 @@
       const rotulo = `${g.nombre}: ${g.rotuloValor} (${M.fmtPct(frac)})`;
       if (g.alPulsar) {
         grupo.setAttribute("tabindex", "0");
+        if (g.clave) grupo.setAttribute("data-clave", g.clave);
         grupo.setAttribute("role", "button");
         grupo.setAttribute("aria-label", rotulo);
         grupo.style.cursor = "pointer";
@@ -168,7 +169,7 @@
       m.style.background = it.color;
       const partes = [m, el("span", { class: "nombre", text: it.nombre }), el("span", { class: "cifra", text: it.cifra })];
       if (!it.alPulsar) return el("li", {}, ...partes);
-      const b = el("button", { type: "button", "aria-pressed": it.pulsado ? "true" : "false" }, ...partes);
+      const b = el("button", { type: "button", "data-clave": it.clave, "aria-pressed": it.pulsado ? "true" : "false" }, ...partes);
       b.addEventListener("click", it.alPulsar);
       return el("li", {}, b);
     }));
@@ -249,7 +250,7 @@
     const cont = vaciar($("estados"));
     const conteo = new Map(sumarPor(proyectos, (p) => p.estado, () => 1));
     for (const e of datos.estados) {
-      const b = el("button", { type: "button", class: "chip", "aria-pressed": estado.estados.has(e) ? "true" : "false" },
+      const b = el("button", { type: "button", class: "chip", "data-clave": "estado:" + e, "aria-pressed": estado.estados.has(e) ? "true" : "false" },
         `${e} (${fmt0(conteo.get(e) || 0)})`);
       b.addEventListener("click", () => {
         if (estado.estados.has(e)) estado.estados.delete(e); else estado.estados.add(e);
@@ -300,7 +301,7 @@
     const propios = pares.filter(([t]) => tieneColorPropio(colorTecnologia, t));
     const resto = pares.filter(([t]) => !tieneColorPropio(colorTecnologia, t));
     const segs = propios.map(([t, v]) => ({
-      nombre: t, valor: v, color: colorTecnologia.get(t), rotuloValor: fmt0(v) + " MW",
+      clave: "tec:" + t, nombre: t, valor: v, color: colorTecnologia.get(t), rotuloValor: fmt0(v) + " MW",
       atenuado: estado.tecnologia && estado.tecnologia !== t, alPulsar: () => alternarTecnologia(t),
     }));
     const vResto = resto.reduce((a, [, v]) => a + v, 0);
@@ -315,7 +316,7 @@
       centroRotulo: sel ? "de los MW" : "MW en total",
     }));
     cont.append(leyendaDona(pares.map(([t, v]) => ({
-      nombre: t, color: colorTecnologia.get(t), cifra: `${fmt0(v)} MW · ${M.fmtPct(v / total)}`,
+      clave: "leyenda-tec:" + t, nombre: t, color: colorTecnologia.get(t), cifra: `${fmt0(v)} MW · ${M.fmtPct(v / total)}`,
       pulsado: estado.tecnologia === t, alPulsar: () => alternarTecnologia(t),
     }))));
     cont.after(tablaDatos("MW de generación por tecnología", ["Tecnología", "MW", "%"],
@@ -352,11 +353,15 @@
     cont.append(tablaDatos("MW por titular", ["Titular", "MW"], filas.map((f) => [f.nombre, fmt0(f.total)])));
   }
 
+  // Con datos internos la cifra mezcla fuentes públicas e internas: el rótulo lo dice.
+  const FUENTE = datos.con_interno ? "con fuente pública o interna" : "con fuente pública";
+
   function textoCobertura(c, sustantivo) {
-    return `${fmt0(c.proyectosConDato)} de ${fmt0(c.proyectosTotal)} proyectos con almacenamiento tienen ${sustantivo} identificado con fuente verificable.`;
+    return `${fmt0(c.proyectosConDato)} de ${fmt0(c.proyectosTotal)} proyectos con almacenamiento tienen ${sustantivo} identificado ${FUENTE}.`;
   }
 
   function dibujarProveedores(sel) {
+    $("ayuda-proveedores").textContent = `MWh de almacenamiento por proveedor identificado ${FUENTE}.`;
     const cont = vaciar($("proveedores"));
     if (sinEstados()) { cont.append(mensaje("Sin estados seleccionados.")); return; }
     const c = M.cobertura(sel, "bateria");
@@ -365,6 +370,12 @@
       el("span", { class: "pct", text: M.fmtPct(c.pctMwh) }),
       el("span", { class: "texto", text: "del MWh con proveedor identificado (cobertura)" })));
     cont.append(el("p", { class: "nota", text: textoCobertura(c, "proveedor") }));
+    if (datos.con_interno) {
+      const mwhInterno = M.cobertura(sel.filter((p) => p.bateria && p.bateria.interno), "bateria").mwhConProveedor;
+      if (mwhInterno > 0) {
+        cont.append(el("p", { class: "nota", text: `La cobertura incluye ${fmt0(mwhInterno)} MWh de datos internos de BYD (marcados «interno» en la tabla), no públicos.` }));
+      }
+    }
     if (!(c.mwhTotal > 0)) {
       cont.append(mensaje("La selección no tiene proyectos con MWh de almacenamiento."));
       return;
@@ -396,7 +407,7 @@
   function dibujarEpc(sel) {
     const selector = vaciar($("selector-constructora"));
     for (const [campo, rotulo] of [["epc", "EPC"], ["bop", "BoP"]]) {
-      const b = el("button", { type: "button", class: "chip", "aria-pressed": estado.constructora === campo ? "true" : "false", text: rotulo });
+      const b = el("button", { type: "button", class: "chip", "data-clave": "constructora:" + campo, "aria-pressed": estado.constructora === campo ? "true" : "false", text: rotulo });
       b.addEventListener("click", () => { estado.constructora = campo; render(); });
       selector.append(b);
     }
@@ -542,7 +553,9 @@
   }
 
   // --- entrada ------------------------------------------------------------------------------
+  // render() reconstruye los controles: el foco se devuelve al nodo con la misma data-clave.
   function render() {
+    const clave = document.activeElement && document.activeElement.getAttribute("data-clave");
     const sel = seleccion();
     dibujarEstados();
     dibujarTarjetas(sel);
@@ -553,6 +566,10 @@
     dibujarPanelBYD(sel);
     dibujarMatriz();
     dibujarTabla();
+    if (clave) {
+      const nodo = [...document.querySelectorAll("[data-clave]")].find((n) => n.getAttribute("data-clave") === clave);
+      if (nodo) nodo.focus({ preventScroll: true });
+    }
   }
 
   $("busqueda").addEventListener("input", (e) => {

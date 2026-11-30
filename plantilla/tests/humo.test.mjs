@@ -53,6 +53,11 @@ test("humo navegador", async (t) => {
     assert.match(cuerpo, /51,1 %/); // BYD sobre el total: 460 / 900
     assert.match(cuerpo, /67,6 %/); // BYD sobre lo identificado: 460 / 680
     assert.match(cuerpo, /562 GWh/);
+    // la versión con interno no llama «pública» a una cifra que incluye datos internos
+    const prov = await pagina.locator("#t-proveedores").locator("..").innerText();
+    assert.doesNotMatch(prov, /fuente pública\./);
+    assert.match(prov, /fuente pública o interna/);
+    assert.match(prov, /incluye 80 MWh de datos internos/);
     assert.match(cuerpo, /Versión con datos internos de BYD/);
     assert.match(cuerpo, /1 proyecto con almacenamiento sin MWh/);
     // el nombre con </script> aparece como texto literal y no ejecuta nada
@@ -96,9 +101,34 @@ test("humo navegador", async (t) => {
     await pagina.close();
   });
 
+  await t.test("el foco del teclado se conserva al filtrar", async () => {
+    const { pagina, errores } = await abrir(navegador, url);
+    const activo = () => pagina.evaluate(() => document.activeElement.getAttribute("data-clave"));
+    for (const selector of [
+      '#estados .chip >> nth=0',
+      '#dona-tecnologia [role=button][aria-label^="Solar fotovoltaica"]',
+      '#dona-tecnologia .leyenda button >> nth=1',
+      '#selector-constructora .chip >> nth=1',
+    ]) {
+      const nodo = pagina.locator(selector);
+      const clave = await nodo.getAttribute("data-clave");
+      assert.ok(clave, `sin data-clave: ${selector}`);
+      await nodo.focus();
+      await pagina.keyboard.press("Enter");
+      assert.equal(await activo(), clave, `foco perdido tras el primer Enter en ${selector}`);
+      await pagina.keyboard.press("Enter");
+      assert.equal(await activo(), clave, `foco perdido tras el segundo Enter en ${selector}`);
+    }
+    assert.deepEqual(errores, []);
+    await pagina.close();
+  });
+
   await t.test("sin interno no menciona datos internos", async () => {
     const { pagina, errores } = await abrir(navegador, generar(dir, "--sin-interno"));
     assert.doesNotMatch(await texto(pagina), /intern/i);
+    const prov = await pagina.locator("#t-proveedores").locator("..").innerText();
+    assert.match(prov, /66,7 %/); // 600 / 900: sin el BYD interno
+    assert.match(prov, /fuente pública/);
     assert.deepEqual(errores, []);
     await pagina.close();
   });
