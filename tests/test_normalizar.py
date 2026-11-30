@@ -65,3 +65,13 @@ def test_regiones_cortas():
 def test_region_desconocida():
     with pytest.raises(ValueError):
         normalizar_region("Narnia")
+
+
+def test_tipo_desconocido_en_alias_lanza_valueerror(tmp_path):
+    ruta = tmp_path / "alias.csv"
+    ruta.write_text(
+        "tipo,variante,canonico\ntitular,enel sa,enel\nprovedor,byd,BYD\n", encoding="utf-8")
+    with pytest.raises(ValueError) as exc:
+        Alias.cargar(ruta)
+    assert "provedor" in str(exc.value)
+    assert "3" in str(exc.value)  # línea del CSV con el error

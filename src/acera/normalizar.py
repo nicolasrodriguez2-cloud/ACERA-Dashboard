@@ -5,6 +5,7 @@ import unicodedata
 from pathlib import Path
 
 _SUFIJOS_SOCIETARIOS = frozenset({"sa", "spa", "ltda", "limitada"})
+_TIPOS_ALIAS = frozenset({"titular", "proveedor", "region", "proyecto"})
 
 REGIONES: dict[str, str] = {
     "Arica y Parinacota": "Arica y Parinacota",
@@ -45,11 +46,15 @@ class Alias:
 
     @classmethod
     def cargar(cls, ruta: Path) -> "Alias":
+        tabla: dict[tuple[str, str], str] = {}
         with open(ruta, encoding="utf-8-sig", newline="") as f:
-            tabla = {
-                (r["tipo"].strip(), normalizar(r["variante"])): r["canonico"].strip()
-                for r in csv.DictReader(f)
-            }
+            for n, r in enumerate(csv.DictReader(f), start=2):
+                tipo = r["tipo"].strip()
+                if tipo not in _TIPOS_ALIAS:
+                    raise ValueError(
+                        f"{ruta.name} fila {n}: tipo desconocido {tipo!r} "
+                        f"(válidos: {', '.join(sorted(_TIPOS_ALIAS))})")
+                tabla[(tipo, normalizar(r["variante"]))] = r["canonico"].strip()
         return cls(tabla)
 
     def canonico(self, tipo: str, texto: str) -> str:
