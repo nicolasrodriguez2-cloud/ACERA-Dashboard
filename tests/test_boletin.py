@@ -1,0 +1,183 @@
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+import acera.boletin as boletin
+from acera.boletin import actualizar_matriz, leer_fila_bess, ultimo_valor
+
+AGOSTO_TXT = (Path(__file__).parent / "fixtures" / "boletin_agosto.txt").read_text(encoding="utf-8")
+CABECERA = "periodo,gwh_bess,pct_electricidad\n"
+
+
+def texto_boletin(titulo: str, fila: str) -> str:
+    return f"{titulo}\n\n  Tecnología     GWh     %\n  Solar   2.145   27,6 %\n  {fila}\n  Total   7.755   100,0 %\n"
+
+
+def test_agosto():
+    assert leer_fila_bess(AGOSTO_TXT) == ("2026-08", 562.0, 7.2)
+
+
+def test_coma_decimal_y_miles():
+    txt = texto_boletin("Tabla 1: Generación de energía eléctrica SEN Sep-26", "BESS     584     7,9 %")
+    assert leer_fila_bess(txt) == ("2026-09", 584.0, 7.9)
+    txt = texto_boletin("Tabla 1: Generación de energía eléctrica SEN Oct-26", "BESS   1.234   12,5%")
+    assert leer_fila_bess(txt) == ("2026-10", 1234.0, 12.5)
+    txt = texto_boletin("Tabla 1: Generación de energía eléctrica SEN Oct-26", "BESS   1 234   12,5 %")
+    assert leer_fila_bess(txt) == ("2026-10", 1234.0, 12.5)
+
+
+@pytest.mark.parametrize("titulo,periodo", [
+    ("Tabla 1: Generación de energía eléctrica SEN Ene-26", "2026-01"),
+    ("Tabla 1: Generación de energía eléctrica SEN Febrero-26", "2026-02"),
+    ("TABLA 1: GENERACION DE ENERGIA ELECTRICA SEN MAR-26", "2026-03"),
+    ("Tabla 1: Generación de energía eléctrica SEN abril 2026", "2026-04"),
+    ("Tabla 1: Generación de energía eléctrica SEN Mayo de 2026", "2026-05"),
+    ("Tabla 1: Generación de energía eléctrica SEN Jun-2026", "2026-06"),
+    ("Tabla 1: Generación de energía eléctrica SEN Jul-26", "2026-07"),
+    ("Tabla 1: Generación de energía eléctrica SEN Agosto-26", "2026-08"),
+    ("Tabla 1: Generación de energía eléctrica SEN Sept-26", "2026-09"),
+    ("Tabla 1: Generación de energía eléctrica SEN Septiembre-26", "2026-09"),
+    ("Tabla 1: Generación de energía eléctrica SEN Setiembre 26", "2026-09"),
+    ("Tabla 1: Generación de energía eléctrica SEN Oct-26", "2026-10"),
+    ("Tabla 1: Generación de energía eléctrica SEN Nov-26", "2026-11"),
+    ("Tabla 1: Generación de energía eléctrica SEN Diciembre-25", "2025-12"),
+])
+def test_meses_en_el_titulo(titulo, periodo):
+    assert leer_fila_bess(texto_boletin(titulo, "BESS   555   7,3 %")) == (periodo, 555.0, 7.3)
+
+
+def test_sin_fila_bess():
+    assert leer_fila_bess("nada") is None
+    sin_bess = texto_boletin("Tabla 1: Generación de energía eléctrica SEN Ago-26", "Carbón   980   12,6 %")
+    assert leer_fila_bess(sin_bess) is None
+
+
+def test_sin_periodo_no_adivina():
+    assert leer_fila_bess("Tabla de generación\n  BESS   555   7,3 %\n") is None
+    assert leer_fila_bess(texto_boletin("Tabla 1: Generación de energía eléctrica SEN Xyz-26", "BESS 555 7,3 %")) is None
+
+
+def test_no_toma_bess_de_otra_tabla():
+    # la fila BESS de la Tabla 2 (capacidad) no cuenta si la Tabla 1 no la trae
+    txt = ("Tabla 1: Generación de energía eléctrica SEN Ago-26\n  Carbón  980  12,6 %\n\n"
+           "Tabla 2: Capacidad instalada SEN Ago-26\n  BESS  1.850  9,0 %\n")
+    assert leer_fila_bess(txt) is None
+
+
+def test_fila_bess_sin_numeros_o_sin_porcentaje():
+    assert leer_fila_bess(texto_boletin("Tabla 1: Generación de energía eléctrica SEN Ago-26", "BESS   n/d")) is None
+    assert leer_fila_bess(texto_boletin("Tabla 1: Generación de energía eléctrica SEN Ago-26", "BESS   562")) is None
+
+
+def test_sin_pdfs_no_falla(tmp_path):
+    assert actualizar_matriz(tmp_path, tmp_path / "m.csv") == []
+    assert (tmp_path / "m.csv").read_text(encoding="utf-8") == CABECERA
+
+
+def test_directorio_inexistente_no_falla(tmp_path):
+    assert actualizar_matriz(tmp_path / "no_existe", tmp_path / "m.csv") == []
+
+
+def pdfs_falsos(tmp_path, monkeypatch, textos: dict[str, str | None]) -> Path:
+    carpeta = tmp_path / "boletines"
+    carpeta.mkdir()
+    for nombre in textos:
+        (carpeta / nombre).write_bytes(b"%PDF-falso")
+    monkeypatch.setattr(boletin, "_pdf_a_texto", lambda ruta: textos[Path(ruta).name])
+    return carpeta
+
+
+def test_actualizar_agrega_ordena_y_no_duplica(tmp_path, monkeypatch):
+    sep = texto_boletin("Tabla 1: Generación de energía eléctrica SEN Sep-26", "BESS  584  7,9 %")
+    carpeta = pdfs_falsos(tmp_path, monkeypatch, {"b_sep.pdf": sep, "a_ago.pdf": AGOSTO_TXT})
+    csv_ = tmp_path / "datos" / "m.csv"
+    assert actualizar_matriz(carpeta, csv_) == []
+    assert csv_.read_text(encoding="utf-8") == CABECERA + "2026-08,562.0,7.2\n2026-09,584.0,7.9\n"
+    assert actualizar_matriz(carpeta, csv_) == []  # segunda vez: nada nuevo, nada duplicado
+    assert csv_.read_text(encoding="utf-8") == CABECERA + "2026-08,562.0,7.2\n2026-09,584.0,7.9\n"
+
+
+def test_actualizar_conserva_filas_previas_y_ordena(tmp_path, monkeypatch):
+    csv_ = tmp_path / "m.csv"
+    csv_.write_text(CABECERA + "2026-10,555.0,7.3\n", encoding="utf-8")
+    carpeta = pdfs_falsos(tmp_path, monkeypatch, {"ago.pdf": AGOSTO_TXT})
+    assert actualizar_matriz(carpeta, csv_) == []
+    assert csv_.read_text(encoding="utf-8") == CABECERA + "2026-08,562.0,7.2\n2026-10,555.0,7.3\n"
+
+
+def test_actualizar_avisa_si_ilegible_o_sin_fila(tmp_path, monkeypatch):
+    carpeta = pdfs_falsos(tmp_path, monkeypatch, {"roto.pdf": None, "vacio.pdf": "nada",
+                                                  "ago.pdf": AGOSTO_TXT})
+    csv_ = tmp_path / "m.csv"
+    avisos = actualizar_matriz(carpeta, csv_)
+    assert len(avisos) == 2
+    assert any("roto.pdf" in a for a in avisos) and any("vacio.pdf" in a for a in avisos)
+    assert csv_.read_text(encoding="utf-8") == CABECERA + "2026-08,562.0,7.2\n"
+
+
+def test_pdftotext_ausente_da_aviso(tmp_path, monkeypatch):
+    def sin_pdftotext(*args, **kwargs):
+        raise FileNotFoundError("pdftotext")
+    monkeypatch.setattr(boletin.subprocess, "run", sin_pdftotext)
+    carpeta = tmp_path / "boletines"
+    carpeta.mkdir()
+    (carpeta / "ago.pdf").write_bytes(b"%PDF-falso")
+    avisos = actualizar_matriz(carpeta, tmp_path / "m.csv")
+    assert len(avisos) == 1 and "ago.pdf" in avisos[0]
+
+
+def test_ultimo_valor_si_falta_el_mes(tmp_path):
+    csv_ = tmp_path / "m.csv"
+    csv_.write_text(CABECERA + "2026-10,555.0,7.3\n2026-08,562.0,7.2\n2026-09,584.0,7.9\n", encoding="utf-8")
+    assert ultimo_valor(csv_) == {"periodo": "2026-10", "gwh_bess": 555.0, "pct_electricidad": 7.3}
+
+
+def test_ultimo_valor_sin_archivo_o_vacio(tmp_path):
+    assert ultimo_valor(tmp_path / "no_existe.csv") is None
+    vacio = tmp_path / "m.csv"
+    vacio.write_text(CABECERA, encoding="utf-8")
+    assert ultimo_valor(vacio) is None
+
+
+def pdf_minimo(lineas: list[str]) -> bytes:
+    """PDF de una página con texto Helvetica, escrito a mano (sin librerías)."""
+    def esc(s: str) -> str:
+        return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    flujo = "BT /F1 11 Tf 14 TL 50 780 Td\n" + "".join(f"({esc(l)}) Tj T*\n" for l in lineas) + "ET"
+    flujo_b = flujo.encode("latin-1")
+    objetos = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R "
+        b"/Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n" % len(flujo_b) + flujo_b + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    ]
+    salida = bytearray(b"%PDF-1.4\n")
+    posiciones = []
+    for n, obj in enumerate(objetos, start=1):
+        posiciones.append(len(salida))
+        salida += b"%d 0 obj\n" % n + obj + b"\nendobj\n"
+    xref = len(salida)
+    salida += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objetos) + 1)
+    for p in posiciones:
+        salida += b"%010d 00000 n \n" % p
+    salida += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objetos) + 1, xref)
+    return bytes(salida)
+
+
+@pytest.mark.skipif(shutil.which("pdftotext") is None, reason="pdftotext no está instalado")
+def test_pdftotext_real_con_pdf_minimo(tmp_path):
+    carpeta = tmp_path / "boletines"
+    carpeta.mkdir()
+    (carpeta / "boletin_ago.pdf").write_bytes(pdf_minimo([
+        "Tabla 1: Generación de energía eléctrica SEN Ago-26",
+        "Tecnología        GWh        %",
+        "Carbón            980        12,6 %",
+        "BESS              562        7,2 %",
+    ]))
+    csv_ = tmp_path / "m.csv"
+    assert actualizar_matriz(carpeta, csv_) == []
+    assert ultimo_valor(csv_) == {"periodo": "2026-08", "gwh_bess": 562.0, "pct_electricidad": 7.2}
