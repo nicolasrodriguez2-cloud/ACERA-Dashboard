@@ -11,7 +11,8 @@ from acera.normalizar import Alias, normalizar, normalizar_region
 UMBRAL_RENOMBRE = 0.8
 ARCHIVO_ESTADO = "proyectos.csv"
 CAMPOS = ("id", "clave_url", "nombre", "titular", "nombre_norm", "titular_norm",
-          "region", "tecnologia", "estado", "mw_alm", "mwh", "retirado")
+          "region", "tecnologia", "estado", "mw_alm", "mwh", "retirado",
+          "posible_renombre_de")
 
 
 @dataclass
@@ -28,6 +29,7 @@ class Registro:
     mw_alm: float | None
     mwh: float | None
     retirado: bool
+    posible_renombre_de: str = ""  # id retirado que este proyecto podría haber renombrado
 
 
 @dataclass
@@ -59,6 +61,7 @@ def leer_estado(dir: Path) -> list[Registro]:
                 tecnologia=r["tecnologia"], estado=r["estado"],
                 mw_alm=_opt(r["mw_alm"]), mwh=_opt(r["mwh"]),
                 retirado=r["retirado"] == "1",
+                posible_renombre_de=r.get("posible_renombre_de") or "",
             )
             for r in csv.DictReader(f)
         ]
@@ -73,7 +76,8 @@ def escribir_estado(dir: Path, regs: list[Registro]) -> None:
         for r in regs:
             w.writerow([r.id, r.clave_url, r.nombre, r.titular, r.nombre_norm,
                         r.titular_norm, r.region, r.tecnologia, r.estado,
-                        _num(r.mw_alm), _num(r.mwh), "1" if r.retirado else "0"])
+                        _num(r.mw_alm), _num(r.mwh), "1" if r.retirado else "0",
+                        r.posible_renombre_de])
 
 
 def _claves(f: Fila, alias: Alias) -> tuple[str, str, str]:
@@ -82,12 +86,21 @@ def _claves(f: Fila, alias: Alias) -> tuple[str, str, str]:
             normalizar_region(alias.canonico("region", f.region)))
 
 
+def _distancia(f: Fila, r: Registro) -> float:
+    """Diferencia relativa de (MW alm, MWh) entre una fila y un registro; None cuenta 0."""
+    return sum(abs((x or 0) - (y or 0)) / max(abs(x or 0), abs(y or 0), 1)
+               for x, y in ((f.mw_alm, r.mw_alm), (f.mwh, r.mwh)))
+
+
 def _emparejar_grupos(filas_por_clave: dict, previos_por_clave: dict, filas: dict[int, Fila],
                       previos: dict[str, Registro], pares: dict[int, str]) -> None:
     """Empareja uno a uno dentro de cada grupo de clave igual.
 
-    Primero las parejas con los mismos datos (tecnología, MW y MWh de almacenamiento);
-    lo que sobra, en orden de fila contra orden de id. Cada fila y cada id se usan una vez.
+    Primero las parejas con los mismos datos (tecnología, MW y MWh de almacenamiento).
+    Lo que sobra se empareja por cercanía de (MW alm, MWh), la más cercana primero
+    (voraz sobre todos los pares del grupo); empates por id menor y luego fila menor.
+    Así un id no se traslada a otro proyecto cuando cambian las filas del grupo.
+    Cada fila y cada id se usan una sola vez.
     """
     for clave, nums in filas_por_clave.items():
         ids = sorted(previos_por_clave.get(clave, ()))
@@ -106,14 +119,25 @@ def _emparejar_grupos(filas_por_clave: dict, previos_por_clave: dict, filas: dic
             else:
                 libres.remove(hallado)
                 pares[n] = hallado
-        for n, i in zip(pendientes, libres):
-            pares[n] = i
+        candidatos = sorted((_distancia(filas[n], previos[i]), i, n)
+                            for n in pendientes for i in libres)
+        for _, i, n in candidatos:
+            if n not in pares and i in libres:
+                libres.remove(i)
+                pares[n] = i
+
+
+def _norm_previo(r: Registro, alias: Alias) -> tuple[str, str]:
+    """Claves de un registro previo con la tabla de alias vigente (no la de cuando se escribió)."""
+    return (normalizar(alias.canonico("proyecto", r.nombre)),
+            normalizar(alias.canonico("titular", r.titular)))
 
 
 def emparejar(filas: list[Fila], previos: list[Registro], alias: Alias) -> Emparejamiento:
     por_fila = {f.fila: f for f in filas}
     por_id = {r.id: r for r in previos}
     claves = {f.fila: _claves(f, alias) for f in filas}
+    norm_prev = {r.id: _norm_previo(r, alias) for r in previos}
     pares: dict[int, str] = {}
 
     # 1) Url SEIA, solo si aparece una vez este mes y una vez en el previo
@@ -137,7 +161,7 @@ def emparejar(filas: list[Fila], previos: list[Registro], alias: Alias) -> Empar
         g_filas[claves[n]].append(n)
     for i in ids:
         r = por_id[i]
-        g_prev[(r.nombre_norm, r.titular_norm, r.region)].append(i)
+        g_prev[(*norm_prev[i], r.region)].append(i)
     _emparejar_grupos(g_filas, g_prev, por_fila, por_id, pares)
 
     # 3) nombre normalizado + región + tecnología
@@ -147,7 +171,7 @@ def emparejar(filas: list[Fila], previos: list[Registro], alias: Alias) -> Empar
         g_filas[(claves[n][0], claves[n][2], por_fila[n].tecnologia)].append(n)
     for i in ids:
         r = por_id[i]
-        g_prev[(r.nombre_norm, r.region, r.tecnologia)].append(i)
+        g_prev[(norm_prev[i][0], r.region, r.tecnologia)].append(i)
     _emparejar_grupos(g_filas, g_prev, por_fila, por_id, pares)
 
     nuevos, sin_pareja = libres()
@@ -156,7 +180,7 @@ def emparejar(filas: list[Fila], previos: list[Registro], alias: Alias) -> Empar
         (i, n)
         for i in sorted(retirados) for n in sorted(nuevos)
         if por_id[i].region == claves[n][2]
-        and SequenceMatcher(None, por_id[i].nombre_norm, claves[n][0]).ratio()
+        and SequenceMatcher(None, norm_prev[i][0], claves[n][0]).ratio()
         >= UMBRAL_RENOMBRE
     ]
     return Emparejamiento(pares=pares, nuevos=sorted(nuevos), retirados=sorted(retirados),
@@ -165,6 +189,27 @@ def emparejar(filas: list[Fila], previos: list[Registro], alias: Alias) -> Empar
 
 def _numero(id_: str) -> int:
     return int(id_[1:])
+
+
+def _renombre(nuevo: Registro, previo: Registro | None, retirados: dict[str, Registro],
+              alias: Alias) -> str:
+    """Id retirado que `nuevo` podría haber renombrado ("" si ninguno).
+
+    Un proyecto con pareja hereda la marca del mes anterior mientras ese id siga retirado;
+    un proyecto sin pareja (nuevo) toma el retirado de su región con mayor similitud de nombre
+    (>= UMBRAL_RENOMBRE; empates, id menor).
+    """
+    if previo is not None:
+        return previo.posible_renombre_de if previo.posible_renombre_de in retirados else ""
+    mejor, mejor_ratio = "", UMBRAL_RENOMBRE
+    for i in sorted(retirados):
+        r = retirados[i]
+        if r.region != nuevo.region:
+            continue
+        ratio = SequenceMatcher(None, _norm_previo(r, alias)[0], nuevo.nombre_norm).ratio()
+        if ratio >= mejor_ratio and (not mejor or ratio > mejor_ratio):
+            mejor, mejor_ratio = i, ratio
+    return mejor
 
 
 def asignar_ids(filas: list[Fila], previos: list[Registro],
@@ -190,6 +235,10 @@ def asignar_ids(filas: list[Fila], previos: list[Registro],
         for f in filas
     ]
     vigentes = set(ids.values())
-    registros += [replace(r, retirado=True) for r in previos if r.id not in vigentes]
+    retirados = {r.id: r for r in previos if r.id not in vigentes}
+    por_id = {r.id: r for r in previos}
+    for r in registros:
+        r.posible_renombre_de = _renombre(r, por_id.get(r.id), retirados, alias)
+    registros += [replace(r, retirado=True) for r in retirados.values()]
     registros.sort(key=lambda r: r.id)
     return registros, ids

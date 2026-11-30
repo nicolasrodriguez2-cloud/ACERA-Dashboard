@@ -4,7 +4,7 @@ from pathlib import Path
 from acera.identidad import (Registro, asignar_ids, emparejar, escribir_estado,
                              leer_estado)
 from acera.lectura import Fila, leer_csv
-from acera.normalizar import Alias
+from acera.normalizar import Alias, normalizar
 
 RAIZ = Path(__file__).resolve().parent.parent
 FIX = RAIZ / "tests" / "fixtures"
@@ -175,3 +175,92 @@ def test_csv_real_ids_unicos_y_estables():
     assert ids2 == ids
     assert regs2 == regs
     assert emparejar(filas, regs, alias).nuevos == []
+
+
+def test_alias_nuevo_no_rompe_el_emparejamiento():
+    # el registro se escribió sin alias; después se agrega un alias de proyecto y de titular
+    previos = prev([fila(2, "Parque Uno", "Titular Uno")])
+    alias = Alias({("proyecto", normalizar("Parque Uno")): "Parque Uno Solar",
+                   ("titular", normalizar("Titular Uno")): "Uno Energía"})
+    em = emparejar([fila(2, "Parque Uno", "Titular Uno")], previos, alias)
+    assert em.pares == {2: previos[0].id}
+    assert em.nuevos == [] and em.retirados == []
+    regs, ids = asignar_ids([fila(2, "Parque Uno", "Titular Uno")], previos, alias)
+    assert ids == {2: previos[0].id}
+    assert [r.retirado for r in regs] == [False]
+
+
+def test_gemelos_no_cambian_de_id_cuando_cambian_las_filas():
+    # tres gemelos A, B, C; A desaparece y B cambia de MW/MWh: B conserva su id
+    def gemelo(n, mw, mwh):
+        return fila(n, "BESS Gemelo", "Titular G", mw_alm=mw, mwh=mwh)
+
+    regs, ids = asignar_ids([gemelo(2, 10, 40), gemelo(3, 20, 80), gemelo(4, 30, 120)],
+                            [], ALIAS)
+    id_a, id_b, id_c = ids[2], ids[3], ids[4]
+    em = emparejar([gemelo(3, 25, 100), gemelo(4, 30, 120)], regs, ALIAS)
+    assert em.pares == {3: id_b, 4: id_c}
+    assert em.retirados == [id_a]
+    assert em.nuevos == []
+
+
+def test_gemelos_desempate_por_id_y_luego_fila():
+    regs, ids = asignar_ids([fila(2, "G", "T", mw_alm=10, mwh=40),
+                             fila(3, "G", "T", mw_alm=10, mwh=40)], [], ALIAS)
+    # ambos previos son iguales entre sí; la fila 7 toma el id menor, la 8 el siguiente
+    em = emparejar([fila(7, "G", "T", mw_alm=11, mwh=40),
+                    fila(8, "G", "T", mw_alm=11, mwh=40)], regs, ALIAS)
+    assert em.pares == {7: ids[2], 8: ids[3]}
+
+
+def _mes_renombre():
+    previos = prev([fila(2, "Solar X", "Titular X", region="Valparaíso"),
+                    fila(3, "Otro", "Titular O", region="Del Maule")])
+    id_x = previos[0].id if previos[0].nombre == "Solar X" else previos[1].id
+    mes2 = [fila(2, "Solar X II", "Titular X", region="Valparaíso"),
+            fila(3, "Otro", "Titular O", region="Del Maule")]
+    return previos, id_x, mes2
+
+
+def test_posible_renombre_se_marca_en_el_registro_y_persiste():
+    previos, id_x, mes2 = _mes_renombre()
+    regs2, ids2 = asignar_ids(mes2, previos, ALIAS)
+    por_id = {r.id: r for r in regs2}
+    assert por_id[ids2[2]].posible_renombre_de == id_x
+    assert por_id[ids2[3]].posible_renombre_de == ""
+    assert por_id[id_x].retirado is True
+    # mes siguiente con el mismo CSV: la marca sigue, aunque ya no haya "nuevos"
+    regs3, ids3 = asignar_ids(mes2, regs2, ALIAS)
+    assert ids3 == ids2
+    assert {r.id: r.posible_renombre_de for r in regs3} == {
+        r.id: r.posible_renombre_de for r in regs2}
+
+
+def test_posible_renombre_se_limpia_si_el_id_se_revive():
+    previos, id_x, mes2 = _mes_renombre()
+    regs2, ids2 = asignar_ids(mes2, previos, ALIAS)
+    mes3 = mes2 + [fila(4, "Solar X", "Titular X", region="Valparaíso")]
+    regs3, ids3 = asignar_ids(mes3, regs2, ALIAS)
+    assert ids3[4] == id_x
+    assert all(r.posible_renombre_de == "" for r in regs3)
+
+
+def test_posible_renombre_ignora_otra_region():
+    previos = prev([fila(2, "Solar X", region="Valparaíso")])
+    regs, ids = asignar_ids([fila(2, "Solar X II", region="Atacama")], previos, ALIAS)
+    assert all(r.posible_renombre_de == "" for r in regs)
+
+
+def test_posible_renombre_viaja_en_el_estado(tmp_path):
+    previos, id_x, mes2 = _mes_renombre()
+    regs2, _ = asignar_ids(mes2, previos, ALIAS)
+    escribir_estado(tmp_path, regs2)
+    assert leer_estado(tmp_path) == regs2
+    assert any(r.posible_renombre_de == id_x for r in leer_estado(tmp_path))
+
+
+def test_leer_estado_sin_columna_posible_renombre(tmp_path):
+    (tmp_path / "proyectos.csv").write_text(
+        "id,clave_url,nombre,titular,nombre_norm,titular_norm,region,tecnologia,estado,"
+        "mw_alm,mwh,retirado\nP0001,,A,T,a,t,Atacama,BESS,Aprobado,,,0\n", encoding="utf-8")
+    assert leer_estado(tmp_path)[0].posible_renombre_de == ""

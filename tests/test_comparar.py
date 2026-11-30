@@ -71,3 +71,15 @@ def test_validar_csv_vacio():
 
 def test_validar_sin_resumen_previo_solo_no_vacio():
     assert validar([fila(1)], None, 0.15) == []
+
+
+def test_posibles_renombres_persisten_en_meses_siguientes():
+    a = leer_csv(FIX / "mes_a.csv")
+    b = leer_csv(FIX / "mes_b.csv")
+    regs_a, _ = asignar_ids(a, [], ALIAS)
+    regs_b, ids_b = asignar_ids(b, regs_a, ALIAS)
+    esperado = [{"retirado": next(r.id for r in regs_a if r.nombre == "Solar X"),
+                 "nuevo": ids_b[8]}]
+    assert comparar(b, regs_a, ALIAS)["posibles_renombres"] == esperado
+    # mismo CSV al mes siguiente: la propuesta sigue pendiente
+    assert comparar(b, regs_b, ALIAS)["posibles_renombres"] == esperado

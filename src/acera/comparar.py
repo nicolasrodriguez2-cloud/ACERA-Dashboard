@@ -6,7 +6,8 @@ from acera.normalizar import Alias
 
 def comparar(filas: list[Fila], previos: list[Registro], alias: Alias) -> dict:
     em = emparejar(filas, previos, alias)
-    _, ids = asignar_ids(filas, previos, alias)
+    registros, ids = asignar_ids(filas, previos, alias)
+    retirados_ahora = {r.id for r in registros if r.retirado}
     estado_previo = {r.id: r.estado for r in previos}
     por_fila = {f.fila: f for f in filas}
     cambios = [
@@ -18,8 +19,10 @@ def comparar(filas: list[Fila], previos: list[Registro], alias: Alias) -> dict:
         "nuevos": sorted(ids[n] for n in em.nuevos),
         "retirados": list(em.retirados),
         "cambios_estado": cambios,
-        "posibles_renombres": [{"retirado": id_, "nuevo": ids[n]}
-                               for id_, n in em.posibles_renombres],
+        "posibles_renombres": [
+            {"retirado": r.posible_renombre_de, "nuevo": r.id}
+            for r in registros
+            if not r.retirado and r.posible_renombre_de in retirados_ahora],
     }
 
 
