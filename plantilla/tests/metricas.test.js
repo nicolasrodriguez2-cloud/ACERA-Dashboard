@@ -150,3 +150,22 @@ test("formato: fmt, fmtPct y fmtNum", () => {
   assert.equal(M.fmtNum(-1234.5, 1), "-1.234,5");
   assert.equal(M.fmtNum(12.5, 2), "12,50");
 });
+
+test("un dato confirmado con valor vacío no cuenta como identificado (R30)", () => {
+  const base = { estado: "En Operación", tecnologia: "BESS", mw: 10, mw_alm: 10, epc: null, bop: null };
+  const vacio = (valor) => ({ valor, url: "https://x/y", tipo: "oficial", interno: false, estado: "confirmado", mwh_byd: null });
+  const sel = [
+    { ...base, id: 1, nombre: "Con CATL", mwh: 200, bateria: vacio("CATL") },
+    { ...base, id: 2, nombre: "Vacío", mwh: 400, bateria: vacio("") },
+    { ...base, id: 3, nombre: "Blancos", mwh: 100, bateria: vacio("   ") },
+    { ...base, id: 4, nombre: "Nulo", mwh: 50, bateria: vacio(null) },
+  ];
+  const c = M.cobertura(sel, "bateria");
+  assert.equal(c.mwhTotal, 750);
+  assert.equal(c.mwhConProveedor, 200); // como un sin_dato: denominador sí, numerador no
+  assert.equal(c.proyectosConDato, 1);
+  assert.deepEqual(M.porProveedor(sel, "bateria").map((g) => [g.valor, g.mwh]), [["CATL", 200]]);
+  // la cobertura y la suma de porProveedor coinciden
+  assert.equal(M.porProveedor(sel, "bateria").reduce((a, g) => a + g.mwh, 0), c.mwhConProveedor);
+  assert.equal(M.pesoBYD(sel).pctSobreIdentificado, 0);
+});

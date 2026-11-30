@@ -14,8 +14,10 @@
   const razon = (a, b) => (b > 0 ? a / b : null); // fracción 0..1 o null; nunca NaN/Infinity
   const tieneAlmacenamiento = (p) => positivo(p.mwh) || positivo(p.mw_alm);
 
-  // Dato identificado: confirmado y no inferido (un dato interno cuenta; la UI lo rotula).
-  const identificado = (d) => !!d && d.estado === "confirmado" && d.tipo !== "inferencia";
+  // Dato identificado: confirmado, no inferido y con valor (un dato interno cuenta; la UI lo
+  // rotula). Una sola definición para cobertura, porProveedor y pesoBYD.
+  const identificado = (d) => !!d && d.estado === "confirmado" && d.tipo !== "inferencia" &&
+    String(d.valor ?? "").trim() !== "";
 
   const norm = (s) =>
     String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
