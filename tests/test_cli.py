@@ -1,0 +1,622 @@
+"""CLI de punta a punta: cada prueba trabaja sobre una copia del proyecto mínimo en tmp_path."""
+import csv
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from acera import resumen
+from acera.cli import main
+from acera.comparar import validar
+from acera.datos import Dato
+from acera.lectura import leer_csv
+from acera.render import hash_entradas
+
+REPO = Path(__file__).resolve().parent.parent
+PLANTILLA = REPO / "plantilla"
+FIXTURE = Path(__file__).resolve().parent / "fixtures" / "proyecto"
+CSV = "entrada/Mapa de Proyectos ACERA.csv"
+FECHA = "2026-11-30"
+MARCADOR = "MARCADOR-INTERNO-7f3a"
+BANNER = "Versión con datos internos de BYD"
+SALIDAS = ("estado/proyectos.csv", "estado/resumen.json", "estado/entradas.sha256",
+           "datos/matriz_energia.csv", "pendientes.json", "dashboard.html",
+           "dashboard_sin_interno.html", "docs/resumen-pr.md")
+
+
+@pytest.fixture(autouse=True)
+def plantilla_real(monkeypatch):
+    monkeypatch.setenv("ACERA_PLANTILLA", str(PLANTILLA))
+
+
+@pytest.fixture
+def raiz(tmp_path) -> Path:
+    destino = tmp_path / "proyecto"
+    shutil.copytree(FIXTURE, destino)
+    return destino
+
+
+@pytest.fixture
+def correr(capsys):
+    def _correr(raiz: Path, cmd: str, *args: str, fecha: str = FECHA):
+        capsys.readouterr()
+        codigo = main([cmd, "--raiz", str(raiz), "--fecha", fecha, *args])
+        salida = capsys.readouterr()
+        return codigo, salida.out, salida.err
+    return _correr
+
+
+def foto(raiz: Path) -> dict[str, bytes]:
+    return {p.relative_to(raiz).as_posix(): p.read_bytes()
+            for p in sorted(raiz.rglob("*")) if p.is_file()}
+
+
+def leer(raiz: Path, rel: str) -> str:
+    return (raiz / rel).read_text(encoding="utf-8")
+
+
+def datos_html(raiz: Path, nombre: str = "dashboard.html") -> dict:
+    html = leer(raiz, nombre)
+    m = re.search(r'<script type="application/json" id="datos">(.*?)</script>', html, re.S)
+    return json.loads(m.group(1))
+
+
+def pendientes(raiz: Path) -> list[dict]:
+    return json.loads(leer(raiz, "pendientes.json"))
+
+
+def editar(raiz: Path, rel: str, viejo: str, nuevo: str) -> None:
+    ruta = raiz / rel
+    texto = ruta.read_text(encoding="utf-8")
+    assert viejo in texto
+    ruta.write_text(texto.replace(viejo, nuevo), encoding="utf-8")
+
+
+def sin_temporales(raiz: Path) -> bool:
+    return not list(raiz.glob(".acera-tmp-*"))
+
+
+def ids_por_nombre(raiz: Path, estado: str = "estado") -> dict[str, str]:
+    with open(raiz / estado / "proyectos.csv", encoding="utf-8", newline="") as f:
+        return {r["nombre"]: r["id"] for r in csv.DictReader(f)}
+
+
+# --- validar ---------------------------------------------------------------
+
+
+def test_validar_ok_devuelve_0(raiz, correr):
+    codigo, out, _ = correr(raiz, "validar")
+    assert codigo == 0
+    assert "Validación correcta" in out
+    assert foto(raiz) == foto(FIXTURE)  # no escribe nada
+
+
+def test_validar_falla_devuelve_1_con_alerta(raiz, correr):
+    editar(raiz, CSV, '"Región"', '"Region"')
+    codigo, out, err = correr(raiz, "validar")
+    assert codigo == 1
+    assert "Columnas faltantes" in out and "Región" in out
+    assert "Traceback" not in out + err
+
+
+# --- procesar: salidas y primer mes ----------------------------------------
+
+
+def test_primer_mes_sin_estado_escribe_todo(raiz, correr):
+    assert not (raiz / "estado").exists()
+    codigo, out, err = correr(raiz, "procesar")
+    assert codigo == 0, out + err
+    for rel in SALIDAS:
+        assert (raiz / rel).is_file(), rel
+    hist = raiz / "historial" / "2026-11"
+    assert (hist / "Mapa de Proyectos ACERA.csv").read_bytes() == (raiz / CSV).read_bytes()
+    assert (hist / "dashboard.html").read_bytes() == (raiz / "dashboard.html").read_bytes()
+    assert (hist / "dashboard_sin_interno.html").read_bytes() == \
+        (raiz / "dashboard_sin_interno.html").read_bytes()
+    assert sin_temporales(raiz)
+    assert ids_por_nombre(raiz)["Alfa BESS"] == "P0001"
+    assert "4 pendientes por investigar" in out
+
+
+def test_resumen_json_coincide_con_la_definicion_de_validar(raiz, correr):
+    correr(raiz, "procesar")
+    resumen_json = json.loads(leer(raiz, "estado/resumen.json"))
+    assert resumen_json == {"proyectos": 12, "mwh_alm": 1620.0}
+    filas = leer_csv(raiz / CSV)
+    assert validar(filas, resumen_json, 0.0) == []
+
+
+def test_hash_guardado_es_el_de_las_entradas(raiz, correr):
+    correr(raiz, "procesar")
+    assert leer(raiz, "estado/entradas.sha256") == hash_entradas(raiz) + "\n"
+
+
+def test_pendientes_json_formato(raiz, correr):
+    correr(raiz, "procesar")
+    texto = leer(raiz, "pendientes.json")
+    items = json.loads(texto)
+    assert texto == json.dumps(items, ensure_ascii=False, indent=2) + "\n"
+    assert [i["id"] for i in items] == ["P0005", "P0007", "P0010", "P0012"]
+    assert set(items[0]) == {"id", "nombre", "titular", "mwh", "region", "motivo"}
+    # el interno confirmado (Beta, Gamma) y lo público confirmado cuentan como cubiertos
+    assert {"P0001", "P0002", "P0006"}.isdisjoint(i["id"] for i in items)
+
+
+def test_modulo_ejecutable_con_pythonpath(raiz):
+    r = subprocess.run(
+        [sys.executable, "-m", "acera.cli", "validar", "--raiz", str(raiz), "--fecha", FECHA],
+        capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(REPO / "src")})
+    assert r.returncode == 0, r.stderr
+    assert "Validación correcta" in r.stdout
+
+
+# --- idempotencia -----------------------------------------------------------
+
+
+def test_csv_identico_no_hace_nada(raiz, correr):
+    assert correr(raiz, "procesar")[0] == 0
+    antes = foto(raiz)
+    mtimes = {p: p.stat().st_mtime_ns for p in raiz.rglob("*") if p.is_file()}
+    codigo, out, _ = correr(raiz, "procesar", "--solo-si-cambio")
+    assert codigo == 0 and "Sin cambios" in out
+    assert foto(raiz) == antes
+    assert {p: p.stat().st_mtime_ns for p in raiz.rglob("*") if p.is_file()} == mtimes
+    # y render tampoco toca nada
+    codigo, out, _ = correr(raiz, "render")
+    assert codigo == 0 and "Sin cambios" in out
+    assert {p: p.stat().st_mtime_ns for p in raiz.rglob("*") if p.is_file()} == mtimes
+
+
+def test_procesar_repetido_no_modifica_contenido(raiz, correr):
+    # misma base de comparación (main aún sin estado): la segunda corrida da lo mismo
+    sin_main = ("--base-diff", str(raiz / "no-existe"))
+    correr(raiz, "procesar", *sin_main)
+    antes = foto(raiz)
+    mtimes = {p: p.stat().st_mtime_ns for p in raiz.rglob("*") if p.is_file()}
+    assert correr(raiz, "procesar", *sin_main)[0] == 0
+    assert foto(raiz) == antes
+    assert {p: p.stat().st_mtime_ns for p in raiz.rglob("*") if p.is_file()} == mtimes
+
+
+@pytest.mark.parametrize("rel,viejo,nuevo", [
+    (CSV, '"Lambda Solar"', '"Lambda Solar Dos"'),
+    ("datos/proveedores.csv", "Acciona", "Sacyr"),
+    ("datos/alias.csv", "BYD Energy Storage", "BYD Storage"),
+])
+def test_solo_si_cambio_procesa_si_cambia_una_entrada(raiz, correr, rel, viejo, nuevo):
+    correr(raiz, "procesar")
+    editar(raiz, rel, viejo, nuevo)
+    codigo, out, _ = correr(raiz, "procesar", "--solo-si-cambio")
+    assert codigo == 0 and "Sin cambios" not in out
+    assert leer(raiz, "estado/entradas.sha256") == hash_entradas(raiz) + "\n"
+
+
+def test_solo_si_cambio_sin_historial_procesa(raiz, correr):
+    codigo, out, _ = correr(raiz, "procesar", "--solo-si-cambio")
+    assert codigo == 0 and (raiz / "dashboard.html").is_file()
+
+
+def test_dos_corridas_mismos_ids(raiz, correr):
+    editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 1.0')
+    correr(raiz, "procesar")
+    ids1 = ids_por_nombre(raiz)
+    correr(raiz, "procesar")
+    assert ids_por_nombre(raiz) == ids1
+    # las filas cambian de orden y llega una nueva: los ids existentes no se mueven
+    lineas = leer(raiz, CSV).splitlines(keepends=True)
+    cabecera, filas = lineas[0], lineas[1:]
+    nueva = filas[0].replace("Alfa BESS", "Aaa BESS Nuevo").replace("9001", "9999")
+    (raiz / CSV).write_text("".join([cabecera, nueva, *reversed(filas)]), encoding="utf-8")
+    assert correr(raiz, "procesar")[0] == 0
+    ids2 = ids_por_nombre(raiz)
+    assert {n: i for n, i in ids2.items() if n in ids1} == ids1
+    assert ids2["Aaa BESS Nuevo"] == "P0013"
+
+
+def test_base_ids_conserva_los_ids_de_la_rama_y_base_diff_compara_con_main(raiz, correr):
+    editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 1.0')
+    correr(raiz, "procesar")
+    main_estado = raiz.parent / "main_estado"
+    shutil.copytree(raiz / "estado", main_estado)
+    nuevo = "Nuevo X BESS"
+    lineas = leer(raiz, CSV).splitlines(keepends=True)
+    fila_x = lineas[1].replace("Alfa BESS", nuevo).replace("9001", "9901")
+    (raiz / CSV).write_text("".join([*lineas, fila_x]), encoding="utf-8")
+    args = ("--base-diff", str(main_estado), "--base-ids", str(raiz / "estado"))
+    assert correr(raiz, "procesar", *args)[0] == 0
+    assert ids_por_nombre(raiz)[nuevo] == "P0013"
+    # llega otro proyecto que se ordena antes: el de la rama conserva P0013
+    fila_y = lineas[1].replace("Alfa BESS", "Aaa Otro BESS").replace("9001", "9902")
+    (raiz / CSV).write_text("".join([*lineas, fila_x, fila_y]), encoding="utf-8")
+    assert correr(raiz, "procesar", *args)[0] == 0
+    ids = ids_por_nombre(raiz)
+    assert ids[nuevo] == "P0013" and ids["Aaa Otro BESS"] == "P0014"
+    # los nuevos (de la comparación con main) salen con los ids definitivos
+    por_id = {i["id"]: i for i in pendientes(raiz)}
+    assert por_id["P0013"]["nombre"] == nuevo and por_id["P0013"]["motivo"] == "nuevo"
+    assert por_id["P0014"]["nombre"] == "Aaa Otro BESS" and por_id["P0014"]["motivo"] == "nuevo"
+    md = leer(raiz, "docs/resumen-pr.md")
+    assert "P0014" in md and "Aaa Otro BESS" in md
+    # "Nuevo X" y "Aaa" salen del CSV de la rama (quedan retirados) y entra otro: su id
+    # definitivo es P0015, aunque frente a main sea el primer nuevo (la comparación lo numera P0013)
+    fila_z = lineas[1].replace("Alfa BESS", "Zzz Tercero BESS").replace("9001", "9903")
+    (raiz / CSV).write_text("".join([*lineas, fila_z]), encoding="utf-8")
+    assert correr(raiz, "procesar", *args)[0] == 0
+    assert ids_por_nombre(raiz)["Zzz Tercero BESS"] == "P0015"
+    por_id = {i["id"]: i for i in pendientes(raiz)}
+    assert por_id["P0015"]["motivo"] == "nuevo" and "P0013" not in por_id
+    assert "P0015 Zzz Tercero BESS" in seccion(leer(raiz, "docs/resumen-pr.md"), "Proyectos nuevos")
+
+
+def test_base_inexistente_equivale_a_primer_mes(raiz, correr):
+    codigo, _, _ = correr(raiz, "procesar", "--base-diff", str(raiz / "no-existe"),
+                          "--base-ids", str(raiz / "tampoco"))
+    assert codigo == 0
+    assert ids_por_nombre(raiz)["Zeta BESS sin MWh"] == "P0012"
+
+
+# --- fallos: alerta y nada escrito -----------------------------------------
+
+
+def comprobar_aborto(raiz, correr, antes, esperado: str, *args, fecha: str = FECHA):
+    codigo, out, err = correr(raiz, "procesar", *args, fecha=fecha)
+    assert codigo == 1
+    assert esperado in out
+    assert "Traceback" not in out + err and 0 < len(err.strip().splitlines()) <= 2
+    assert foto(raiz) == antes
+    assert sin_temporales(raiz)
+
+
+def test_columnas_cambiadas_no_escribe_dashboard(raiz, correr):
+    editar(raiz, CSV, '"Capacidad Almacenamiento [MWh]"', '"Capacidad [MWh]"')
+    antes = foto(raiz)
+    comprobar_aborto(raiz, correr, antes, "Capacidad Almacenamiento [MWh]")
+    assert not (raiz / "dashboard.html").exists() and not (raiz / "estado").exists()
+
+
+def test_alerta_es_el_texto_del_issue(raiz, correr):
+    editar(raiz, CSV, '"Región"', '"Region"')
+    _, out, err = correr(raiz, "procesar")
+    assert out.startswith("# ") and "## Errores" in out and "## Qué hacer" in out
+    assert "- Columnas faltantes en el CSV: Región" in out
+    assert FECHA in out
+    assert "alerta" in err.lower()
+
+
+def test_totales_fuera_de_rango_aborta(raiz, correr):
+    correr(raiz, "procesar")
+    lineas = leer(raiz, CSV).splitlines(keepends=True)
+    (raiz / CSV).write_text("".join(lineas[:6]), encoding="utf-8")  # 5 de 12 proyectos
+    antes = foto(raiz)
+    comprobar_aborto(raiz, correr, antes, "Total de proyectos fuera de ±15%")
+
+
+def test_totales_se_comparan_contra_base_diff(raiz, correr):
+    correr(raiz, "procesar")
+    main_estado = raiz.parent / "main_estado"
+    shutil.copytree(raiz / "estado", main_estado)
+    (main_estado / "resumen.json").write_text('{"proyectos": 12, "mwh_alm": 5000}\n')
+    antes = foto(raiz)
+    comprobar_aborto(raiz, correr, antes, "MWh con almacenamiento fuera de ±15%",
+                     "--base-diff", str(main_estado))
+
+
+def test_csv_vacio_aborta(raiz, correr):
+    cabecera = leer(raiz, CSV).splitlines(keepends=True)[0]
+    (raiz / CSV).write_text(cabecera, encoding="utf-8")
+    comprobar_aborto(raiz, correr, foto(raiz), "El CSV está vacío")
+
+
+def test_region_desconocida_alerta_sin_traceback(raiz, correr):
+    editar(raiz, CSV, '"Antofagasta"', '"Narnia"')
+    comprobar_aborto(raiz, correr, foto(raiz), "Narnia")
+
+
+def test_cifra_no_finita_en_el_csv_alerta(raiz, correr):
+    editar(raiz, CSV, '"400"', '"nan"')
+    comprobar_aborto(raiz, correr, foto(raiz), "Alfa BESS")
+
+
+def test_fila_mas_corta_que_la_cabecera_alerta(raiz, correr):
+    with open(raiz / CSV, "a", encoding="utf-8") as f:
+        f.write('"Solo dos","columnas"\n')
+    comprobar_aborto(raiz, correr, foto(raiz), "menos columnas")
+
+
+def test_csv_ausente_alerta(raiz, correr):
+    (raiz / CSV).unlink()
+    comprobar_aborto(raiz, correr, foto(raiz), "Mapa de Proyectos ACERA.csv")
+
+
+@pytest.mark.parametrize("rel,viejo,nuevo,esperado", [
+    ("datos/proveedores.csv", "oficial", "rumor", "tipo_fuente"),
+    ("datos/proveedores.csv", "2026-12-15", "15/12/2026", "revisar_desde"),
+    ("datos/byd_interno.csv", "proveedor_baterias,200", "socio,200", "rol"),
+    ("datos/alias.csv", "proveedor,", "marca,", "tipo desconocido"),
+    ("config/pais.json", '"tolerancia": 0.15,', "", "tolerancia"),
+])
+def test_datos_invalidos_alertan_sin_escribir(raiz, correr, rel, viejo, nuevo, esperado):
+    editar(raiz, rel, viejo, nuevo)
+    comprobar_aborto(raiz, correr, foto(raiz), esperado)
+
+
+def test_proveedores_sin_columnas_alerta(raiz, correr):
+    (raiz / "datos/proveedores.csv").write_text("id_proyecto,valor\nP0001,CATL\n",
+                                                encoding="utf-8")
+    comprobar_aborto(raiz, correr, foto(raiz), "columnas faltantes")
+
+
+def test_falla_en_el_render_no_cambia_ninguna_salida(raiz, correr):
+    assert correr(raiz, "procesar")[0] == 0
+    editar(raiz, "datos/byd_interno.csv", "proveedor_baterias,200", "proveedor_baterias,nan")
+    antes = foto(raiz)
+    comprobar_aborto(raiz, correr, antes, "No se pudo generar el dashboard", fecha="2026-12-20")
+
+
+# --- con_interno ------------------------------------------------------------
+
+
+def test_con_interno_solo_en_dashboard_con_interno(raiz, correr):
+    correr(raiz, "procesar")
+    con, sin = datos_html(raiz), datos_html(raiz, "dashboard_sin_interno.html")
+    assert con["con_interno"] is True and sin["con_interno"] is False
+    html_con, html_sin = leer(raiz, "dashboard.html"), leer(raiz, "dashboard_sin_interno.html")
+    assert BANNER in html_con and BANNER not in html_sin
+    assert MARCADOR in html_con and MARCADOR not in html_sin
+    assert "Proyecto Inexistente" in html_con and "Proyecto Inexistente" not in html_sin
+    assert sin["sin_asociar"] == [] and len(con["sin_asociar"]) == 1
+    internos_sin = [p[c] for p in sin["proyectos"] for c in ("bateria", "epc", "bop")
+                    if p[c] and p[c]["interno"]]
+    assert internos_sin == []
+    por_id = {p["id"]: p for p in con["proyectos"]}
+    assert por_id["P0006"]["bateria"]["valor"] == "BYD" and por_id["P0006"]["bateria"]["interno"]
+    sin_por_id = {p["id"]: p for p in sin["proyectos"]}
+    assert sin_por_id["P0006"]["bateria"]["valor"] == "Sungrow"
+    assert len(con["discrepancias"]) == 1 and sin["discrepancias"] == []
+
+
+def test_sin_filas_internas_asociadas_no_hay_banner(raiz, correr):
+    (raiz / "datos/byd_interno.csv").write_text(
+        "proyecto,titular,rol,MWh_BYD,estado,nota\n", encoding="utf-8")
+    correr(raiz, "procesar")
+    assert datos_html(raiz)["con_interno"] is False
+    assert BANNER not in leer(raiz, "dashboard.html")
+    assert (raiz / "dashboard_sin_interno.html").read_bytes() == \
+        (raiz / "dashboard.html").read_bytes()
+
+
+def test_solo_filas_sin_asociar_tampoco_activan_con_interno(raiz, correr):
+    (raiz / "datos/byd_interno.csv").write_text(
+        "proyecto,titular,rol,MWh_BYD,estado,nota\n"
+        "Proyecto Inexistente,,epc,,confirmado,x\n", encoding="utf-8")
+    correr(raiz, "procesar")
+    assert datos_html(raiz)["con_interno"] is False
+    assert "Proyecto Inexistente" in leer(raiz, "docs/resumen-pr.md")
+
+
+def test_canonizacion_tambien_de_las_filas_internas(raiz, correr):
+    # el alias lleva a "BYD Company" tanto la grafía pública como el "BYD" fijo del panel interno
+    with open(raiz / "datos/alias.csv", "a", encoding="utf-8") as f:
+        f.write("proveedor,BYD,BYD Company\nproveedor,BYD Energy Storage,BYD Company\n")
+    correr(raiz, "procesar")
+    con = datos_html(raiz)
+    por_id = {p["id"]: p for p in con["proyectos"]}
+    assert por_id["P0002"]["bateria"]["valor"] == "BYD Company"
+    assert por_id["P0006"]["bateria"]["valor"] == "BYD Company"
+    assert {d["id_proyecto"] for d in con["discrepancias"]} == {"P0006"}
+
+
+def test_canonizacion_antes_de_resolver(raiz, correr):
+    # P0002: prensa "BYD Energy Storage" (alias de BYD) y el interno "BYD": no es discrepancia
+    correr(raiz, "procesar")
+    con = datos_html(raiz)
+    assert {d["id_proyecto"] for d in con["discrepancias"]} == {"P0006"}
+    por_id = {p["id"]: p for p in con["proyectos"]}
+    assert por_id["P0002"]["bateria"]["valor"] == "BYD"
+    sin = datos_html(raiz, "dashboard_sin_interno.html")
+    assert {p["id"]: p for p in sin["proyectos"]}["P0002"]["bateria"]["valor"] == "BYD"
+    assert "P0002" not in seccion(leer(raiz, "docs/resumen-pr.md"), "Discrepancias entre fuentes")
+
+
+# --- resumen del PR ---------------------------------------------------------
+
+
+def seccion(md: str, titulo: str) -> str:
+    return md.split(f"## {titulo}", 1)[1].split("\n## ", 1)[0]
+
+
+def test_resumen_pr_lista_pendientes(raiz, correr):
+    codigo, out, _ = correr(raiz, "procesar")
+    md = leer(raiz, "docs/resumen-pr.md")
+    assert md.rstrip().splitlines()[-1] == "4 pendientes por investigar"
+    assert "4 pendientes por investigar" in out
+    for titulo in resumen.TITULOS:
+        assert f"## {titulo}" in md, titulo
+    nuevos = seccion(md, "Proyectos nuevos")
+    assert "(12)" in nuevos and "Alfa BESS" in nuevos
+    grandes = seccion(md, "Proyectos grandes sin proveedor")  # ≥ 100 MWh sin batería confirmada
+    assert "(2)" in grandes and "Epsilon Almacenamiento" in grandes
+    assert "Iota BESS Aprobado" in grandes and "Mu Solar" not in grandes
+    assert grandes.index("Epsilon") < grandes.index("Iota")  # por MWh descendente
+    sin_asociar = seccion(md, "Filas de BYD sin asociar")
+    assert "Proyecto Inexistente" in sin_asociar and "sin_coincidencia" in sin_asociar
+    disc = seccion(md, "Discrepancias entre fuentes")
+    assert "P0006" in disc and "https://ejemplo.cl/gamma" in disc
+    assert "BYD" in disc and "Sungrow" in disc and "interno" in disc
+
+
+def test_resumen_pr_cambios_entre_meses(raiz, correr):
+    correr(raiz, "procesar")
+    main_estado = raiz.parent / "main_estado"
+    shutil.copytree(raiz / "estado", main_estado)
+    editar(raiz, CSV, '"Epsilon Almacenamiento","En Construcción"',
+           '"Epsilon Almacenamiento","En Pruebas"')
+    # Lambda cambia de nombre y pierde su Url SEIA: queda retirado + nuevo parecido
+    lineas = leer(raiz, CSV).splitlines(keepends=True)
+    i = next(n for n, ln in enumerate(lineas) if ln.startswith('"Lambda Solar"'))
+    lineas[i] = lineas[i].replace('"Lambda Solar"', '"Lambda Solar II"').replace("9011", "")
+    # Theta sale y entra Omega
+    j = next(n for n, ln in enumerate(lineas) if ln.startswith('"Theta Hidro"'))
+    lineas[j] = lineas[1].replace("Alfa BESS", "Omega BESS Nuevo").replace("9001", "9777") \
+        .replace("Antofagasta", "Atacama").replace('"100","400"', '"10","40"')
+    (raiz / CSV).write_text("".join(lineas), encoding="utf-8")
+    assert correr(raiz, "procesar", "--base-diff", str(main_estado),
+                  "--base-ids", str(main_estado), fecha="2026-12-20")[0] == 0
+    md = leer(raiz, "docs/resumen-pr.md")
+    assert "Omega BESS Nuevo" in seccion(md, "Proyectos nuevos")
+    assert "Theta Hidro" in seccion(md, "Proyectos retirados")
+    cambios = seccion(md, "Cambios de estado")
+    assert "Epsilon Almacenamiento" in cambios and "En Construcción" in cambios \
+        and "En Pruebas" in cambios and "→" in cambios
+    renombres = seccion(md, "Posibles renombres por confirmar")
+    assert "Lambda Solar" in renombres and "Lambda Solar II" in renombres and "P0009" in renombres
+    # Epsilon (500 MWh) cambió de estado y Kappa venció el 2026-12-15
+    por_id = {p["id"]: p for p in pendientes(raiz)}
+    assert por_id["P0005"]["motivo"] == "cambio_estado"
+    assert por_id["P0008"]["motivo"] == "sin_dato_vencido"
+
+
+def test_proyecto_retirado_que_vuelve_se_lista_como_reactivado(raiz, correr):
+    correr(raiz, "procesar")
+    original = leer(raiz, CSV)
+    lineas = original.splitlines(keepends=True)
+    (raiz / CSV).write_text("".join(ln for ln in lineas if "Lambda Solar" not in ln),
+                            encoding="utf-8")
+    correr(raiz, "procesar")  # base = estado del mes anterior, en la misma raíz
+    assert "Lambda Solar" in seccion(leer(raiz, "docs/resumen-pr.md"), "Proyectos retirados")
+    main_estado = raiz.parent / "main_estado"
+    shutil.copytree(raiz / "estado", main_estado)
+    (raiz / CSV).write_text(original, encoding="utf-8")
+    assert correr(raiz, "procesar", "--base-diff", str(main_estado),
+                  "--base-ids", str(main_estado))[0] == 0
+    md = leer(raiz, "docs/resumen-pr.md")
+    assert "P0009" in seccion(md, "Proyectos reactivados")
+    assert ids_por_nombre(raiz)["Lambda Solar"] == "P0009"
+
+
+def test_fecha_inyectada_define_revisar_desde(raiz, correr):
+    correr(raiz, "procesar", fecha="2026-11-30")
+    assert "P0008" not in {i["id"] for i in pendientes(raiz)}  # revisar_desde 2026-12-15
+    correr(raiz, "procesar", fecha="2026-12-14")
+    assert "P0008" not in {i["id"] for i in pendientes(raiz)}
+    correr(raiz, "procesar", fecha="2026-12-15")
+    por_id = {i["id"]: i for i in pendientes(raiz)}
+    assert por_id["P0008"]["motivo"] == "sin_dato_vencido"
+    assert datos_html(raiz)["generado"] == "2026-12-15"
+    assert (raiz / "historial" / "2026-12" / "dashboard.html").is_file()
+
+
+def test_fecha_se_valida(capsys):
+    with pytest.raises(SystemExit) as e:
+        main(["validar", "--fecha", "30/11/2026"])
+    assert e.value.code == 2
+    assert "AAAA-MM-DD" in capsys.readouterr().err
+
+
+def dato(n: int) -> Dato:
+    return Dato(id_proyecto=f"P{n:04d}", campo="bateria", valor="CATL", fuente_url=f"https://x/{n}",
+                tipo_fuente="oficial", fecha="2026-10-01", estado="confirmado",
+                revisar_desde="", cita=f"cita {n}", fecha_fuente="")
+
+
+def test_muestra_de_auditoria_es_determinista_y_de_10():
+    datos = [dato(n) for n in range(1, 40)]
+    a = resumen.muestra(datos, date(2026, 11, 30))
+    assert a == resumen.muestra(datos, date(2026, 11, 30))
+    assert len(a) == 10 and len({d.id_proyecto for d in a}) == 10
+    assert a != resumen.muestra(datos, date(2026, 12, 31))
+    corta = resumen.muestra(datos[:3], date(2026, 11, 30))
+    assert sorted(d.id_proyecto for d in corta) == ["P0001", "P0002", "P0003"]
+
+
+def test_muestra_excluye_sin_dato_e_internos():
+    datos = [dato(1), dato(2)]
+    datos[0] = Dato(**{**datos[0].__dict__, "estado": "sin_dato"})
+    datos[1] = Dato(**{**datos[1].__dict__, "interno": True, "tipo_fuente": "interno"})
+    assert resumen.muestra(datos + [dato(3)], date(2026, 11, 30)) == [dato(3)]
+
+
+def test_resumen_muestra_cita_y_url(raiz, correr):
+    correr(raiz, "procesar")
+    muestra = seccion(leer(raiz, "docs/resumen-pr.md"), "Muestra para auditar")
+    for texto in ("CATL suministra las baterías de Alfa BESS", "https://ejemplo.cl/alfa",
+                  "oficial", "bateria", "Alfa BESS"):
+        assert texto in muestra
+    assert MARCADOR not in muestra  # solo filas públicas
+
+
+def test_plantilla_documenta_las_secciones_del_resumen():
+    texto = (REPO / "docs" / "PR-plantilla.md").read_text(encoding="utf-8")
+    for titulo in resumen.TITULOS:
+        assert f"## {titulo}" in texto, titulo
+    assert "N pendientes por investigar" in texto
+    assert "alerta-dashboard" in texto and "## Errores" in texto and "## Qué hacer" in texto
+
+
+# --- render -----------------------------------------------------------------
+
+
+def test_render_reconstruye_solo_los_html_si_cambia_el_hash(raiz, correr):
+    correr(raiz, "procesar")
+    antes = foto(raiz)
+    editar(raiz, "datos/proveedores.csv", "Acciona", "Sacyr")
+    codigo, out, _ = correr(raiz, "render")
+    assert codigo == 0 and "Sin cambios" not in out
+    despues = foto(raiz)
+    cambiados = {r for r in despues if despues[r] != antes.get(r)}
+    assert cambiados == {"datos/proveedores.csv", "dashboard.html", "dashboard_sin_interno.html",
+                         "estado/entradas.sha256", "historial/2026-11/dashboard.html",
+                         "historial/2026-11/dashboard_sin_interno.html"}
+    assert "Sacyr" in despues["dashboard.html"].decode()
+    assert leer(raiz, "estado/entradas.sha256") == hash_entradas(raiz) + "\n"
+    assert correr(raiz, "render")[1].strip().endswith("Sin cambios")
+
+
+def test_render_reconstruye_si_falta_un_html(raiz, correr):
+    correr(raiz, "procesar")
+    (raiz / "dashboard_sin_interno.html").unlink()
+    assert correr(raiz, "render")[0] == 0
+    assert (raiz / "dashboard_sin_interno.html").is_file()
+
+
+def test_render_sin_estado_pide_procesar(raiz, correr):
+    codigo, out, err = correr(raiz, "render")
+    assert codigo == 1 and "procesar" in out and "Traceback" not in out + err
+    assert not (raiz / "dashboard.html").exists()
+
+
+def test_render_exige_que_el_csv_no_haya_cambiado_desde_el_estado(raiz, correr):
+    correr(raiz, "procesar")
+    editar(raiz, CSV, '"Lambda Solar"', '"Lambda Solar Dos"')
+    editar(raiz, CSV, "9011", "9999")
+    antes = foto(raiz)
+    codigo, out, _ = correr(raiz, "render")
+    assert codigo == 1 and "procesar" in out
+    assert foto(raiz) == antes
+
+
+# --- CSV real ---------------------------------------------------------------
+
+
+def test_csv_real_humo(tmp_path, correr):
+    raiz = tmp_path / "real"
+    for carpeta in ("entrada", "datos", "config"):
+        shutil.copytree(REPO / carpeta, raiz / carpeta)
+    codigo, out, err = correr(raiz, "procesar")
+    assert codigo == 0, out + err
+    datos = datos_html(raiz)
+    assert len(datos["proyectos"]) == 1829
+    sel = [p for p in datos["proyectos"]
+           if p["estado"] in datos["estados_por_defecto"] and ((p["mwh"] or 0) > 0 or (p["mw_alm"] or 0) > 0)]
+    assert round(sum(p["mw_alm"] or 0 for p in sel)) == 5802
+    md = leer(raiz, "docs/resumen-pr.md")  # el primer mes todo es nuevo: cabe en un PR
+    assert "## Proyectos nuevos (1829)" in md and "y 1629 más" in md and len(md) < 65000
+    assert hashlib.sha256((raiz / CSV).read_bytes()).hexdigest() == hashlib.sha256(
+        (raiz / "historial" / "2026-11" / "Mapa de Proyectos ACERA.csv").read_bytes()).hexdigest()

@@ -1,0 +1,246 @@
+"""Flujo mensual: lee las entradas, valida, calcula y escribe todo de una vez.
+
+Nada se escribe en el repo hasta que cada salida existe: se construye en un directorio temporal
+dentro de la raíz y se mueve al final (`_publicar`). Un error esperado de datos se informa con
+`ErrorDatos`; el CLI lo convierte en la alerta y el código de salida 1.
+"""
+import filecmp
+import hashlib
+import json
+import shutil
+import tempfile
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+
+from acera.boletin import actualizar_matriz, ultimo_valor
+from acera.comparar import comparar
+from acera.datos import Dato, asociar_byd, resolver
+from acera.entradas import (NOMBRE_CSV, Entradas, ErrorDatos, o_error, preparar, totales,
+                            validar_entrada)
+from acera.identidad import Registro, asignar_ids, escribir_estado, leer_estado
+from acera.pendientes import generar_pendientes
+from acera.render import canonizar_datos, construir_datos, hash_entradas, render_html
+from acera.resumen import resumen_pr
+
+__all__ = ["ErrorDatos", "Resultado", "procesar", "renderizar", "validar_entrada"]
+
+HTML = "dashboard.html"
+HTML_SIN_INTERNO = "dashboard_sin_interno.html"
+TMP_PREFIJO = ".acera-tmp-"
+
+
+@dataclass
+class Resultado:
+    mensaje: str
+    sin_cambios: bool = False
+
+
+def _hash_guardado(estado: Path) -> str | None:
+    ruta = estado / "entradas.sha256"
+    return ruta.read_text(encoding="utf-8").strip() if ruta.is_file() else None
+
+
+def _sha256(ruta: Path) -> str:
+    return hashlib.sha256(ruta.read_bytes()).hexdigest()
+
+
+def _sin_cambios(raiz: Path) -> bool:
+    """El CSV es idéntico al último aprobado (historial más reciente) y el resto de las
+    entradas no cambió desde la última corrida (hash guardado en estado/)."""
+    csv_actual = raiz / "entrada" / NOMBRE_CSV
+    historial = sorted(raiz.glob(f"historial/*/{NOMBRE_CSV}"), key=lambda p: p.parent.name)
+    if not csv_actual.is_file() or not historial:
+        return False
+    return (_hash_guardado(raiz / "estado") == hash_entradas(raiz)
+            and _sha256(csv_actual) == _sha256(historial[-1]))
+
+
+def _escribir(ruta: Path, texto: str) -> None:
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text(texto, encoding="utf-8")
+
+
+def _actualizar_matriz(raiz: Path, tmp: Path) -> tuple[dict | None, list[str]]:
+    destino = tmp / "datos" / "matriz_energia.csv"
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    origen = raiz / "datos" / "matriz_energia.csv"
+    if origen.is_file():
+        shutil.copyfile(origen, destino)
+    avisos = actualizar_matriz(raiz / "entrada" / "boletines", destino)
+    return ultimo_valor(destino), avisos
+
+
+@dataclass
+class Ensamble:
+    html: str  # dashboard.html
+    html_sin_interno: str
+    internos: list[Dato]
+    sin_asociar: list[dict]
+    discrepancias: list[dict]  # las de la versión con interno (la más completa)
+
+
+def _ensamblar(raiz: Path, ent: Entradas, regs: list[Registro], pares: dict[int, str],
+               hoy: date, matriz: dict | None, plantilla: Path) -> Ensamble:
+    """Las dos versiones del dashboard con la misma bandera `con_interno` en `resolver` y
+    en `construir_datos`. `con_interno` solo es verdadero si alguna fila de BYD se asoció."""
+    ruta_byd = raiz / "datos" / "byd_interno.csv"
+    internos, sin_asociar = o_error(
+        "datos/byd_interno.csv",
+        lambda: asociar_byd(ruta_byd, regs, ent.alias) if ruta_byd.is_file() else ([], []))
+    internos = canonizar_datos(internos, ent.alias)
+    con_interno = bool(internos)
+    todos = ent.publicos + internos
+
+    def variante(flag: bool) -> tuple[str, list[dict]]:
+        resueltos, discrepancias = resolver(todos, flag)
+        datos = construir_datos(
+            ent.filas, regs, pares, resueltos, matriz, hoy, flag, config=ent.config,
+            alias=ent.alias, discrepancias=discrepancias,
+            sin_asociar=sin_asociar if flag else [])
+        return render_html(datos, plantilla), discrepancias
+
+    try:
+        html, discrepancias = variante(con_interno)
+        html_sin = variante(False)[0] if con_interno else html
+    except (ValueError, OSError) as e:
+        raise ErrorDatos([f"No se pudo generar el dashboard: {e}"]) from e
+    return Ensamble(html, html_sin, internos, sin_asociar, discrepancias)
+
+
+def _publicar(tmp: Path, raiz: Path) -> None:
+    """Mueve a la raíz cada archivo construido en tmp (mismo árbol), sin tocar los idénticos."""
+    for origen in sorted(p for p in tmp.rglob("*") if p.is_file()):
+        destino = raiz / origen.relative_to(tmp)
+        if destino.is_file() and filecmp.cmp(origen, destino, shallow=False):
+            continue
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        origen.replace(destino)
+
+
+def _a_ids_finales(cmp: dict, pares_diff: dict[int, str], pares: dict[int, str]) -> dict:
+    """`comparar` numera con los previos de --base-diff; el estado usa los de --base-ids.
+    Traduce cada id de la comparación al id definitivo del mismo proyecto (misma fila)."""
+    a_final = {pares_diff[n]: pares[n] for n in pares_diff}
+
+    def t(id_: str) -> str:
+        return a_final.get(id_, id_)
+
+    return {
+        "nuevos": sorted(t(i) for i in cmp["nuevos"]),
+        "retirados": [t(i) for i in cmp["retirados"]],
+        "cambios_estado": [{**c, "id": t(c["id"])} for c in cmp["cambios_estado"]],
+        "posibles_renombres": [{"retirado": r["retirado"], "nuevo": t(r["nuevo"])}
+                               for r in cmp["posibles_renombres"]],
+    }
+
+
+def _estado(dir: Path) -> list[Registro]:
+    return o_error("estado/proyectos.csv", lambda: leer_estado(dir))
+
+
+def procesar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None = None,
+             base_ids: Path | None = None, solo_si_cambio: bool = False) -> Resultado:
+    raiz = Path(raiz)
+    base_diff = Path(base_diff) if base_diff else raiz / "estado"
+    base_ids = Path(base_ids) if base_ids else raiz / "estado"
+    if solo_si_cambio and _sin_cambios(raiz):
+        return Resultado("Sin cambios", sin_cambios=True)
+    ent, errores = preparar(raiz, base_diff)
+    if errores:
+        raise ErrorDatos(errores)
+    previos_diff, previos_ids = _estado(base_diff), _estado(base_ids)
+
+    tmp = Path(tempfile.mkdtemp(prefix=TMP_PREFIJO, dir=raiz))
+    try:
+        try:
+            resultado = _construir(raiz, tmp, ent, hoy, plantilla, previos_diff, previos_ids)
+        except ValueError as e:  # p. ej. una región que los alias no resuelven
+            raise ErrorDatos([str(e)]) from e
+        _publicar(tmp, raiz)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return resultado
+
+
+def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
+               previos_diff: list[Registro], previos_ids: list[Registro]) -> Resultado:
+    filas, alias, config = ent.filas, ent.alias, ent.config
+    regs, pares = asignar_ids(filas, previos_ids, alias)
+    cmp_diff = comparar(filas, previos_diff, alias)
+    pares_diff = asignar_ids(filas, previos_diff, alias)[1]
+    cmp = _a_ids_finales(cmp_diff, pares_diff, pares)
+    retirados_antes = {r.id for r in previos_diff if r.retirado}
+    a_final = {pares_diff[n]: pares[n] for n in pares_diff}
+    revividos = sorted(a_final[i] for i in retirados_antes & set(pares_diff.values()))
+
+    matriz, avisos = _actualizar_matriz(raiz, tmp)
+    ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
+    pendientes = generar_pendientes(regs, ent.publicos + ens.internos, cmp, hoy,
+                                    config["umbral_mwh"])
+    resumen = totales(filas)
+
+    escribir_estado(tmp / "estado", regs)
+    _escribir(tmp / "estado" / "resumen.json",
+              json.dumps(resumen, allow_nan=False, indent=2) + "\n")
+    _escribir(tmp / "estado" / "entradas.sha256", hash_entradas(raiz) + "\n")
+    _escribir(tmp / "pendientes.json",
+              json.dumps(pendientes, ensure_ascii=False, indent=2) + "\n")
+    mes = tmp / "historial" / f"{hoy:%Y-%m}"
+    mes.mkdir(parents=True)
+    shutil.copyfile(raiz / "entrada" / NOMBRE_CSV, mes / NOMBRE_CSV)
+    for destino in (tmp, mes):
+        _escribir(destino / HTML, ens.html)
+        _escribir(destino / HTML_SIN_INTERNO, ens.html_sin_interno)
+    _escribir(tmp / "docs" / "resumen-pr.md", resumen_pr(
+        hoy, regs=regs, cmp=cmp, revividos=revividos, sin_asociar=ens.sin_asociar,
+        discrepancias=ens.discrepancias, pendientes=pendientes, avisos=avisos,
+        publicos=ent.publicos, totales=resumen, umbral_mwh=config["umbral_mwh"]))
+
+    lineas = [f"Procesado {hoy.isoformat()}: {len(filas)} proyectos "
+              f"({len(cmp['nuevos'])} nuevos, {len(cmp['retirados'])} retirados, "
+              f"{len(cmp['cambios_estado'])} cambios de estado).",
+              f"{len(pendientes)} pendientes por investigar"]
+    return Resultado("\n".join(lineas + [f"Aviso: {a}" for a in avisos]))
+
+
+def renderizar(raiz: Path, hoy: date, *, plantilla: Path) -> Resultado:
+    """Rehace los HTML si cambiaron las entradas desde la última corrida; no recalcula ids.
+
+    Además actualiza `datos/matriz_energia.csv` (los boletines son una entrada), el hash
+    guardado y, si existe la carpeta del mes en historial/, sus dos HTML.
+    """
+    raiz = Path(raiz)
+    huella = hash_entradas(raiz)
+    if (_hash_guardado(raiz / "estado") == huella and (raiz / HTML).is_file()
+            and (raiz / HTML_SIN_INTERNO).is_file()):
+        return Resultado("Sin cambios", sin_cambios=True)
+    ent, errores = preparar(raiz, None)
+    if errores:
+        raise ErrorDatos(errores)
+    previos = _estado(raiz / "estado")
+    if not previos:
+        raise ErrorDatos(["No hay estado/proyectos.csv: ejecuta primero `procesar`."])
+    try:
+        regs, pares = asignar_ids(ent.filas, previos, ent.alias)
+    except ValueError as e:
+        raise ErrorDatos([str(e)]) from e
+    if {(r.id, r.retirado) for r in regs} != {(r.id, r.retirado) for r in previos}:
+        raise ErrorDatos(["El CSV cambió desde la última corrida de `procesar` (hay proyectos "
+                          "nuevos o retirados): ejecuta `procesar` para asignar los ids."])
+
+    tmp = Path(tempfile.mkdtemp(prefix=TMP_PREFIJO, dir=raiz))
+    try:
+        matriz, avisos = _actualizar_matriz(raiz, tmp)
+        ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
+        destinos = [tmp]
+        if (raiz / "historial" / f"{hoy:%Y-%m}").is_dir():
+            destinos.append(tmp / "historial" / f"{hoy:%Y-%m}")
+        for destino in destinos:
+            _escribir(destino / HTML, ens.html)
+            _escribir(destino / HTML_SIN_INTERNO, ens.html_sin_interno)
+        _escribir(tmp / "estado" / "entradas.sha256", huella + "\n")
+        _publicar(tmp, raiz)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return Resultado("\n".join(["Dashboard reconstruido."] + [f"Aviso: {a}" for a in avisos]))
