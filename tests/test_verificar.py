@@ -1,0 +1,318 @@
+"""Verificación de las filas confirmadas contra el texto de su fuente."""
+import csv
+from pathlib import Path
+
+import pytest
+from servidor_local import Servidor, html
+
+from acera.cli import main
+from acera.datos import COLUMNAS_PROVEEDORES, Dato
+from acera.identidad import Registro, escribir_estado
+from acera.normalizar import Alias
+from acera.red import Sesion
+from acera.verificar import cifras_coinciden, cita_en_texto, verificar_fila
+
+ROBOTS_ABIERTO = (404, {}, b"")
+CITA = "BYD suministrará las baterías del proyecto Kimal BESS"
+NOTA = ("Colbún informó que BYD suministrará las baterías del proyecto Kimal BESS, "
+        "de 100 MW y 400 MWh, en la región de Antofagasta.")
+
+
+def registro(**kw) -> Registro:
+    base = dict(id="P0001", clave_url="", nombre="Kimal BESS", titular="Colbún S.A.",
+                nombre_norm="kimal bess", titular_norm="colbun", region="Antofagasta",
+                tecnologia="BESS", estado="En Construcción", mw_alm=100.0, mwh=400.0,
+                retirado=False)
+    base.update(kw)
+    return Registro(**base)
+
+
+def dato(**kw) -> Dato:
+    base = dict(id_proyecto="P0001", campo="bateria", valor="BYD", fuente_url="http://x/n",
+                tipo_fuente="prensa", fecha="2026-11-30", estado="confirmado", revisar_desde="",
+                cita=CITA, fecha_fuente="2026-11-01")
+    base.update(kw)
+    return Dato(**base)
+
+
+# --- cita_en_texto ---------------------------------------------------------------------------
+
+
+def test_cita_literal_presente_y_ausente():
+    assert cita_en_texto(CITA, NOTA)
+    assert not cita_en_texto("Tesla suministrará las baterías del proyecto Kimal BESS", NOTA)
+    assert not cita_en_texto("", NOTA)
+    assert not cita_en_texto(CITA, "")
+
+
+def test_cita_tolerante_a_espacios_saltos_de_linea_tildes_y_comillas():
+    texto = "…que  BYD\n suministrará\tlas baterías   del proyecto «Kimal BESS»."
+    assert cita_en_texto("BYD suministrará las baterias del proyecto Kimal BESS", texto)
+    assert cita_en_texto('"BYD suministrará las baterías del proyecto Kimal BESS."', texto)
+
+
+def test_cita_no_coincide_con_palabra_parcial():
+    assert not cita_en_texto("suministrará las baterías", "resuministrará las baterías")
+
+
+# --- cifras_coinciden --------------------------------------------------------------------------
+
+
+def test_cifras_dentro_y_fuera_de_15_porciento():
+    assert cifras_coinciden("El sistema tendrá 210 MWh", None, 200.0) is True
+    assert cifras_coinciden("El sistema tendrá 400 MWh", None, 200.0) is False
+    assert cifras_coinciden("El proyecto no menciona cifras", None, 200.0) is None
+    assert cifras_coinciden("210 MWh", None, 200.0, tolerancia=0.01) is False
+
+
+@pytest.mark.parametrize("texto, mw, mwh, esperado", [
+    ("de 100 MW y 400 MWh", 100.0, 400.0, True),
+    ("100MW/400MWh", 100.0, 400.0, True),
+    ("100 MW / 400 MWh", 100.0, None, True),
+    ("100 MW/400 MWh", None, 400.0, True),
+    ("1.234 MWh de capacidad", None, 1234.0, True),
+    ("1,234 MWh de capacidad", None, 1234.0, True),
+    ("1,5 GWh de capacidad", None, 1500.0, True),
+    ("1.5 GWh de capacidad", None, 1500.0, True),
+    ("2 GWh de capacidad", None, 2000.0, True),
+    ("1.234,5 MWh", None, 1234.5, True),
+    ("20,5 MW", 20.5, None, True),
+    ("la potencia es de 0,5 GW", 500.0, None, True),
+    ("500 kW", 0.5, None, True),
+    ("400 MWH", None, 400.0, True),
+    ("400 mwh", None, 400.0, True),
+    ("400 megawatts hora", None, 400.0, True),
+    ("100 megawatts", 100.0, None, True),
+    # las unidades no se mezclan
+    ("400 MW", None, 400.0, False),
+    ("400 MWh", 400.0, None, False),
+    # años, porcentajes y números sueltos no son cifras
+    ("En 2026 el 30 % de la matriz y 15% más", 100.0, 400.0, None),
+    ("En 2030 habrá 12 proyectos", 100.0, 400.0, None),
+    ("desde 2026 el proyecto de 100 MW", 100.0, None, True),
+    ("en 2026 se conectó 300 MW", 100.0, None, False),
+    ("100 MWp fotovoltaicos", 100.0, 400.0, None),  # MWp no es almacenamiento
+    # sin cifras en el CSV pero con cifras en el texto: no hay con qué coincidir
+    ("tiene 100 MW", None, None, False),
+    ("", 100.0, 400.0, None),
+])
+def test_extraccion_de_cifras(texto, mw, mwh, esperado):
+    assert cifras_coinciden(texto, mw, mwh) is esperado
+
+
+def test_basta_que_una_cifra_coincida():
+    assert cifras_coinciden("Otro parque de 50 MW; Kimal tiene 100 MW", 100.0, None) is True
+
+
+# --- verificar_fila -------------------------------------------------------------------------------
+
+
+ALIAS = Alias({("proyecto", "bess kimal"): "Kimal BESS", ("proveedor", "byd company"): "BYD"})
+
+
+def test_fila_correcta_no_tiene_fallos():
+    assert verificar_fila(dato(), NOTA, registro(), ALIAS) == []
+
+
+def test_fila_con_cita_ausente_falla():
+    fallos = verificar_fila(dato(cita="Tesla entregará las baterías de Kimal BESS"), NOTA,
+                            registro(), ALIAS)
+    assert any("cita" in f for f in fallos)
+
+
+def test_fila_sin_mencion_del_proyecto_falla():
+    texto = "BYD suministrará las baterías del proyecto de almacenamiento, de 100 MW y 400 MWh."
+    fallos = verificar_fila(dato(cita="BYD suministrará las baterías del proyecto"), texto,
+                            registro(), ALIAS)
+    assert any("proyecto" in f for f in fallos)
+
+
+def test_alias_proyecto_cuenta_como_mencion():
+    texto = "BYD suministrará las baterías de BESS Kimal, de 100 MW y 400 MWh."
+    assert verificar_fila(dato(cita="BYD suministrará las baterías de BESS Kimal"), texto,
+                          registro(), ALIAS) == []
+
+
+def test_titular_solo_no_basta_pero_titular_con_region_si():
+    base = "BYD suministrará las baterías, informó Colbún, de 100 MW y 400 MWh"
+    solo = verificar_fila(dato(cita="BYD suministrará las baterías"), base + ".", registro(), ALIAS)
+    assert any("proyecto" in f for f in solo)
+    con_region = verificar_fila(dato(cita="BYD suministrará las baterías"),
+                                base + " en Antofagasta.", registro(), ALIAS)
+    assert con_region == []
+
+
+def test_fila_sin_mencion_del_proveedor_falla():
+    texto = "Colbún construirá Kimal BESS, de 100 MW y 400 MWh."
+    fallos = verificar_fila(dato(cita="Colbún construirá Kimal BESS"), texto, registro(), ALIAS)
+    assert any("proveedor" in f for f in fallos)
+
+
+def test_alias_de_proveedor_cuenta_como_mencion():
+    texto = "BYD suministrará las baterías de Kimal BESS, 100 MW y 400 MWh."
+    assert verificar_fila(dato(valor="BYD Company",
+                               cita="BYD suministrará las baterías de Kimal BESS"),
+                          texto, registro(), ALIAS) == []
+
+
+def test_cifras_incoherentes_fallan_y_sin_cifras_pasan():
+    texto = "BYD suministrará las baterías de Kimal BESS, de 900 MW y 2.000 MWh."
+    fallos = verificar_fila(dato(cita="BYD suministrará las baterías de Kimal BESS"), texto,
+                            registro(), ALIAS)
+    assert any("cifras" in f for f in fallos)
+    sin = "BYD suministrará las baterías de Kimal BESS."
+    assert verificar_fila(dato(cita="BYD suministrará las baterías de Kimal BESS"), sin,
+                          registro(), ALIAS) == []
+
+
+def test_cifras_se_miran_junto_a_la_cita_no_en_todo_el_articulo():
+    cita = "BYD suministrará las baterías de Kimal BESS"
+    lejos = "relleno " * 200 + "Otro dato: 100 MW y 400 MWh."
+    fallos = verificar_fila(dato(cita=cita), f"{cita}, de 900 MW. {lejos}", registro(), ALIAS)
+    assert any("cifras" in f for f in fallos)
+    assert verificar_fila(dato(cita=cita), f"{lejos} {cita}, de 100 MW.", registro(), ALIAS) == []
+
+
+def test_varios_fallos_se_listan_todos():
+    fallos = verificar_fila(dato(cita="Nada de esto está"), "Texto sin relación.",
+                            registro(), ALIAS)
+    assert len(fallos) >= 3
+
+
+def test_interno_y_sin_dato_no_se_verifican():
+    interno = dato(tipo_fuente="interno", interno=True, cita="nota de Nicolás", fuente_url="")
+    assert verificar_fila(interno, "texto cualquiera", registro(), ALIAS) == []
+    assert verificar_fila(dato(estado="sin_dato", valor="", cita=""), "x", registro(), ALIAS) == []
+
+
+# --- subcomando `verificar-datos` -------------------------------------------------------------------
+
+
+@pytest.fixture
+def raiz(tmp_path) -> Path:
+    (tmp_path / "datos").mkdir()
+    (tmp_path / "datos" / "alias.csv").write_text(
+        "tipo,variante,canonico\nproyecto,BESS Kimal,Kimal BESS\n", encoding="utf-8")
+    escribir_estado(tmp_path / "estado", [registro(), registro(id="P0002", nombre="Sol Norte",
+                                                              nombre_norm="sol norte")])
+    return tmp_path
+
+
+def escribir_proveedores(raiz: Path, filas: list[dict]) -> None:
+    with open(raiz / "datos" / "proveedores.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLUMNAS_PROVEEDORES)
+        w.writeheader()
+        for fila in filas:
+            w.writerow({c: "" for c in COLUMNAS_PROVEEDORES} | fila)
+
+
+def fila(url: str, **kw) -> dict:
+    base = {"id_proyecto": "P0001", "campo": "bateria", "valor": "BYD", "fuente_url": url,
+            "tipo_fuente": "prensa", "fecha": "2026-11-30", "estado": "confirmado",
+            "cita": CITA, "fecha_fuente": "2026-11-01"}
+    return base | kw
+
+
+def verificar(capsys, raiz: Path, *args: str):
+    capsys.readouterr()
+    codigo = main(["verificar-datos", "--raiz", str(raiz), *args],
+                  sesion=Sesion(permitir_local=True, pausa=lambda s: None))
+    salida = capsys.readouterr()
+    return codigo, salida.out, salida.err
+
+
+def test_cli_verificar_datos_todo_correcto(raiz, capsys):
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{NOTA}</p>")}) as srv:
+        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 0 and out == "", out + err
+    assert "1 fila" in err
+
+
+def test_cli_verificar_datos_imprime_cada_fallo_con_id_campo_valor_y_url(raiz, capsys):
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO,
+                   "/n": html("<p>Colbún construirá Kimal BESS en Antofagasta.</p>")}) as srv:
+        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 1
+    lineas = out.strip().splitlines()
+    assert len(lineas) >= 2  # cita ausente y proveedor sin mención
+    assert all("P0001" in l and "bateria" in l and "BYD" in l and srv.url("/n") in l
+               for l in lineas)
+    assert any("cita" in l for l in lineas) and any("proveedor" in l for l in lineas)
+
+
+def test_cli_verificar_datos_fuente_inaccesible_es_no_verificable_y_cuenta_como_fallo(raiz, capsys):
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": (403, {}, b"no")}) as bloqueado, \
+            Servidor({"/robots.txt": ROBOTS_ABIERTO, "/m": html(f"<p>{NOTA}</p>")}) as bueno:
+        escribir_proveedores(raiz, [fila(bloqueado.url("/n")),
+                                    fila(bueno.url("/m"), campo="epc"),
+                                    fila(bloqueado.url("/n"), campo="bop")])
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 1
+    lineas = out.strip().splitlines()
+    assert len(lineas) == 2 and all("no verificable" in l and "403" in l for l in lineas)
+    assert bloqueado.rutas_pedidas == ["/robots.txt", "/n"]  # una sola petición, sin reintento
+    assert bueno.rutas_pedidas == ["/robots.txt", "/m"]  # otro host sigue su curso
+
+
+def test_cli_verificar_datos_robots_prohibe_es_no_verificable(raiz, capsys):
+    with Servidor({"/robots.txt": html("User-agent: *\nDisallow: /n", "text/plain"),
+                   "/n": html(f"<p>{NOTA}</p>")}) as srv:
+        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 1 and "no verificable" in out and "robots" in out
+    assert srv.rutas_pedidas == ["/robots.txt"]
+
+
+def test_cli_verificar_datos_tipo_no_soportado_es_no_verificable(raiz, capsys):
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO,
+                   "/n": (200, {"Content-Type": "application/pdf"}, b"%PDF")}) as srv:
+        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 1 and "no verificable" in out and "tipo no soportado" in out
+
+
+def test_cli_verificar_datos_desde_filtra_por_fecha(raiz, capsys):
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/v": html("<p>nada</p>"),
+                   "/n": html(f"<p>{NOTA}</p>")}) as srv:
+        escribir_proveedores(raiz, [fila(srv.url("/v"), fecha="2026-10-15"),
+                                    fila(srv.url("/n"), fecha="2026-11-30")])
+        codigo, out, _ = verificar(capsys, raiz, "--desde", "2026-11-01")
+        assert codigo == 0 and out == ""
+        assert srv.rutas_pedidas == ["/robots.txt", "/n"]  # lo anterior a --desde no se baja
+        codigo, out, _ = verificar(capsys, raiz)  # sin --desde: todas
+        assert codigo == 1 and srv.url("/v") in out
+
+
+def test_cli_verificar_datos_ignora_internos_sin_dato_y_repite_url_una_vez(raiz, capsys):
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{NOTA}</p>")}) as srv:
+        escribir_proveedores(raiz, [
+            fila(srv.url("/n")),
+            fila(srv.url("/n"), campo="epc", valor="BYD"),
+            fila("byd_interno", tipo_fuente="interno", cita="nota interna", campo="bop"),
+            fila("", estado="sin_dato", valor="", cita="", tipo_fuente="", campo="bop",
+                 revisar_desde="2027-02-28"),
+        ])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 0, out + err
+    assert srv.rutas_pedidas == ["/robots.txt", "/n"]
+
+
+def test_cli_verificar_datos_inferencia_y_proyecto_desconocido_se_reportan(raiz, capsys):
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{NOTA}</p>")}) as srv:
+        escribir_proveedores(raiz, [
+            fila(f"{srv.url('/n')} {srv.url('/n')}", tipo_fuente="inferencia"),
+            fila(srv.url("/n"), id_proyecto="P9999"),
+        ])
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 1
+    assert "inferencia" in out and "P9999" in out and "estado/proyectos.csv" in out
+    assert srv.rutas_pedidas == []  # ninguna de las dos se pudo verificar: no se baja nada
+
+
+def test_cli_verificar_datos_entradas_incorrectas(raiz, capsys):
+    codigo, out, err = verificar(capsys, raiz)  # falta datos/proveedores.csv
+    assert codigo == 1 and "proveedores.csv" in err and "Traceback" not in err
+    with pytest.raises(SystemExit):  # argparse: fecha mal escrita
+        verificar(capsys, raiz, "--desde", "ayer")

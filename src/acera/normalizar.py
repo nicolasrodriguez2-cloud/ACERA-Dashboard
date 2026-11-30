@@ -60,6 +60,16 @@ class Alias:
     def canonico(self, tipo: str, texto: str) -> str:
         return self._tabla.get((tipo, normalizar(texto)), texto.strip())
 
+    def equivalentes(self, tipo: str, texto: str) -> list[str]:
+        """Formas normalizadas de `texto`: él mismo, su canónico y todas las variantes de ese
+        canónico. Sirve para buscar un nombre en un texto sin perder los alias."""
+        canonico = normalizar(self.canonico(tipo, texto))
+        formas = {normalizar(texto), canonico}
+        formas |= {v for (t, v), c in self._tabla.items()
+                   if t == tipo and normalizar(c) == canonico}
+        formas.discard("")
+        return sorted(formas)
+
 
 def normalizar_region(r: str) -> str:
     try:

@@ -1,4 +1,5 @@
-"""CLI del flujo mensual: `python3 -m acera.cli {validar,procesar,render}`.
+"""CLI del flujo mensual: `python3 -m acera.cli {validar,procesar,render}`, más las herramientas
+de investigación `fragmentos` y `verificar-datos`.
 
 Solo lee argumentos, llama a `pipeline` e imprime; la fecha de la corrida se lee aquí y en
 ningún otro lugar.
@@ -9,7 +10,8 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from acera import pipeline
+from acera import fragmentos, pipeline, verificar
+from acera.red import Sesion
 from acera.resumen import texto_alerta
 
 
@@ -39,13 +41,30 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--solo-si-cambio", action="store_true",
                    help="no hace nada si las entradas son las de la última corrida")
     sub.add_parser("render", parents=[comunes], help="rehace los HTML si cambiaron las entradas")
+    solo_raiz = argparse.ArgumentParser(add_help=False)
+    solo_raiz.add_argument("--raiz", type=Path, default=Path("."), help="raíz del repo")
+    p = sub.add_parser("fragmentos", parents=[solo_raiz],
+                       help="fragmentos de artículos donde aparecen los proyectos pendientes")
+    p.add_argument("--urls", required=True,
+                   help="archivo con una URL por línea (# comenta), o - para leerlas de stdin")
+    p.add_argument("--pendientes", type=Path, default=Path("pendientes.json"))
+    p.add_argument("--alias", type=Path, help="alias.csv (default: datos/alias.csv)")
+    p = sub.add_parser("verificar-datos", parents=[solo_raiz],
+                       help="comprueba cada fila pública confirmada contra el texto de su fuente")
+    p.add_argument("--desde", type=_fecha, help="solo filas con fecha >= AAAA-MM-DD (default: todas)")
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, sesion: Sesion | None = None) -> int:
+    """`sesion` solo la inyectan las pruebas (servidor local, sin esperas); si no, es la real."""
     args = _parser().parse_args(argv)
-    hoy = args.fecha or date.today()
     raiz = args.raiz
+    if args.cmd == "fragmentos":
+        return fragmentos.ejecutar(raiz, args.urls, args.pendientes, args.alias,
+                                   sesion or Sesion(), sys.stdin, sys.stdout, sys.stderr)
+    if args.cmd == "verificar-datos":
+        return verificar.ejecutar(raiz, args.desde, sesion or Sesion(), sys.stdout, sys.stderr)
+    hoy = args.fecha or date.today()
     plantilla = Path(os.environ.get("ACERA_PLANTILLA") or raiz / "plantilla")
     try:
         if args.cmd == "validar":
