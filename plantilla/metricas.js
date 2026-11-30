@@ -1,0 +1,130 @@
+// Métricas del dashboard: filtros, tarjetas, cobertura de proveedores y peso de BYD.
+// Funciones puras, sin DOM ni librerías. UMD: `require` en node, `window.Metricas` en el navegador.
+(function (raiz, fabrica) {
+  if (typeof module === "object" && module.exports) module.exports = fabrica();
+  else raiz.Metricas = fabrica();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  const SIN_DATO = "—";
+
+  // --- helpers numéricos --------------------------------------------------------------------
+  const positivo = (x) => typeof x === "number" && Number.isFinite(x) && x > 0;
+  const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : 0);
+  const razon = (a, b) => (b > 0 ? a / b : null); // fracción 0..1 o null; nunca NaN/Infinity
+  const tieneAlmacenamiento = (p) => positivo(p.mwh) || positivo(p.mw_alm);
+
+  // Dato identificado: confirmado y no inferido (un dato interno cuenta; la UI lo rotula).
+  const identificado = (d) => !!d && d.estado === "confirmado" && d.tipo !== "inferencia";
+
+  const norm = (s) =>
+    String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+  // --- filtros y tarjetas -------------------------------------------------------------------
+  function filtrar(proyectos, f) {
+    const { estados, tecnologia, busqueda, soloAlmacenamiento } = f || {};
+    const aguja = norm(busqueda);
+    return proyectos.filter((p) => {
+      if (!Array.isArray(estados) || !estados.includes(p.estado)) return false;
+      if (tecnologia && p.tecnologia !== tecnologia) return false;
+      if (soloAlmacenamiento && !tieneAlmacenamiento(p)) return false;
+      if (aguja) {
+        const campos = [p.nombre, p.titular, p.region, p.bateria && p.bateria.valor,
+          p.epc && p.epc.valor, p.bop && p.bop.valor];
+        if (!campos.some((c) => norm(c).includes(aguja))) return false;
+      }
+      return true;
+    });
+  }
+
+  function tarjetas(sel) {
+    const t = { proyectos: sel.length, mwGeneracion: 0, mwAlm: 0, mwhAlm: 0 };
+    for (const p of sel) {
+      t.mwGeneracion += num(p.mw);
+      t.mwAlm += num(p.mw_alm);
+      t.mwhAlm += num(p.mwh);
+    }
+    return t;
+  }
+
+  // --- cobertura ----------------------------------------------------------------------------
+  // Denominador: MWh de los proyectos de la selección con MWh. Los que tienen MW de almacenamiento
+  // pero no MWh se cuentan en `sinMwh` y no suman MWh. Los sin almacenamiento no participan.
+  function cobertura(sel, campo) {
+    const c = { mwhConProveedor: 0, mwhTotal: 0, pctMwh: null, proyectosConDato: 0,
+      proyectosTotal: 0, sinMwh: 0 };
+    for (const p of sel) {
+      if (!tieneAlmacenamiento(p)) continue;
+      c.proyectosTotal += 1;
+      const ok = identificado(p[campo]);
+      if (ok) c.proyectosConDato += 1;
+      if (positivo(p.mwh)) {
+        c.mwhTotal += p.mwh;
+        if (ok) c.mwhConProveedor += p.mwh;
+      } else {
+        c.sinMwh += 1;
+      }
+    }
+    c.pctMwh = razon(c.mwhConProveedor, c.mwhTotal);
+    return c;
+  }
+
+  // Solo filas identificadas y con MWh; agrupa sin distinguir mayúsculas ni espacios en los bordes.
+  // `inferencia` y sin_dato no entran: la UI muestra el resto como "sin identificar".
+  function porProveedor(sel, campo) {
+    const grupos = new Map();
+    for (const p of sel) {
+      const d = p[campo];
+      if (!identificado(d) || !positivo(p.mwh)) continue;
+      const clave = norm(d.valor);
+      if (!clave) continue;
+      let g = grupos.get(clave);
+      if (!g) grupos.set(clave, (g = { valor: d.valor.trim(), mwh: 0, mw: 0, proyectos: 0 }));
+      g.mwh += p.mwh;
+      g.mw += num(p.mw_alm);
+      g.proyectos += 1;
+    }
+    return [...grupos.values()].sort((a, b) => b.mwh - a.mwh || a.valor.localeCompare(b.valor, "es"));
+  }
+
+  // --- BYD ----------------------------------------------------------------------------------
+  const esBYD = (p) => identificado(p.bateria) && norm(p.bateria.valor) === "byd";
+
+  // proyectosBYD: proyectos BYD con almacenamiento (incluye los sin MWh, que aportan 0 MWh).
+  // mwhBYD: `mwh_byd ?? mwh` de los BYD con MWh. Dos denominadores, ambos null si valen 0.
+  function pesoBYD(sel) {
+    let mwhBYD = 0;
+    let proyectosBYD = 0;
+    for (const p of sel) {
+      if (!tieneAlmacenamiento(p) || !esBYD(p)) continue;
+      proyectosBYD += 1;
+      if (positivo(p.mwh)) mwhBYD += num(p.bateria.mwh_byd ?? p.mwh);
+    }
+    const c = cobertura(sel, "bateria");
+    return {
+      mwhBYD,
+      pctSobreTotal: razon(mwhBYD, c.mwhTotal),
+      pctSobreIdentificado: razon(mwhBYD, c.mwhConProveedor),
+      proyectosBYD,
+    };
+  }
+
+  // --- formato (coma decimal, punto de miles) -----------------------------------------------
+  function fmtNum(x, decimales = 0) {
+    if (typeof x !== "number" || !Number.isFinite(x)) return SIN_DATO;
+    const abs = Math.abs(x).toFixed(decimales);
+    const [ent, dec] = abs.split(".");
+    const miles = ent.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    const signo = x < 0 && Number(abs) !== 0 ? "-" : "";
+    return signo + miles + (dec ? "," + dec : "");
+  }
+
+  const fmt = (x) => (typeof x === "number" && Number.isInteger(x) ? fmtNum(x, 0) : fmtNum(x, 1));
+
+  function fmtPct(x) {
+    if (typeof x !== "number" || !Number.isFinite(x)) return SIN_DATO;
+    return fmtNum(x * 100, 1) + " %";
+  }
+
+  return { filtrar, tarjetas, cobertura, porProveedor, pesoBYD, esBYD, fmt, fmtPct, fmtNum };
+});
