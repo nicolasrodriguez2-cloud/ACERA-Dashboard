@@ -1,0 +1,56 @@
+# Rehace el HTML cuando alguien (Claude, normalmente) hace push a una rama datos/AAAA-MM.
+# Solo reconstruye si cambió el hash de las entradas (`render` lo decide). El commit de la Action
+# usa GITHUB_TOKEN y no dispara otra corrida; la marca `chore(auto):` es una guarda adicional.
+name: render
+
+on:
+  push:
+    branches:
+      - 'datos/**'
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    if: ${{ !startsWith(github.event.head_commit.message, 'chore(auto):') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: render-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      RAMA: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Instalar poppler-utils
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q poppler-utils
+      - name: Configurar git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Rehacer el HTML si cambiaron las entradas
+        run: |
+          if ! PYTHONPATH=src python3 -m acera.cli render --fecha "$(date -u +%F)" > "$RUNNER_TEMP/render.txt"; then
+            sed 's/::/: :/g' "$RUNNER_TEMP/render.txt"
+            exit 1
+          fi
+          sed 's/::/: :/g' "$RUNNER_TEMP/render.txt"
+      - name: Commit y push a la misma rama (sin force)
+        run: |
+          git add -A -- dashboard.html dashboard_sin_interno.html estado datos/matriz_energia.csv historial
+          if git diff --cached --quiet; then
+            echo "Sin cambios que commitear."
+          else
+            git commit -q -m "chore(auto): rehacer dashboard"
+            git push origin "HEAD:refs/heads/$RAMA"
+          fi

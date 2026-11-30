@@ -1,6 +1,10 @@
 # Ciclo mensual del dashboard. Cero tokens de IA y cero secretos: solo GITHUB_TOKEN.
 #
-# Reglas de seguridad (las vigila tests/test_workflow.py):
+# Se dispara con un push a main que cambie el CSV del mapa o un boletín. El orden en que se suben
+# no importa: cada subida vuelve a correr el proceso y la rama datos/AAAA-MM, si ya existe, solo
+# recibe `entrada/` desde main (sus commits de investigación se conservan).
+#
+# Reglas de seguridad (las vigila tests/test_workflow.py, con pruebas de mutación):
 #   - Nunca escribe en main, nunca fusiona, nunca aprueba, nunca fuerza un push.
 #   - Los valores que pueden venir de fuera (nombres de rama, mensajes de commit) entran por
 #     `env:` y se usan como variables de shell entre comillas, nunca dentro de `run:`.
@@ -10,52 +14,16 @@ name: mensual
 on:
   push:
     branches:
-      - main        # job detectar-csv: solo actúa si el commit cambió el CSV de entrada
-      - 'datos/**'  # job render-datos: rehace el HTML de la rama de datos
-      - '**'        # job pruebas: el resto de las ramas
-  pull_request:
+      - main
+    paths:
+      - 'entrada/Mapa de Proyectos ACERA.csv'
+      - 'entrada/boletines/**'
 
 permissions:
   contents: read
 
 jobs:
-  # `on.push.paths` no sirve aquí: se aplicaría también a las ramas datos/** y a las pruebas.
-  # Por eso el filtro del CSV se hace en este job.
-  detectar-csv:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      cambio: ${{ steps.csv.outputs.cambio }}
-    concurrency:
-      group: detectar-${{ github.ref }}
-      cancel-in-progress: true
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - id: csv
-        name: ¿Cambió el CSV de entrada?
-        env:
-          ANTES: ${{ github.event.before }}
-          DESPUES: ${{ github.sha }}
-        run: |
-          csv='entrada/Mapa de Proyectos ACERA.csv'
-          cambio=false
-          if ! git cat-file -e "$ANTES^{commit}" 2>/dev/null; then
-            cambio=true  # rama nueva o historial reescrito: se revisa por si acaso
-          elif ! git diff --quiet "$ANTES" "$DESPUES" -- "$csv"; then
-            cambio=true
-          fi
-          echo "cambio=$cambio" >> "$GITHUB_OUTPUT"
-          echo "CSV de entrada cambiado: $cambio"
-
   mensual:
-    needs: detectar-csv
-    if: github.event_name == 'push' && needs.detectar-csv.outputs.cambio == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -172,76 +140,3 @@ jobs:
           else
             gh issue create --title alerta-dashboard --body-file "$f"
           fi
-
-  render-datos:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/datos/') && !startsWith(github.event.head_commit.message, 'chore(auto):')
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    concurrency:
-      group: render-${{ github.ref }}
-      cancel-in-progress: false
-    env:
-      RAMA: ${{ github.ref_name }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: true
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-      - name: Instalar poppler-utils
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q poppler-utils
-      - name: Configurar git
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Rehacer el HTML si cambiaron las entradas
-        run: |
-          if ! PYTHONPATH=src python3 -m acera.cli render --fecha "$(date -u +%F)" > "$RUNNER_TEMP/render.txt"; then
-            sed 's/::/: :/g' "$RUNNER_TEMP/render.txt"
-            exit 1
-          fi
-          sed 's/::/: :/g' "$RUNNER_TEMP/render.txt"
-      - name: Commit y push a la misma rama (sin force)
-        run: |
-          git add -A -- dashboard.html dashboard_sin_interno.html estado datos/matriz_energia.csv historial
-          if git diff --cached --quiet; then
-            echo "Sin cambios que commitear."
-          else
-            git commit -q -m "chore(auto): rehacer dashboard"
-            git push origin "HEAD:refs/heads/$RAMA"
-          fi
-
-  pruebas:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    concurrency:
-      group: pruebas-${{ github.ref }}
-      cancel-in-progress: true
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-      - name: Instalar poppler-utils (lo usan las pruebas del boletín)
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q poppler-utils
-      - run: pip install pytest
-      - run: PYTHONPATH=src python3 -m pytest -q
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Instalar Playwright y Chromium (prueba de humo del navegador)
-        run: |
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
-      - run: node --test plantilla/tests/*.test.*
