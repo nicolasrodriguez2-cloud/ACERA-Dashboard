@@ -1,0 +1,286 @@
+import json
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from acera.datos import Dato, resolver
+from acera.identidad import asignar_ids
+from acera.lectura import Fila
+from acera.normalizar import Alias
+from acera.render import canonizar_datos, construir_datos, hash_entradas, leer_config
+
+HOY = date(2026, 11, 30)
+CONFIG = {"pais": "X", "estados": ["En Operación", "Aprobado"],
+          "estados_por_defecto": ["En Operación"]}
+MARCADOR = "MARCADOR-INTERNO-7f3a"
+
+
+def fila(n=2, nombre="BESS Uno", titular="Titular Uno SpA", region="Atacama", mw=10.0,
+         mw_alm=10.0, mwh=40.0, tecnologia="BESS", estado="En Operación") -> Fila:
+    return Fila(fila=n, nombre=nombre, estado=estado, titular=titular, fecha_estado="",
+                tecnologia=tecnologia, segmento="", sistema="SEN", region=region,
+                clasificacion="", url_seia="", incluye_almacenamiento=True,
+                mw=mw, mw_alm=mw_alm, mwh=mwh)
+
+
+def dato(id_="P0001", campo="bateria", valor="CATL", url="https://x/a", tipo="prensa",
+         estado="confirmado", interno=False, mwh_byd=None, cita="c") -> Dato:
+    return Dato(id_proyecto=id_, campo=campo, valor=valor, fuente_url=url, tipo_fuente=tipo,
+                fecha="2026-11-30", estado=estado, revisar_desde="", cita=cita,
+                fecha_fuente="", interno=interno, mwh_byd=mwh_byd)
+
+
+def armar(filas, datos=(), con_interno=False, matriz=None, alias=None, **kw):
+    alias = alias or Alias({})
+    regs, pares = asignar_ids(filas, [], alias)
+    resueltos, disc = resolver(list(datos), con_interno)
+    return construir_datos(filas, regs, pares, resueltos, matriz, HOY, con_interno,
+                           config=CONFIG, alias=alias, discrepancias=disc, **kw)
+
+
+# --- construir_datos: forma ---
+
+def test_forma_general_y_json_roundtrip():
+    filas = [fila(2), fila(3, nombre="BESS Dos", region="Del Maule")]
+    d = armar(filas, [dato(), dato("P0002", "epc", "Acme", tipo="oficial")],
+              matriz={"periodo": "2026-08", "gwh_bess": 1.5, "pct_electricidad": 2.5})
+    assert d["generado"] == "2026-11-30"
+    assert d["con_interno"] is False
+    assert d["estados"] == CONFIG["estados"]
+    assert d["estados_por_defecto"] == CONFIG["estados_por_defecto"]
+    assert d["matriz"] == {"periodo": "2026-08", "gwh": 1.5, "pct": 2.5}
+    assert [p["id"] for p in d["proyectos"]] == ["P0001", "P0002"]
+    assert set(d["proyectos"][0]) == {"id", "nombre", "estado", "tecnologia", "mw", "mw_alm",
+                                      "mwh", "titular", "region", "bateria", "epc", "bop"}
+    assert d["discrepancias"] == [] and d["sin_asociar"] == []
+    assert json.loads(json.dumps(d, ensure_ascii=False)) == d
+
+
+def test_matriz_none():
+    assert armar([fila()])["matriz"] is None
+
+
+def test_proyectos_sin_mwh_conservan_none():
+    p = armar([fila(mwh=None, mw=None, mw_alm=None)])["proyectos"][0]
+    assert p["mwh"] is None and p["mw"] is None and p["mw_alm"] is None
+
+
+def test_region_normalizada():
+    p = armar([fila(region="Del Maule")])["proyectos"][0]
+    assert p["region"] == "Maule"
+
+
+def test_tecnologia_tal_como_en_csv():
+    assert armar([fila(tecnologia="Solar fotovoltaica")])["proyectos"][0]["tecnologia"] \
+        == "Solar fotovoltaica"
+
+
+def test_proyectos_en_orden_del_csv_con_todas_las_filas():
+    filas = [fila(2, nombre="Zeta"), fila(3, nombre="Alfa", tecnologia="Solar"),
+             fila(4, nombre="Mu")]
+    assert [p["nombre"] for p in armar(filas)["proyectos"]] == ["Zeta", "Alfa", "Mu"]
+
+
+# --- titular ---
+
+def test_titular_unificado_por_alias():
+    alias = Alias({("titular", "titular uno"): "Titular Uno Chile"})
+    filas = [fila(2, titular="Titular Uno SpA"), fila(3, nombre="Otro", titular="Titular Uno S.A.")]
+    d = armar(filas, alias=alias)
+    assert [p["titular"] for p in d["proyectos"]] == ["Titular Uno Chile"] * 2
+
+
+def test_titular_sin_alias_es_texto_del_csv():
+    regs, pares = asignar_ids([fila(titular="  Titular Raro  ")], [], Alias({}))
+    d = construir_datos([fila(titular="  Titular Raro  ")], regs, pares, {}, None, HOY, False,
+                        config=CONFIG)
+    assert d["proyectos"][0]["titular"] == "Titular Raro"
+
+
+# --- proveedores ---
+
+def test_proveedor_confirmado_con_su_forma():
+    p = armar([fila()], [dato(valor="CATL", url="https://x/a", tipo="empresa")])["proyectos"][0]
+    assert p["bateria"] == {"valor": "CATL", "url": "https://x/a", "tipo": "empresa",
+                            "interno": False, "estado": "confirmado", "mwh_byd": None}
+    assert p["epc"] is None and p["bop"] is None
+
+
+def test_sin_dato_no_filtra_valor_ni_url():
+    sd = dato(valor="Stale", url="https://stale", estado="sin_dato", tipo="prensa")
+    b = armar([fila()], [sd])["proyectos"][0]["bateria"]
+    assert b["estado"] == "sin_dato" and b["valor"] == "" and b["url"] == ""
+
+
+def test_epc_y_bop_usan_la_misma_forma():
+    p = armar([fila()], [dato(campo="epc", valor="E"), dato(campo="bop", valor="B")])["proyectos"][0]
+    assert p["epc"]["valor"] == "E" and p["bop"]["valor"] == "B"
+    assert set(p["epc"]) == set(p["bop"]) == {"valor", "url", "tipo", "interno", "estado",
+                                              "mwh_byd"}
+
+
+def test_inferencia_conserva_su_tipo():
+    b = armar([fila()], [dato(tipo="inferencia", url="https://a https://b")])["proyectos"][0]["bateria"]
+    assert b["tipo"] == "inferencia" and b["url"] == "https://a https://b"
+
+
+def test_interno_con_interno_true():
+    i = dato(valor="BYD", url="", tipo="interno", interno=True, mwh_byd=120.0, cita=MARCADOR)
+    b = armar([fila()], [i], con_interno=True)["proyectos"][0]["bateria"]
+    assert b == {"valor": "BYD", "url": "", "tipo": "interno", "interno": True,
+                 "estado": "confirmado", "mwh_byd": 120.0}
+
+
+def test_interno_sin_dato_vacio():
+    i = dato(valor="BYD", url="", tipo="interno", interno=True, estado="sin_dato")
+    b = armar([fila()], [i], con_interno=True)["proyectos"][0]["bateria"]
+    assert b["estado"] == "sin_dato" and b["valor"] == "" and b["interno"] is True
+
+
+# --- no filtrar datos internos ---
+
+def test_sin_interno_no_trae_datos_internos():
+    i = dato(valor=MARCADOR, url="", tipo="interno", interno=True, mwh_byd=77.0, cita=MARCADOR)
+    pub = dato(valor="CATL", tipo="prensa")
+    sa = [{"proyecto": MARCADOR, "motivo": "sin_coincidencia"}]
+    disc_int = {"id_proyecto": "P0001", "campo": "bateria", "ganador": i, "otros": [pub],
+                "urls": []}
+
+    def con(flag):
+        regs, pares = asignar_ids([fila()], [], Alias({}))
+        # resueltos incluye al interno: aunque se cuele, no debe salir sin con_interno
+        resueltos = {("P0001", "bateria"): i}
+        return construir_datos([fila()], regs, pares, resueltos, None, HOY, flag, config=CONFIG,
+                               discrepancias=[disc_int], sin_asociar=sa)
+
+    sin = con(False)
+    texto = json.dumps(sin, ensure_ascii=False)
+    assert MARCADOR not in texto
+    assert '"tipo": "interno"' not in texto and '"interno": true' not in texto
+    assert sin["sin_asociar"] == [] and sin["discrepancias"] == []
+    assert sin["proyectos"][0]["bateria"] is None
+    assert sin["con_interno"] is False
+
+    con_i = con(True)
+    texto = json.dumps(con_i, ensure_ascii=False)
+    assert MARCADOR in texto and '"tipo": "interno"' in texto
+    assert con_i["sin_asociar"] == sa and con_i["con_interno"] is True
+    assert len(con_i["discrepancias"]) == 1
+
+
+def test_discrepancias_publicas_se_conservan_serializadas():
+    a = dato(valor="CATL", tipo="oficial", url="https://x/1")
+    b = dato(valor="BYD", tipo="prensa", url="https://x/2")
+    d = armar([fila()], [a, b])
+    assert d["discrepancias"] == [{
+        "id_proyecto": "P0001", "campo": "bateria",
+        "ganador": {"valor": "CATL", "url": "https://x/1", "tipo": "oficial", "interno": False},
+        "otros": [{"valor": "BYD", "url": "https://x/2", "tipo": "prensa", "interno": False}],
+        "urls": ["https://x/1", "https://x/2"]}]
+    assert json.loads(json.dumps(d, ensure_ascii=False)) == d
+
+
+def test_discrepancia_con_otro_interno_se_descarta_sin_interno():
+    pub = dato(valor="CATL", tipo="oficial")
+    i = dato(valor="BYD", url="", tipo="interno", interno=True)
+    disc = {"id_proyecto": "P0001", "campo": "bateria", "ganador": pub, "otros": [i], "urls": []}
+    regs, pares = asignar_ids([fila()], [], Alias({}))
+    kw = dict(config=CONFIG, discrepancias=[disc])
+    assert construir_datos([fila()], regs, pares, {}, None, HOY, False, **kw)["discrepancias"] == []
+    assert len(construir_datos([fila()], regs, pares, {}, None, HOY, True,
+                               **kw)["discrepancias"]) == 1
+
+
+# --- canonizar_datos ---
+
+def test_canonizar_datos_aplica_alias_de_proveedor():
+    alias = Alias({("proveedor", "contemporary amperex"): "CATL", ("proveedor", "byd"): "BYD Co"})
+    datos = [dato(valor="Contemporary Amperex"),
+             dato(valor="BYD", url="", tipo="interno", interno=True),
+             dato(valor="Stale Co", estado="sin_dato")]
+    r = canonizar_datos(datos, alias)
+    assert [d.valor for d in r] == ["CATL", "BYD Co", "Stale Co"]
+    assert datos[0].valor == "Contemporary Amperex"  # copias, no muta
+    assert r[0] is not datos[0]
+
+
+def test_canonizar_datos_sin_alias_deja_byd():
+    r = canonizar_datos([dato(valor="BYD", url="", tipo="interno", interno=True)], Alias({}))
+    assert r[0].valor == "BYD"
+
+
+def test_canonizar_unifica_proveedor_antes_de_resolver():
+    alias = Alias({("proveedor", "catl co"): "CATL"})
+    datos = canonizar_datos([dato(valor="CATL Co", tipo="oficial"),
+                             dato(valor="CATL", tipo="prensa", url="https://x/2")], alias)
+    _, disc = resolver(datos, False)
+    assert disc == []
+
+
+# --- leer_config ---
+
+def test_leer_config(tmp_path):
+    ruta = tmp_path / "pais.json"
+    ruta.write_text(json.dumps({"pais": "Peru", "estados": ["A"]}, ensure_ascii=False),
+                    encoding="utf-8")
+    assert leer_config(ruta) == {"pais": "Peru", "estados": ["A"]}
+
+
+def test_leer_config_del_repo():
+    cfg = leer_config(Path(__file__).parent.parent / "config" / "pais.json")
+    assert "estados" in cfg and "estados_por_defecto" in cfg
+
+
+# --- hash_entradas ---
+
+def arbol(raiz: Path) -> None:
+    (raiz / "entrada" / "boletines").mkdir(parents=True)
+    (raiz / "datos").mkdir()
+    (raiz / "entrada" / "Mapa de Proyectos ACERA.csv").write_text("a", encoding="utf-8")
+    (raiz / "entrada" / "boletines" / "b1.txt").write_text("b", encoding="utf-8")
+    (raiz / "entrada" / "links.txt").write_text("l", encoding="utf-8")
+    (raiz / "datos" / "proveedores.csv").write_text("p", encoding="utf-8")
+    (raiz / "datos" / "matriz_energia.csv").write_text("m", encoding="utf-8")
+
+
+def test_hash_arbol_vacio_estable(tmp_path):
+    h = hash_entradas(tmp_path)
+    assert len(h) == 64 and h == hash_entradas(tmp_path)
+
+
+def test_hash_cambia_solo_si_cambia_una_entrada(tmp_path):
+    arbol(tmp_path)
+    base = hash_entradas(tmp_path)
+    assert base == hash_entradas(tmp_path)
+    # no es entrada: matriz derivada, otros archivos, salida
+    (tmp_path / "datos" / "matriz_energia.csv").write_text("cambiada", encoding="utf-8")
+    (tmp_path / "datos" / "nota.md").write_text("x", encoding="utf-8")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "index.html").write_text("x", encoding="utf-8")
+    assert hash_entradas(tmp_path) == base
+    for rel in ("entrada/Mapa de Proyectos ACERA.csv", "entrada/boletines/b1.txt",
+                "entrada/links.txt", "datos/proveedores.csv"):
+        ruta = tmp_path / rel
+        original = ruta.read_text(encoding="utf-8")
+        ruta.write_text(original + "!", encoding="utf-8")
+        assert hash_entradas(tmp_path) != base, rel
+        ruta.write_text(original, encoding="utf-8")
+        assert hash_entradas(tmp_path) == base
+
+
+def test_hash_cambia_si_se_agrega_o_renombra_un_archivo(tmp_path):
+    arbol(tmp_path)
+    base = hash_entradas(tmp_path)
+    (tmp_path / "datos" / "byd_interno.csv").write_text("n", encoding="utf-8")
+    con_nuevo = hash_entradas(tmp_path)
+    assert con_nuevo != base
+    (tmp_path / "datos" / "byd_interno.csv").rename(tmp_path / "datos" / "otro.csv")
+    assert hash_entradas(tmp_path) not in (base, con_nuevo)
+
+
+def test_hash_ausentes_ignorados(tmp_path):
+    (tmp_path / "entrada").mkdir()
+    (tmp_path / "entrada" / "links.txt").write_text("l", encoding="utf-8")
+    h = hash_entradas(tmp_path)
+    assert h != hash_entradas(tmp_path / "vacio")
