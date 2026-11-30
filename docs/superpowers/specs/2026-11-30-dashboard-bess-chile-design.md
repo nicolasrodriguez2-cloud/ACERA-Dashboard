@@ -53,7 +53,7 @@ Un solo HTML autocontenido (sin red, abre offline), con:
 - Reglas de datos de Nicolás: toda cifra con URL; clases `oficial / empresa / prensa / inferencia` (+ `interno` para BYD); sin fuente verificable se deja vacío ("sin dato público"), no se estima.
 - Archivos con nombre fijo; historial con fecha en `historial/`.
 - Repo privado. Clave de Firecrawl solo como variable de entorno/secreto, nunca en el repo.
-- Antes de cargar todo, piloto con los 10 proyectos más grandes con almacenamiento (decisión de Nicolás).
+- Antes de cargar todo, piloto con los 10 proyectos más grandes con almacenamiento (decisión de Nicolás). **[mi llamada]** El piloto termina con una parada: Nicolás revisa las filas (valor, URL, clase de fuente) y da el OK; solo entonces se carga el resto. Referencia, no regla: que al menos 7 de los 10 tengan algún dato verificable.
 
 ## 5. Hechos del CSV (leído el 2026-11-30)
 
@@ -106,6 +106,7 @@ Si el CSV es idéntico al último aprobado, la Action termina sin hacer nada.
 - **Disparador [mi llamada]:** push a `main` que cambie `entrada/Mapa de Proyectos ACERA.csv`. La Action nunca escribe en `main`: abre una rama `datos/AAAA-MM` y un PR con lo generado. Así Nicolás sube el CSV por la web de GitHub sin tocar ramas.
 - **Comparación [mi llamada]:** contra `estado/` (snapshot del último mes aprobado), que solo se actualiza al fusionar el PR.
 - Al fusionar: `dashboard.html` (nombre fijo) y `historial/AAAA-MM/` con CSV y HTML con fecha.
+- **Cierre del ciclo de investigación [mi llamada]:** Claude trabaja y hace commit **en la misma rama `datos/AAAA-MM` del PR** (nunca en `main`). La Action corre también con `push` a `datos/**` y rehace `dashboard.html` solo si cambiaron sus entradas (se compara un hash de las entradas). Los commits que hace la propia Action con `GITHUB_TOKEN` no disparan otra corrida, así que no hay bucle. El disparador de `main` solo mira el CSV de `entrada/`; un push a `main` que no lo toque no hace nada. La Action deja un comentario en el PR: "N pendientes por investigar".
 - Fallos (columnas cambiadas, totales fuera de rango) abren un Issue `alerta-dashboard`.
 - Claude no fusiona PR. Setup que Nicolás debe activar una vez: Settings → Actions → permitir que las Actions creen PRs.
 
@@ -118,7 +119,8 @@ datos/proveedores.csv                   id_proyecto, campo (bateria|epc|bop), va
                                         (confirmado|sin_dato), revisar_desde
 datos/byd_interno.csv                   lista de Nicolás, tipo_fuente = interno
 datos/alias.csv                         unifica titulares y proveedores
-datos/matriz_energia.csv                periodo, GWh BESS, % de la electricidad
+entrada/boletines/                      PDF mensual de ACERA (lo sube Nicolás)
+datos/matriz_energia.csv                periodo, GWh BESS, % de la electricidad (lo escribe el script)
 estado/                                 último snapshot aprobado
 pendientes.json                         lo que Claude debe investigar (generado)
 dashboard.html                          salida
@@ -138,12 +140,16 @@ historial/AAAA-MM/                      CSV y HTML de cada mes
 
 - Base: lo público, con fuente y cobertura visibles.
 - Encima: `datos/byd_interno.csv` confirma o corrige lo que falta, con etiqueta **"interno"** en el HTML.
-- **[mi llamada]** El script puede generar una segunda versión sin datos "interno" por si el archivo sale de la jefatura inmediata.
+- **[mi llamada]** El script puede generar una segunda versión sin datos "interno" por si el HTML sale de la jefatura inmediata. El repo es privado, así que el CSV interno ya vive ahí; lo que se controla es el HTML (`dashboard.html` con interno, `dashboard_sin_interno.html` sin él).
+- **[mi llamada] Formato de `datos/byd_interno.csv`** (lo edita Nicolás, sin ids): `proyecto`, `titular` (opcional), `rol` (`proveedor_baterias` o `epc`), `MWh_BYD` (opcional), `estado`, `nota`. El script lo asocia al proyecto por nombre normalizado + titular y, si no hay una sola coincidencia, lo deja listado en el PR como "sin asociar" en vez de adivinar.
+- **[mi llamada]** Si lo interno contradice una fuente pública (incluso oficial), en la versión con interno **gana lo interno**, con etiqueta, y el PR lista la discrepancia con ambas URL; la versión sin interno usa solo lo público.
 - **[mi llamada]** El % de BYD se muestra con dos denominadores rotulados: sobre el MWh total del filtro (piso conservador) y sobre el MWh con proveedor identificado.
 
 ### Reglas de calidad
 
-- **[mi llamada]** Clave de proyecto = hash de (Nombre, Titular, Región, Tecnología) + desempate por orden dentro del grupo; `Url SEIA` no sirve de clave.
+- **[mi llamada] Identidad del proyecto:** cada proyecto recibe un **id persistente** que se asigna una vez y se guarda en `estado/proyectos.csv` (no se recalcula cada mes). Cada mes las filas nuevas se emparejan con las del mes aprobado en cascada: (1) `Url SEIA` si es única en ambos meses; (2) Nombre y Titular normalizados con `alias.csv` + Región; (3) Nombre normalizado + Región + Tecnología. Una fila sin pareja es "nuevo"; un id sin pareja es "retirado" (se conserva, no se borra). Si desaparece uno y aparece otro con nombre parecido en la misma región, el PR lo propone como "posible renombre" para que Nicolás confirme; mientras tanto no se reinvestiga. `proveedores.csv` y `byd_interno.csv` se asocian por id.
+- **[mi llamada] Cobertura:** se calcula en el navegador sobre lo que dejan pasar los filtros. Denominador = MWh (y MW) de los proyectos del filtro que tienen MWh; los proyectos con MW pero sin MWh se excluyen del MWh y se cuentan aparte ("N sin MWh"). "Sin dato" cuenta en el denominador y no en el numerador; las `inferencia` no entran en el numerador principal.
+- **[mi llamada] Fechas:** la fecha de corrida es un parámetro inyectable (por defecto, el día de la corrida); `fecha` y `revisar_desde` se calculan con ella, para que las pruebas de los 90 días sean deterministas. En la carga inicial y el piloto se registra la fecha de ese día.
 - **[mi llamada]** Si dos fuentes se contradicen, vale la de mayor clase (oficial > empresa > prensa) y el PR lo marca.
 - **[mi llamada]** Una `inferencia` lleva las URL en que se apoya, se ve con marca propia y no cuenta en la cobertura principal.
 - Proyectos con MW pero sin MWh se muestran "sin dato" y no se estiman.
@@ -164,7 +170,7 @@ Misma estructura de salida y entrada propia por país (fuentes oficiales: CAMMES
 - Plantilla y librería de gráficos (sin CDN, todo inline; peso razonable).
 - Polígonos de regiones para el mapa (fuente abierta) y normalización de los 16 nombres de región.
 - Esquema exacto de CSV/JSON y de la tabla de alias.
-- Cómo leer los boletines mensuales de ACERA para el peso en la matriz (hoy el repo `BESS-Chile-Report` extrae capacidad de la Tabla 6, no los GWh). **[mi llamada]** Empezar con `datos/matriz_energia.csv` llenado a mano, y automatizar la lectura después.
+- Peso en la matriz: **ya se sabe de dónde sale.** En el boletín mensual de ACERA, "Tabla 1: Generación de energía eléctrica SEN <Mes-AA>", la fila `BESS` trae GWh y % (agosto: 562 GWh, 7,2 %; septiembre: 584, 7,9 %; octubre: 555, 7,3 %). **[mi llamada]** Nicolás sube el PDF del boletín a `entrada/boletines/` junto con el CSV; el script lee esa fila con `pdftotext` (mismo método que el extractor de Tabla 6 de `BESS-Chile-Report`, que se copia como ejemplo) y escribe `datos/matriz_energia.csv`. El panel rotula el valor con el mes del propio boletín (el CSV de ACERA no trae fecha); si falta el PDF del mes, muestra el último valor con su mes.
 - Presupuesto de créditos Firecrawl por corrida y tope de búsquedas (pendiente de Nicolás).
 - Protocolo de investigación en el `CLAUDE.md` del repo (qué buscar, qué fuentes valen, cómo clasificar).
 - Pruebas: lectura del CSV, clave de proyecto, comparación mes a mes, cobertura, reconciliación con 5.802 MW.
