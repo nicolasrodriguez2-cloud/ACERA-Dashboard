@@ -1,6 +1,7 @@
 """Dashboard: datos para el navegador (esta sección) y render HTML (sección posterior)."""
 import hashlib
 import json
+import re
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -114,3 +115,64 @@ def hash_entradas(raiz: Path) -> str:
         h.update(len(rel).to_bytes(8, "big") + rel)
         h.update(len(contenido).to_bytes(8, "big") + contenido)
     return h.hexdigest()
+
+
+# ---------------------------------------------------------------------------
+# Render HTML
+# ---------------------------------------------------------------------------
+
+SCRIPTS = ("metricas.js", "mapa.js", "app.js")  # orden de inclusión; los ausentes se omiten
+_MARCADOR = re.compile(r"<!--(ESTILOS|AVISO|DATOS|SCRIPTS)-->")
+AVISO_INTERNO = ('<p class="aviso-interno" role="note">Versión con datos internos de BYD — '
+                 'los valores marcados «interno» no son públicos</p>')
+
+
+def _json_en_script(obj) -> str:
+    """JSON apto para un <script type="application/json">: sin `<` ni separadores de línea."""
+    texto = json.dumps(obj, ensure_ascii=False, allow_nan=False)
+    return (texto.replace("<", "\\u003c")
+            .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
+
+
+def _bloque_json(id_: str, obj) -> str:
+    return f'<script type="application/json" id="{id_}">{_json_en_script(obj)}</script>'
+
+
+def _sin_cierre(texto: str, etiqueta: str, nombre: str) -> str:
+    if f"</{etiqueta}" in texto.lower():
+        raise ValueError(f"{nombre} contiene '</{etiqueta}' y rompería el HTML")
+    return texto
+
+
+def render_html(datos: dict, plantilla_dir: Path) -> str:
+    """HTML autocontenido: plantilla + CSS, datos JSON y scripts inline (sin red).
+
+    NaN o infinito en `datos` levantan ValueError (`allow_nan=False`): una cifra inválida no
+    se publica. `regiones.json` se incrusta solo si existe.
+    """
+    plantilla_dir = Path(plantilla_dir)
+    plantilla = (plantilla_dir / "dashboard.html").read_text(encoding="utf-8")
+    css_ruta = plantilla_dir / "dashboard.css"
+    css = css_ruta.read_text(encoding="utf-8") if css_ruta.is_file() else ""
+    datos_html = _bloque_json("datos", datos)
+    regiones = plantilla_dir / "regiones.json"
+    if regiones.is_file():
+        with open(regiones, encoding="utf-8") as f:
+            datos_html += "\n" + _bloque_json("regiones", json.load(f))
+    scripts = []
+    for nombre in SCRIPTS:
+        ruta = plantilla_dir / nombre
+        if ruta.is_file():
+            fuente = _sin_cierre(ruta.read_text(encoding="utf-8"), "script", nombre)
+            scripts.append(f"<script>\n{fuente}\n</script>")
+    partes = {
+        "ESTILOS": f"<style>\n{_sin_cierre(css, 'style', 'dashboard.css')}\n</style>",
+        "AVISO": AVISO_INTERNO if datos.get("con_interno") else "",
+        "DATOS": datos_html,
+        "SCRIPTS": "\n".join(scripts),
+    }
+    encontrados = _MARCADOR.findall(plantilla)
+    if sorted(encontrados) != sorted(partes):
+        raise ValueError(f"dashboard.html debe tener cada marcador una vez: {sorted(partes)}")
+    # Una sola pasada: el contenido insertado no se vuelve a escanear.
+    return _MARCADOR.sub(lambda m: partes[m.group(1)], plantilla)

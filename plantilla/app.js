@@ -1,0 +1,573 @@
+// Dashboard: lee el JSON incrustado (#datos), dibuja tarjetas, gráficos SVG, tabla y panel BYD.
+// Todo texto que viene de los datos entra al DOM con textContent/setAttribute.
+(function () {
+  "use strict";
+
+  const M = window.Metricas;
+  const SVG_NS = "http://www.w3.org/2000/svg"; // espacio de nombres, no una petición
+  const SIN = "—";
+  const SLOTS = 7; // colores categóricos validados; el resto se agrupa en "otros"
+  const POR_PAGINA = 100;
+  const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+    "septiembre", "octubre", "noviembre", "diciembre"];
+
+  const datos = JSON.parse(document.getElementById("datos").textContent);
+  const proyectos = datos.proyectos;
+
+  // Estado único de la página.
+  const estado = {
+    estados: new Set(datos.estados_por_defecto),
+    tecnologia: null,
+    busqueda: "",
+    limite: POR_PAGINA,
+    constructora: "epc",
+  };
+
+  // --- utilidades DOM ---------------------------------------------------------------------
+  function el(tag, attrs, ...hijos) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") e.className = v;
+      else if (k === "text") e.textContent = v;
+      else e.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const h of hijos) if (h != null) e.append(typeof h === "string" ? document.createTextNode(h) : h);
+    return e;
+  }
+
+  function svg(tag, attrs) {
+    const e = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null) continue;
+      if (k === "text") e.textContent = v;
+      else if (k === "fill") e.style.fill = v; // var(--sN) funciona en style, no en el atributo
+      else e.setAttribute(k, String(v));
+    }
+    return e;
+  }
+
+  function vaciar(nodo) {
+    while (nodo.firstChild) nodo.removeChild(nodo.firstChild);
+    return nodo;
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : 0);
+  const positivo = (x) => typeof x === "number" && Number.isFinite(x) && x > 0;
+  const conAlmacenamiento = (p) => positivo(p.mwh) || positivo(p.mw_alm);
+  const fmt0 = (x) => M.fmtNum(x, 0);
+
+  // --- colores por entidad (orden global fijo: un filtro no repinta) -------------------------
+  function mapaColores(claves) {
+    const m = new Map();
+    claves.forEach((c, i) => m.set(c, i < SLOTS ? `var(--s${i + 1})` : "var(--otros)"));
+    return m;
+  }
+
+  function sumarPor(lista, clave, valor) {
+    const m = new Map();
+    for (const p of lista) {
+      const k = clave(p);
+      m.set(k, (m.get(k) || 0) + valor(p));
+    }
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), "es"));
+  }
+
+  const colorTecnologia = mapaColores(sumarPor(proyectos, (p) => p.tecnologia, (p) => num(p.mw)).map((e) => e[0]));
+  const colorProveedor = mapaColores(
+    M.porProveedor(M.filtrar(proyectos, { estados: datos.estados }), "bateria").map((g) => g.valor.toLowerCase()));
+  const colorDeProveedor = (valor) => colorProveedor.get(valor.toLowerCase()) || "var(--otros)";
+  const tieneColorPropio = (mapa, k) => mapa.has(k) && mapa.get(k) !== "var(--otros)";
+
+  // --- tooltip ----------------------------------------------------------------------------
+  const tooltip = $("tooltip");
+  function mostrarTooltip(x, y, valor, rotulo) {
+    vaciar(tooltip).append(el("strong", { text: valor }), el("span", { text: rotulo }));
+    tooltip.hidden = false;
+    const ancho = tooltip.offsetWidth;
+    const izq = Math.max(8, Math.min(x + 12, window.innerWidth - ancho - 8));
+    tooltip.style.left = izq + "px";
+    tooltip.style.top = Math.max(8, y - tooltip.offsetHeight - 10) + "px";
+  }
+  function conTooltip(nodo, valor, rotulo) {
+    nodo.addEventListener("pointermove", (e) => mostrarTooltip(e.clientX, e.clientY, valor, rotulo));
+    nodo.addEventListener("pointerleave", () => { tooltip.hidden = true; });
+    nodo.addEventListener("focus", () => {
+      const r = nodo.getBoundingClientRect();
+      mostrarTooltip(r.left + r.width / 2, r.top, valor, rotulo);
+    });
+    nodo.addEventListener("blur", () => { tooltip.hidden = true; });
+  }
+
+  // --- piezas reutilizables -----------------------------------------------------------------
+  function mensaje(texto, clase) {
+    return el("p", { class: clase || "pendiente", text: texto });
+  }
+
+  // Alternativa textual de un gráfico: tabla dentro de <details>.
+  function tablaDatos(titulo, columnas, filas) {
+    const thead = el("tr", {}, ...columnas.map((c, i) => el("th", { scope: "col", class: i ? "num" : null, text: c })));
+    const cuerpo = filas.map((f) => el("tr", {}, ...f.map((v, i) => el(i ? "td" : "th", {
+      class: i ? "num" : null, scope: i ? null : "row", text: v,
+    }))));
+    return el("details", { class: "ver-datos" }, el("summary", { text: "Ver datos en tabla" }),
+      el("table", {}, el("caption", { class: "sr-only", text: titulo }), el("thead", {}, thead), el("tbody", {}, ...cuerpo)));
+  }
+
+  function leyendaHorizontal(items) {
+    return el("ul", { class: "leyenda-horizontal" }, ...items.map((it) => {
+      const m = el("span", { class: "muestra", "aria-hidden": "true" });
+      m.style.background = it.color;
+      return el("li", {}, m, it.nombre);
+    }));
+  }
+
+  function arco(cx, cy, r0, r1, a0, a1) {
+    const p = (r, a) => [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+    const grande = a1 - a0 > Math.PI ? 1 : 0;
+    const [x0, y0] = p(r1, a0), [x1, y1] = p(r1, a1), [x2, y2] = p(r0, a1), [x3, y3] = p(r0, a0);
+    return `M${x0} ${y0}A${r1} ${r1} 0 ${grande} 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 ${grande} 0 ${x3} ${y3}Z`;
+  }
+
+  // segmentos: [{nombre, valor, color, alPulsar?, atenuado?, rotuloValor}]
+  function dona(segmentos, { titulo, centroValor, centroRotulo }) {
+    const T = 184, c = T / 2, r1 = 88, r0 = 60;
+    const s = svg("svg", { class: "dona", width: T, height: T, viewBox: `0 0 ${T} ${T}`, role: "group", "aria-label": titulo });
+    const total = segmentos.reduce((a, g) => a + g.valor, 0);
+    let a = 0;
+    for (const g of segmentos) {
+      if (!(g.valor > 0) || !(total > 0)) continue;
+      const frac = g.valor / total;
+      const partes = frac > 0.999 ? [[a, a + Math.PI], [a + Math.PI, a + 2 * Math.PI]] : [[a, a + frac * 2 * Math.PI]];
+      const grupo = svg("g", { class: "marca" });
+      for (const [i, f] of partes) grupo.append(svg("path", { d: arco(c, c, r0, r1, i, f), fill: g.color, class: g.atenuado ? "atenuado" : null }));
+      const rotulo = `${g.nombre}: ${g.rotuloValor} (${M.fmtPct(frac)})`;
+      if (g.alPulsar) {
+        grupo.setAttribute("tabindex", "0");
+        grupo.setAttribute("role", "button");
+        grupo.setAttribute("aria-label", rotulo);
+        grupo.style.cursor = "pointer";
+        grupo.addEventListener("click", g.alPulsar);
+        grupo.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.alPulsar(); }
+        });
+      }
+      conTooltip(grupo, `${g.rotuloValor} · ${M.fmtPct(frac)}`, g.nombre);
+      s.append(grupo);
+      a += frac * 2 * Math.PI;
+    }
+    s.append(svg("text", { x: c, y: c + 4, "text-anchor": "middle", class: "centro-valor", text: centroValor }));
+    s.append(svg("text", { x: c, y: c + 22, "text-anchor": "middle", class: "centro-rotulo", text: centroRotulo }));
+    return s;
+  }
+
+  function leyendaDona(items) {
+    return el("ul", { class: "leyenda" }, ...items.map((it) => {
+      const m = el("span", { class: "muestra", "aria-hidden": "true" });
+      m.style.background = it.color;
+      const partes = [m, el("span", { class: "nombre", text: it.nombre }), el("span", { class: "cifra", text: it.cifra })];
+      if (!it.alPulsar) return el("li", {}, ...partes);
+      const b = el("button", { type: "button", "aria-pressed": it.pulsado ? "true" : "false" }, ...partes);
+      b.addEventListener("click", it.alPulsar);
+      return el("li", {}, b);
+    }));
+  }
+
+  // Barra con el extremo derecho redondeado (4 px) y el izquierdo recto (línea base).
+  function barraRedondeada(x, y, w, h, r) {
+    if (w <= r) return svg("rect", { x, y, width: Math.max(w, 0.5), height: h });
+    return svg("path", { d: `M${x} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x}Z` });
+  }
+
+  function recortar(nodoTexto, maximo) {
+    let t = nodoTexto.textContent;
+    if (nodoTexto.getComputedTextLength() <= maximo) return;
+    const completo = t;
+    while (t.length > 1 && nodoTexto.getComputedTextLength() > maximo) {
+      t = t.slice(0, -1);
+      nodoTexto.textContent = t.trimEnd() + "…";
+    }
+    nodoTexto.append(svg("title", { text: completo }));
+  }
+
+  // filas: [{nombre, total, textoValor, segmentos: [{nombre, valor, color, rotuloValor}]}]
+  function barrasHorizontales(contenedor, filas, titulo) {
+    const W = Math.max(240, contenedor.clientWidth || 480);
+    const ALTO = 40, BARRA = 14;
+    const s = svg("svg", { class: "barras", width: W, height: filas.length * ALTO, role: "group", "aria-label": titulo });
+    contenedor.append(s);
+    const max = Math.max(...filas.map((f) => f.total), 0);
+    filas.forEach((f, i) => {
+      const y = i * ALTO;
+      const valor = svg("text", { x: W, y: y + 14, "text-anchor": "end", class: "cifra", text: f.textoValor });
+      const nombre = svg("text", { x: 0, y: y + 14, text: f.nombre });
+      s.append(valor, nombre);
+      recortar(nombre, W - valor.getComputedTextLength() - 12);
+      let x = 0;
+      const segs = f.segmentos.filter((g) => g.valor > 0);
+      segs.forEach((g, j) => {
+        const ancho = max > 0 ? (g.valor / max) * W : 0;
+        const ultimo = j === segs.length - 1;
+        const dibujo = ultimo ? barraRedondeada(x, y + 20, ancho, BARRA, 4)
+          : svg("rect", { x, y: y + 20, width: Math.max(ancho - 2, 0.5), height: BARRA });
+        dibujo.style.fill = g.color;
+        dibujo.setAttribute("class", "marca");
+        conTooltip(dibujo, g.rotuloValor, segs.length > 1 ? `${f.nombre} · ${g.nombre}` : f.nombre);
+        s.append(dibujo);
+        x += ancho;
+      });
+    });
+    return s;
+  }
+
+  function insignia(d) {
+    const tipo = d.interno ? "interno" : d.tipo;
+    const urls = d.interno ? [] : String(d.url || "").split(/\s+/).filter((u) => /^https?:\/\//i.test(u));
+    const frag = document.createDocumentFragment();
+    if (!urls.length) {
+      frag.append(el("span", { class: `insignia ${tipo}`, title: `Fuente: ${tipo}`, text: tipo }));
+      return frag;
+    }
+    urls.forEach((u, i) => {
+      frag.append(el("a", {
+        class: `insignia ${tipo}`, href: u, target: "_blank", rel: "noopener noreferrer",
+        title: u, "aria-label": `Fuente ${i + 1}: ${tipo} (abre en una pestaña nueva)`,
+        text: i === 0 ? tipo : String(i + 1),
+      }));
+    });
+    return frag;
+  }
+
+  // --- selecciones --------------------------------------------------------------------------
+  const sinEstados = () => estado.estados.size === 0;
+  const seleccionBase = () => M.filtrar(proyectos, { estados: [...estado.estados] });
+  const seleccion = () => M.filtrar(proyectos, { estados: [...estado.estados], tecnologia: estado.tecnologia });
+
+  // --- componentes --------------------------------------------------------------------------
+  function dibujarEstados() {
+    const cont = vaciar($("estados"));
+    const conteo = new Map(sumarPor(proyectos, (p) => p.estado, () => 1));
+    for (const e of datos.estados) {
+      const b = el("button", { type: "button", class: "chip", "aria-pressed": estado.estados.has(e) ? "true" : "false" },
+        `${e} (${fmt0(conteo.get(e) || 0)})`);
+      b.addEventListener("click", () => {
+        if (estado.estados.has(e)) estado.estados.delete(e); else estado.estados.add(e);
+        estado.limite = POR_PAGINA;
+        render();
+      });
+      cont.append(b);
+    }
+    const fila = $("filtro-tecnologia");
+    fila.hidden = !estado.tecnologia;
+    $("quitar-tecnologia").textContent = estado.tecnologia || "";
+    $("quitar-tecnologia").setAttribute("aria-label", `Quitar filtro de tecnología ${estado.tecnologia || ""}`);
+    $("vacio").hidden = !sinEstados();
+  }
+
+  function dibujarTarjetas(sel) {
+    const vacio = sinEstados();
+    const t = M.tarjetas(sel);
+    const items = [
+      ["Proyectos", t.proyectos, ""],
+      ["Capacidad de generación", t.mwGeneracion, "MW"],
+      ["Potencia de almacenamiento", t.mwAlm, "MW"],
+      ["Energía de almacenamiento", t.mwhAlm, "MWh"],
+    ];
+    vaciar($("tarjetas")).append(...items.map(([rotulo, valor, unidad]) => el("div", { class: "tarjeta" },
+      el("p", { class: "etiqueta", text: rotulo }),
+      el("p", { class: "valor" }, vacio ? SIN : fmt0(valor), unidad && !vacio ? el("span", { class: "unidad", text: unidad }) : null))));
+    const sinMwh = M.cobertura(sel, "bateria").sinMwh;
+    $("nota-sin-mwh").textContent = vacio || !sinMwh ? ""
+      : `${fmt0(sinMwh)} ${sinMwh === 1 ? "proyecto" : "proyectos"} con almacenamiento sin MWh informado: no suman MWh (no se estiman).`;
+  }
+
+  function alternarTecnologia(t) {
+    estado.tecnologia = estado.tecnologia === t ? null : t;
+    estado.limite = POR_PAGINA;
+    render();
+  }
+
+  function dibujarDonaTecnologia(base) {
+    const cont = vaciar($("dona-tecnologia"));
+    cont.parentNode.querySelectorAll("details").forEach((d) => d.remove());
+    const pares = sumarPor(base, (p) => p.tecnologia, (p) => num(p.mw)).filter(([, v]) => v > 0);
+    const total = pares.reduce((a, [, v]) => a + v, 0);
+    if (sinEstados() || !(total > 0)) {
+      cont.append(mensaje(sinEstados() ? "Sin estados seleccionados." : "La selección no tiene MW de generación."));
+      return;
+    }
+    const propios = pares.filter(([t]) => tieneColorPropio(colorTecnologia, t));
+    const resto = pares.filter(([t]) => !tieneColorPropio(colorTecnologia, t));
+    const segs = propios.map(([t, v]) => ({
+      nombre: t, valor: v, color: colorTecnologia.get(t), rotuloValor: fmt0(v) + " MW",
+      atenuado: estado.tecnologia && estado.tecnologia !== t, alPulsar: () => alternarTecnologia(t),
+    }));
+    const vResto = resto.reduce((a, [, v]) => a + v, 0);
+    if (vResto > 0) {
+      segs.push({ nombre: "Otras tecnologías", valor: vResto, color: "var(--otros)", rotuloValor: fmt0(vResto) + " MW",
+        atenuado: estado.tecnologia && !resto.some(([t]) => t === estado.tecnologia) });
+    }
+    const sel = estado.tecnologia ? pares.find(([t]) => t === estado.tecnologia) : null;
+    cont.append(dona(segs, {
+      titulo: "Participación por tecnología, MW de generación",
+      centroValor: sel ? M.fmtPct(sel[1] / total) : fmt0(total),
+      centroRotulo: sel ? "de los MW" : "MW en total",
+    }));
+    cont.append(leyendaDona(pares.map(([t, v]) => ({
+      nombre: t, color: colorTecnologia.get(t), cifra: `${fmt0(v)} MW · ${M.fmtPct(v / total)}`,
+      pulsado: estado.tecnologia === t, alPulsar: () => alternarTecnologia(t),
+    }))));
+    cont.after(tablaDatos("MW de generación por tecnología", ["Tecnología", "MW", "%"],
+      pares.map(([t, v]) => [t, fmt0(v), M.fmtPct(v / total)])));
+  }
+
+  function dibujarGeneradoras(sel) {
+    const cont = vaciar($("generadoras"));
+    const porTitular = new Map();
+    for (const p of sel) {
+      if (!positivo(p.mw)) continue;
+      const t = p.titular || "(sin titular)";
+      if (!porTitular.has(t)) porTitular.set(t, { total: 0, tec: new Map() });
+      const g = porTitular.get(t);
+      g.total += p.mw;
+      g.tec.set(p.tecnologia, (g.tec.get(p.tecnologia) || 0) + p.mw);
+    }
+    const top = [...porTitular.entries()].sort((a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0], "es")).slice(0, 10);
+    if (sinEstados() || !top.length) {
+      cont.append(mensaje(sinEstados() ? "Sin estados seleccionados." : "La selección no tiene MW de generación."));
+      return;
+    }
+    const orden = [...colorTecnologia.keys()];
+    const presentes = new Set();
+    const filas = top.map(([titular, g]) => ({
+      nombre: titular, total: g.total, textoValor: fmt0(g.total) + " MW",
+      segmentos: [...g.tec.entries()].sort((a, b) => orden.indexOf(a[0]) - orden.indexOf(b[0])).map(([t, v]) => {
+        presentes.add(t);
+        return { nombre: t, valor: v, color: colorTecnologia.get(t), rotuloValor: fmt0(v) + " MW" };
+      }),
+    }));
+    barrasHorizontales(cont, filas, "Generadoras por capacidad, MW por tecnología");
+    cont.append(leyendaHorizontal(orden.filter((t) => presentes.has(t)).map((t) => ({ nombre: t, color: colorTecnologia.get(t) }))));
+    cont.append(tablaDatos("MW por titular", ["Titular", "MW"], filas.map((f) => [f.nombre, fmt0(f.total)])));
+  }
+
+  function textoCobertura(c, sustantivo) {
+    return `${fmt0(c.proyectosConDato)} de ${fmt0(c.proyectosTotal)} proyectos con almacenamiento tienen ${sustantivo} identificado con fuente verificable.`;
+  }
+
+  function dibujarProveedores(sel) {
+    const cont = vaciar($("proveedores"));
+    if (sinEstados()) { cont.append(mensaje("Sin estados seleccionados.")); return; }
+    const c = M.cobertura(sel, "bateria");
+    const lista = M.porProveedor(sel, "bateria");
+    cont.append(el("div", { class: "cobertura" },
+      el("span", { class: "pct", text: M.fmtPct(c.pctMwh) }),
+      el("span", { class: "texto", text: "del MWh con proveedor identificado (cobertura)" })));
+    cont.append(el("p", { class: "nota", text: textoCobertura(c, "proveedor") }));
+    if (!(c.mwhTotal > 0)) {
+      cont.append(mensaje("La selección no tiene proyectos con MWh de almacenamiento."));
+      return;
+    }
+    if (!lista.length) {
+      cont.append(mensaje(`Aún sin proveedores identificados: la investigación está pendiente. Los ${fmt0(c.mwhTotal)} MWh de la selección figuran como «sin identificar».`));
+    }
+    const segs = [];
+    let otros = 0;
+    for (const g of lista) {
+      if (tieneColorPropio(colorProveedor, g.valor.toLowerCase())) {
+        segs.push({ nombre: g.valor, valor: g.mwh, color: colorDeProveedor(g.valor), rotuloValor: fmt0(g.mwh) + " MWh" });
+      } else otros += g.mwh;
+    }
+    if (otros > 0) segs.push({ nombre: "Otros proveedores", valor: otros, color: "var(--otros)", rotuloValor: fmt0(otros) + " MWh" });
+    const sinId = Math.max(0, c.mwhTotal - c.mwhConProveedor);
+    if (sinId > 0) segs.push({ nombre: "Sin identificar", valor: sinId, color: "var(--sin-id)", rotuloValor: fmt0(sinId) + " MWh" });
+    const fila = el("div", { class: "dona-con-leyenda" });
+    fila.append(dona(segs, { titulo: "Proveedores de baterías, MWh", centroValor: fmt0(c.mwhTotal), centroRotulo: "MWh en total" }));
+    const items = lista.map((g) => ({ nombre: g.valor, color: colorDeProveedor(g.valor), cifra: `${fmt0(g.mwh)} MWh · ${M.fmtPct(g.mwh / c.mwhTotal)}` }));
+    if (sinId > 0) items.push({ nombre: "Sin identificar", color: "var(--sin-id)", cifra: `${fmt0(sinId)} MWh · ${M.fmtPct(sinId / c.mwhTotal)}` });
+    fila.append(leyendaDona(items));
+    cont.append(fila);
+    cont.append(el("p", { class: "nota-pie", text: "Las inferencias (≈) y los «sin dato público» no cuentan como identificados." }));
+    cont.append(tablaDatos("MWh por proveedor de baterías", ["Proveedor", "MWh", "Proyectos"],
+      [...lista.map((g) => [g.valor, fmt0(g.mwh), fmt0(g.proyectos)]), ["Sin identificar", fmt0(sinId), SIN]]));
+  }
+
+  function dibujarEpc(sel) {
+    const selector = vaciar($("selector-constructora"));
+    for (const [campo, rotulo] of [["epc", "EPC"], ["bop", "BoP"]]) {
+      const b = el("button", { type: "button", class: "chip", "aria-pressed": estado.constructora === campo ? "true" : "false", text: rotulo });
+      b.addEventListener("click", () => { estado.constructora = campo; render(); });
+      selector.append(b);
+    }
+    const cont = vaciar($("epc"));
+    if (sinEstados()) { cont.append(mensaje("Sin estados seleccionados.")); return; }
+    const campo = estado.constructora;
+    const c = M.cobertura(sel, campo);
+    const lista = M.porProveedor(sel, campo);
+    cont.append(el("div", { class: "cobertura" },
+      el("span", { class: "pct", text: fmt0(c.proyectosConDato) }),
+      el("span", { class: "texto", text: `${c.proyectosConDato === 1 ? "proyecto" : "proyectos"} con constructora identificada, de ${fmt0(c.proyectosTotal)} con almacenamiento` })));
+    if (!lista.length) {
+      cont.append(mensaje(c.proyectosTotal ? "Aún sin constructoras identificadas: la investigación está pendiente."
+        : "La selección no tiene proyectos con almacenamiento."));
+      return;
+    }
+    const filas = lista.slice(0, 10).map((g) => ({
+      nombre: g.valor, total: g.mwh, textoValor: `${fmt0(g.mwh)} MWh · ${fmt0(g.proyectos)} proy.`,
+      segmentos: [{ nombre: g.valor, valor: g.mwh, color: "var(--s1)", rotuloValor: fmt0(g.mwh) + " MWh" }],
+    }));
+    barrasHorizontales(cont, filas, `Constructoras ${campo === "epc" ? "EPC" : "BoP"} por MWh`);
+    cont.append(el("p", { class: "nota-pie", text: "Las barras suman el MWh de los proyectos con MWh informado." }));
+    cont.append(tablaDatos("Constructoras", ["Constructora", "MWh", "Proyectos"], lista.map((g) => [g.valor, fmt0(g.mwh), fmt0(g.proyectos)])));
+  }
+
+  function cifraBYD(razon, texto) {
+    if (typeof razon === "number" && razon > 1) {
+      return el("div", { class: "byd-cifra" },
+        el("p", { class: "advertencia", text: "Dato inconsistente: el MWh de BYD supera el denominador. Revisar los datos." }),
+        el("span", { class: "texto", text }));
+    }
+    return el("div", { class: "byd-cifra" }, el("span", { class: "pct", text: M.fmtPct(razon) }), el("span", { class: "texto", text }));
+  }
+
+  function dibujarPanelBYD(sel) {
+    const cont = vaciar($("panel-byd"));
+    if (sinEstados()) { cont.append(mensaje("Sin estados seleccionados.")); return; }
+    const pb = M.pesoBYD(sel);
+    const c = M.cobertura(sel, "bateria");
+    cont.append(el("p", { class: "nota", text: "Participación de BYD en el MWh de baterías de la selección." }));
+    cont.append(el("div", { class: "byd-cifras" },
+      cifraBYD(pb.pctSobreTotal, "sobre el MWh total del filtro (piso conservador)"),
+      cifraBYD(pb.pctSobreIdentificado, "sobre el MWh con proveedor identificado")));
+    const byd = sel.filter((p) => conAlmacenamiento(p) && M.esBYD(p))
+      .sort((a, b) => num(b.mwh) - num(a.mwh) || a.nombre.localeCompare(b.nombre, "es"));
+    if (!byd.length) {
+      cont.append(mensaje(c.proyectosConDato ? "Sin proyectos BYD identificados en la selección."
+        : "Aún sin proyectos BYD identificados: la investigación de proveedores está pendiente."));
+      return;
+    }
+    cont.append(el("p", { class: "nota", text: `${fmt0(pb.mwhBYD)} MWh de BYD en ${fmt0(pb.proyectosBYD)} ${pb.proyectosBYD === 1 ? "proyecto" : "proyectos"}:` }));
+    const ul = el("ul", { class: "byd-lista" });
+    let difiere = false;
+    for (const p of byd) {
+      const mwhByd = p.bateria.mwh_byd;
+      if (mwhByd != null && mwhByd !== p.mwh) difiere = true;
+      const detalle = [p.estado, positivo(p.mwh) ? `${fmt0(p.mwh)} MWh` : "MWh sin dato"];
+      if (mwhByd != null && positivo(p.mwh)) detalle.push(`BYD: ${fmt0(mwhByd)} MWh`);
+      ul.append(el("li", {}, el("span", { text: p.nombre }), insignia(p.bateria), el("span", { class: "detalle", text: detalle.join(" · ") })));
+    }
+    cont.append(ul);
+    if (difiere) {
+      cont.append(el("p", { class: "nota-pie", text: "La dona de proveedores asigna a BYD todo el MWh de cada proyecto; este panel usa el MWh atribuido a BYD cuando se conoce, por eso las cifras pueden diferir." }));
+    }
+  }
+
+  function periodoLegible(periodo) {
+    const m = /^(\d{4})-(\d{2})$/.exec(String(periodo || ""));
+    return m && +m[2] >= 1 && +m[2] <= 12 ? `${MESES[+m[2] - 1]} ${m[1]}` : String(periodo || "");
+  }
+
+  function dibujarMatriz() {
+    const cont = vaciar($("matriz"));
+    const mz = datos.matriz;
+    if (!mz || typeof mz.gwh !== "number" || typeof mz.pct !== "number") {
+      cont.append(el("p", { class: "matriz-valor", text: "sin dato" }), el("p", { class: "matriz-detalle", text: "Falta el boletín mensual de ACERA." }));
+      return;
+    }
+    cont.append(el("p", { class: "matriz-valor", text: `${M.fmt(mz.gwh)} GWh` }),
+      el("p", { class: "matriz-detalle", text: `= ${M.fmtNum(mz.pct, 1)} % de la electricidad generada en el mes` }),
+      el("p", { class: "nota", text: `Boletín ACERA de ${periodoLegible(mz.periodo)}. No depende de los filtros.` }));
+  }
+
+  function celdaNumero(x, faltaComoSinDato) {
+    if (positivo(x) || x === 0) return el("td", { class: "num", text: M.fmt(x) });
+    return faltaComoSinDato ? el("td", { class: "num sin-dato", text: "sin dato" }) : el("td", { class: "num", text: SIN });
+  }
+
+  function proveedorEn(d, prefijo) {
+    const span = el("span", { class: "celda-prov" });
+    if (prefijo) span.append(prefijo + ": ");
+    if (d.estado === "sin_dato") span.append(el("span", { class: "sin-dato", text: "sin dato público" }));
+    else span.append(d.valor || SIN, insignia(d));
+    return span;
+  }
+
+  function celdaProveedor(d) {
+    return d ? el("td", {}, proveedorEn(d)) : el("td", { text: SIN });
+  }
+
+  function celdaConstructora(p) {
+    const td = el("td");
+    if (!p.epc && !p.bop) td.textContent = SIN;
+    if (p.epc) td.append(proveedorEn(p.epc, "EPC"));
+    if (p.bop) td.append(proveedorEn(p.bop, "BoP"));
+    return td;
+  }
+
+  function dibujarTabla() {
+    const filas = M.filtrar(proyectos, { estados: [...estado.estados], tecnologia: estado.tecnologia, busqueda: estado.busqueda })
+      .sort((a, b) => num(b.mwh) - num(a.mwh) || num(b.mw) - num(a.mw) || a.nombre.localeCompare(b.nombre, "es"));
+    const tbody = vaciar($("tabla").tBodies[0]);
+    const visibles = filas.slice(0, estado.limite);
+    for (const p of visibles) {
+      tbody.append(el("tr", {},
+        el("td", { class: "proyecto", text: p.nombre }), el("td", { text: p.estado }), el("td", { text: p.tecnologia }),
+        celdaNumero(p.mw), celdaNumero(p.mw_alm), celdaNumero(p.mwh, positivo(p.mw_alm)),
+        el("td", { text: p.titular || SIN }), celdaProveedor(p.bateria), celdaConstructora(p), el("td", { text: p.region || SIN })));
+    }
+    if (!visibles.length) {
+      tbody.append(el("tr", {}, el("td", { colspan: 10, class: "sin-dato",
+        text: sinEstados() ? "Sin estados seleccionados." : "Ningún proyecto coincide con la búsqueda." })));
+    }
+    $("conteo-tabla").textContent = `Mostrando ${fmt0(visibles.length)} de ${fmt0(filas.length)} proyectos`;
+    $("mostrar-mas").hidden = filas.length <= estado.limite;
+  }
+
+  function dibujarPie() {
+    const fuentes = ["ACERA, mapa de proyectos"];
+    if (datos.matriz) fuentes.push("boletín mensual de ACERA");
+    $("pie-fuente").textContent = `Datos generados el ${String(datos.generado).split("-").reverse().join("-")} · Fuente: ${fuentes.join("; ")}.`;
+    const clases = [["oficial", "documento oficial"], ["empresa", "sitio o comunicado de la empresa"], ["prensa", "prensa"],
+      ["inferencia", "deducido de fuentes; no cuenta en la cobertura"]];
+    if (datos.con_interno) clases.push(["interno", "dato interno de BYD, no público"]);
+    const cont = vaciar($("leyenda-fuentes"));
+    cont.append(el("span", { text: "Fuentes:" }));
+    for (const [tipo, desc] of clases) {
+      cont.append(el("span", {}, el("span", { class: `insignia ${tipo}`, text: tipo }), " " + desc));
+    }
+  }
+
+  // --- entrada ------------------------------------------------------------------------------
+  function render() {
+    const sel = seleccion();
+    dibujarEstados();
+    dibujarTarjetas(sel);
+    dibujarDonaTecnologia(seleccionBase());
+    dibujarGeneradoras(sel);
+    dibujarProveedores(sel);
+    dibujarEpc(sel);
+    dibujarPanelBYD(sel);
+    dibujarMatriz();
+    dibujarTabla();
+  }
+
+  $("busqueda").addEventListener("input", (e) => {
+    estado.busqueda = e.target.value;
+    estado.limite = POR_PAGINA;
+    dibujarTabla();
+  });
+  $("mostrar-mas").addEventListener("click", () => { estado.limite += POR_PAGINA; dibujarTabla(); });
+  $("quitar-tecnologia").addEventListener("click", () => alternarTecnologia(estado.tecnologia));
+  let espera = null;
+  let anchoPrevio = window.innerWidth;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth === anchoPrevio) return;
+    anchoPrevio = window.innerWidth;
+    clearTimeout(espera);
+    espera = setTimeout(render, 150);
+  });
+
+  dibujarPie();
+  render();
+})();
