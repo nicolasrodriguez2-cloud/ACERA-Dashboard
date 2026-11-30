@@ -48,11 +48,12 @@ def _leer(ruta: Path, columnas: tuple[str, ...]) -> list[tuple[int, dict[str, st
 
 
 def _fecha_valida(texto: str) -> bool:
+    """Solo AAAA-MM-DD exacto: fromisoformat acepta también 20261001 y 2026-W40-3, y las
+    fechas se comparan como texto en resolver, donde esas formas darían un ganador erróneo."""
     try:
-        date.fromisoformat(texto)
+        return date.fromisoformat(texto).isoformat() == texto
     except ValueError:
         return False
-    return True
 
 
 def cargar_proveedores(ruta: Path) -> list[Dato]:

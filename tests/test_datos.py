@@ -244,3 +244,16 @@ def test_vencidos_ignora_confirmados_y_sin_fecha():
     conf = dato(revisar_desde="2020-01-01")
     sin_fecha = dato(estado="sin_dato", revisar_desde="")
     assert vencidos([conf, sin_fecha], date(2030, 1, 1)) == []
+
+
+@pytest.mark.parametrize("col, malo", [
+    ("fecha_fuente", "20261001"), ("fecha_fuente", "2026-W40-3"),
+    ("fecha", "20261001"), ("revisar_desde", "2026-W40-3"),
+])
+def test_fecha_solo_acepta_aaaa_mm_dd_estricto(tmp_path, col, malo):
+    f = {"fecha": "2026-11-30", "revisar_desde": "", "fecha_fuente": ""}
+    f[col] = malo
+    fila = (f"P0001,bateria,CATL,https://x/a,prensa,{f['fecha']},confirmado,"
+            f"{f['revisar_desde']},c,{f['fecha_fuente']}")
+    with pytest.raises(ValueError, match=f"fila 2.*{col}"):
+        cargar_proveedores(prov(tmp_path, fila))
