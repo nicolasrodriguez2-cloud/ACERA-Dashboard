@@ -192,7 +192,11 @@ def calcular_revisar_desde(fecha: date, dias: int = DIAS_REVISION) -> date:
 
 
 def vencidos(datos: list[Dato], hoy: date) -> list[Dato]:
-    """sin_dato cuya fecha de revisión ya llegó (`hoy` se inyecta; nunca date.today())."""
+    """sin_dato a revisar: `revisar_desde <= hoy` (inclusive) o `revisar_desde` vacío.
+
+    Una fecha de revisión vacía significa "revisar ya" (si no, el proyecto quedaría oculto para
+    siempre). Los confirmados nunca. `hoy` se inyecta; nunca date.today().
+    """
     return [d for d in datos
-            if d.estado == "sin_dato" and d.revisar_desde
-            and date.fromisoformat(d.revisar_desde) <= hoy]
+            if d.estado == "sin_dato"
+            and (not d.revisar_desde or date.fromisoformat(d.revisar_desde) <= hoy)]

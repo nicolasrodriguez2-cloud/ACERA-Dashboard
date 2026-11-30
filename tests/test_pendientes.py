@@ -74,6 +74,16 @@ def test_sin_dato_vigente_no_entra_y_vencido_si():
     assert motivos(items) == {"P0002": "sin_dato_vencido", "P0003": "sin_dato_vencido"}
 
 
+def test_sin_dato_con_revisar_desde_vacio_es_vencido_y_entra():
+    regs = [reg("P0001", mwh=10), reg("P0002", mwh=300), reg("P0003", mwh=300)]
+    datos = [dato("P0001", "sin_dato", revisar_desde=""),
+             dato("P0002", "sin_dato", revisar_desde=""),
+             dato("P0003", "sin_dato", revisar_desde="2026-12-01")]  # vigente: sigue oculto
+    c = cmp(cambios_estado=[{"id": "P0002", "de": "A", "a": "B"}])
+    assert motivos(generar_pendientes(regs, datos, c, HOY)) == {
+        "P0001": "sin_dato_vencido", "P0002": "cambio_estado"}
+
+
 def test_confirmado_gana_a_sin_dato_vencido():
     regs = [reg("P0001", mwh=300)]
     datos = [dato("P0001", "sin_dato", revisar_desde="2026-01-01"), dato("P0001")]

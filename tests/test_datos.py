@@ -240,10 +240,12 @@ def test_sin_dato_vence_a_los_90_dias():
     assert vencidos([sd], date(2027, 2, 27)) == []
 
 
-def test_vencidos_ignora_confirmados_y_sin_fecha():
+def test_vencidos_ignora_confirmados_y_trata_sin_fecha_como_vencido():
     conf = dato(revisar_desde="2020-01-01")
+    conf_sin_fecha = dato(revisar_desde="")
     sin_fecha = dato(estado="sin_dato", revisar_desde="")
-    assert vencidos([conf, sin_fecha], date(2030, 1, 1)) == []
+    futuro = dato(estado="sin_dato", revisar_desde="2031-01-01")
+    assert vencidos([conf, conf_sin_fecha, sin_fecha, futuro], date(2030, 1, 1)) == [sin_fecha]
 
 
 @pytest.mark.parametrize("col, malo", [

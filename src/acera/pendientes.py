@@ -28,11 +28,11 @@ def generar_pendientes(regs: list[Registro], datos: list[Dato], cmp: dict, hoy: 
     """
     por_id = {r.id: r for r in regs}
     bateria = [d for d in datos if d.campo == CAMPO_PREGUNTA]
-    vencidos_ids = {id(d) for d in vencidos(bateria, hoy)}
+    por_revisar = vencidos(bateria, hoy)
     confirmados = {d.id_proyecto for d in bateria if d.estado == "confirmado"}
     sin_dato = {d.id_proyecto for d in bateria if d.estado == "sin_dato"}
     vigentes = {d.id_proyecto for d in bateria
-                if d.estado == "sin_dato" and id(d) not in vencidos_ids}
+                if d.estado == "sin_dato" and d not in por_revisar}
     nuevos = set(cmp["nuevos"])
     cambiaron = {c["id"] for c in cmp["cambios_estado"]}
 
