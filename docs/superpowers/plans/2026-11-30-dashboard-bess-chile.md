@@ -314,7 +314,7 @@ def test_proyectos_sin_mwh_conservan_none(): ...
   - `pesoBYD(sel) -> {mwhBYD, pctSobreTotal, pctSobreIdentificado}` (dos denominadores rotulados; `null` donde el denominador es 0; un proyecto es de BYD si `bateria.valor.trim().toLowerCase() === "byd"` y su MWh es `bateria.mwh_byd ?? mwh`)
 - Formateo: `fmt(null) === "—"`.
 
-- [ ] **Step 1: Failing tests** (`node --test plantilla/tests/`)
+- [ ] **Step 1: Failing tests** (`node --test plantilla/tests/*.test.*`)
 
 ```js
 test("filtro por defecto reconcilia", ...) // fixture mínimo; cifras calculadas a mano en el fixture
@@ -325,7 +325,7 @@ test("filtro vacío no produce NaN ni Infinity", () => { /* pct* === null, fmt(n
 test("pctBYD con dos denominadores", ...)
 ```
 
-- [ ] **Step 2: Run** `node --test plantilla/tests/` → FAIL
+- [ ] **Step 2: Run** `node --test plantilla/tests/*.test.*` → FAIL
 - [ ] **Step 3: Implement** funciones puras; sin DOM.
 - [ ] **Step 4: Run** → PASS
 - [ ] **Step 5: Commit** `git commit -m "feat: métricas del dashboard (filtros, cobertura, peso de BYD)"`
@@ -352,7 +352,7 @@ def test_nombre_con_script_no_rompe(): # proyecto "A</script><script>alert(1)</s
 test("humo navegador", ...) // Playwright chromium: abre file://…/dashboard.html con datos de fixture; 0 errores de consola; 0 peticiones de red; tarjetas visibles; escribir en la búsqueda reduce las filas de la tabla; tras desmarcar todos los estados aparece "—" en lugar de NaN
 ```
 
-- [ ] **Step 2: Run** `python3 -m pytest tests/test_render_html.py -q && node --test plantilla/tests/` → FAIL
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_render_html.py -q && node --test plantilla/tests/*.test.*` → FAIL
 - [ ] **Step 3: Implement.** Componentes de `app.js` separados por función (`dibujarTarjetas`, `dibujarDona`, `dibujarBarras`, `dibujarTabla`, `dibujarPanelBYD`); todo texto de datos entra con `textContent`, nunca `innerHTML`. Revisar el resultado en pantalla (captura a 1280 px y 390 px) antes del commit.
 - [ ] **Step 4: Run** → PASS
 - [ ] **Step 5: Commit** `git commit -m "feat: plantilla del dashboard con gráficos, tabla y panel BYD"`
@@ -369,7 +369,7 @@ test("humo navegador", ...) // Playwright chromium: abre file://…/dashboard.ht
 - Produces: `Mapa.posicion(id: string, region: string, regiones: object) -> {x:number, y:number}` — posición **determinista** (hash del id) dentro del polígono de la región, referencial (el CSV no trae coordenadas); `Mapa.radio(mw: number|null) -> number` (área ∝ MW; `null` → radio mínimo). `plantilla/regiones.json`: `{ "<nombre corto de normalizar_region>": {"d": "<path SVG>", "bbox": [x0,y0,x1,y1]} }` para las 16 regiones.
 - Fuente de polígonos: límites administrativos nivel 1 de Chile de una fuente abierta con licencia que permita redistribuir (p. ej. geoBoundaries `CHL ADM1`, CC BY 4.0; verificar la licencia antes de usar), simplificados por `tools/simplificar_regiones.py` a ≤ 150 KB; la atribución va en el pie del HTML. Si la descarga está bloqueada en el entorno, detenerse y pedir a Nicolás que suba el archivo fuente; no usar otra vía.
 
-- [ ] **Step 1: Failing tests** (`node --test plantilla/tests/`)
+- [ ] **Step 1: Failing tests** (`node --test plantilla/tests/*.test.*`)
 
 ```js
 test("posición determinista", ...)        // misma entrada → mismo punto
@@ -378,7 +378,7 @@ test("radio crece con MW y null usa el mínimo", ...)
 test("las 16 regiones del CSV existen en regiones.json", ...) // se lee la lista desde un fixture generado con normalizar_region
 ```
 
-- [ ] **Step 2: Run** `node --test plantilla/tests/` → FAIL
+- [ ] **Step 2: Run** `node --test plantilla/tests/*.test.*` → FAIL
 - [ ] **Step 3: Implement.** Rechazo por punto-en-polígono con semilla derivada del id (sin `Math.random`); fallback tras 50 intentos: centro del bbox.
 - [ ] **Step 4: Run** → PASS; luego `node --test plantilla/tests/humo.test.mjs` (el mapa se dibuja sin errores) y captura visual.
 - [ ] **Step 5: Commit** `git commit -m "feat: mapa de Chile con proyectos ubicados por región"`
@@ -412,7 +412,7 @@ def test_fecha_inyectada_define_revisar_desde(): ...
 
 - [ ] **Step 2: Run** `python3 -m pytest tests/test_cli.py -q` → FAIL
 - [ ] **Step 3: Implement** con `argparse`. Escribir primero a un directorio temporal y mover al final, para no dejar salidas parciales.
-- [ ] **Step 4: Run** `python3 -m pytest -q && node --test plantilla/tests/` → todo PASS
+- [ ] **Step 4: Run** `python3 -m pytest -q && node --test plantilla/tests/*.test.*` → todo PASS
 - [ ] **Step 5: Commit** `git commit -m "feat: CLI de punta a punta (validar, procesar, render)"`
 
 ---
