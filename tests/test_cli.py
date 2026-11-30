@@ -182,7 +182,9 @@ def test_procesar_repetido_no_modifica_contenido(raiz, correr):
     mtimes = {p: p.stat().st_mtime_ns for p in raiz.rglob("*") if p.is_file()}
     assert correr(raiz, "procesar", *sin_main)[0] == 0
     assert foto(raiz) == antes
-    assert {p: p.stat().st_mtime_ns for p in raiz.rglob("*") if p.is_file()} == mtimes
+    cambiados = {p.relative_to(raiz).as_posix() for p, m in mtimes.items()
+                 if p.stat().st_mtime_ns != m}
+    assert cambiados <= {"estado/entradas.sha256"}  # la marca se borra y se vuelve a mover
 
 
 @pytest.mark.parametrize("rel,viejo,nuevo", [
@@ -620,3 +622,87 @@ def test_csv_real_humo(tmp_path, correr):
     assert "## Proyectos nuevos (1829)" in md and "y 1629 más" in md and len(md) < 65000
     assert hashlib.sha256((raiz / CSV).read_bytes()).hexdigest() == hashlib.sha256(
         (raiz / "historial" / "2026-11" / "Mapa de Proyectos ACERA.csv").read_bytes()).hexdigest()
+
+
+# --- publicación: el hash guardado es la marca de que la corrida terminó ----
+
+
+def con_obstaculo(raiz: Path, correr) -> tuple[int, str, str]:
+    """`pendientes.json` es una carpeta: el movimiento final falla tras publicar casi todo."""
+    (raiz / "pendientes.json").mkdir()
+    return correr(raiz, "procesar")
+
+
+def test_falla_al_publicar_alerta_y_deja_sin_marca(raiz, correr):
+    codigo, out, err = con_obstaculo(raiz, correr)
+    assert codigo == 1
+    assert "Falló la publicación de resultados" in out and "Vuelve a ejecutar `procesar`" in out
+    assert "Traceback" not in out + err and 0 < len(err.strip().splitlines()) <= 2
+    assert not (raiz / "estado" / "entradas.sha256").exists()
+    assert sin_temporales(raiz)
+
+
+def test_procesar_solo_si_cambio_tras_publicacion_interrumpida_reconstruye(raiz, correr):
+    con_obstaculo(raiz, correr)
+    (raiz / "pendientes.json").rmdir()
+    codigo, out, _ = correr(raiz, "procesar", "--solo-si-cambio")
+    assert codigo == 0 and "Sin cambios" not in out
+    assert (raiz / "pendientes.json").is_file()
+    assert leer(raiz, "estado/entradas.sha256") == hash_entradas(raiz) + "\n"
+
+
+def test_render_tras_publicacion_interrumpida_reconstruye_y_no_da_la_corrida_por_completa(
+        raiz, correr):
+    con_obstaculo(raiz, correr)
+    (raiz / "pendientes.json").rmdir()
+    (raiz / "dashboard.html").unlink()
+    codigo, out, _ = correr(raiz, "render")
+    assert codigo == 0 and "Sin cambios" not in out
+    assert (raiz / "dashboard.html").is_file()
+    # render no escribe pendientes.json: sin la marca, `procesar` sigue sabiendo que falta
+    assert not (raiz / "estado" / "entradas.sha256").exists()
+    codigo, out, _ = correr(raiz, "procesar", "--solo-si-cambio")
+    assert codigo == 0 and "Sin cambios" not in out and (raiz / "pendientes.json").is_file()
+
+
+def test_publicacion_normal_termina_con_la_marca_y_la_mueve_al_final(raiz, correr, monkeypatch):
+    correr(raiz, "procesar")
+    editar(raiz, "datos/proveedores.csv", "Acciona", "Sacyr")
+    movidos = []
+    original = Path.replace
+
+    def espia(self, destino):
+        movidos.append((Path(destino).relative_to(raiz).as_posix(),
+                        (raiz / "estado" / "entradas.sha256").exists()))
+        return original(self, destino)
+
+    monkeypatch.setattr(Path, "replace", espia)
+    assert correr(raiz, "procesar")[0] == 0
+    nombres = [n for n, _ in movidos]
+    assert nombres[-1] == "estado/entradas.sha256" and len(nombres) > 1
+    assert all(existia is False for _, existia in movidos)  # la marca vieja se borró primero
+    assert leer(raiz, "estado/entradas.sha256") == hash_entradas(raiz) + "\n"
+
+
+# --- render y historial -----------------------------------------------------
+
+
+def test_render_actualiza_el_historial_del_csv_no_el_de_la_fecha(raiz, correr):
+    correr(raiz, "procesar", fecha="2026-11-30")
+    editar(raiz, "datos/proveedores.csv", "Acciona", "Sacyr")
+    assert correr(raiz, "render", fecha="2026-12-01")[0] == 0
+    assert "Sacyr" in leer(raiz, "historial/2026-11/dashboard.html")
+    assert "Sacyr" in leer(raiz, "historial/2026-11/dashboard_sin_interno.html")
+    assert not (raiz / "historial" / "2026-12").exists()
+
+
+def test_render_sin_historial_con_el_mismo_csv_no_toca_historial(raiz, correr):
+    correr(raiz, "procesar", fecha="2026-11-30")
+    antes = (raiz / "historial/2026-11/dashboard.html").read_bytes()
+    editar(raiz, CSV, '"80"', '"85"')  # otro CSV, mismos proyectos
+    editar(raiz, "datos/proveedores.csv", "Acciona", "Sacyr")
+    codigo, out, err = correr(raiz, "render", fecha="2026-12-01")
+    assert codigo == 0, out + err
+    assert '"mw": 85.0' in leer(raiz, "dashboard.html") and "Sacyr" in leer(raiz, "dashboard.html")
+    assert (raiz / "historial/2026-11/dashboard.html").read_bytes() == antes
+    assert not (raiz / "historial" / "2026-12").exists()

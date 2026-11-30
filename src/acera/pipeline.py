@@ -108,14 +108,43 @@ def _ensamblar(raiz: Path, ent: Entradas, regs: list[Registro], pares: dict[int,
     return Ensamble(html, html_sin, internos, sin_asociar, discrepancias)
 
 
+MARCA = Path("estado") / "entradas.sha256"
+
+
 def _publicar(tmp: Path, raiz: Path) -> None:
-    """Mueve a la raíz cada archivo construido en tmp (mismo árbol), sin tocar los idénticos."""
-    for origen in sorted(p for p in tmp.rglob("*") if p.is_file()):
-        destino = raiz / origen.relative_to(tmp)
-        if destino.is_file() and filecmp.cmp(origen, destino, shallow=False):
-            continue
-        destino.parent.mkdir(parents=True, exist_ok=True)
-        origen.replace(destino)
+    """Mueve a la raíz cada archivo construido en tmp (mismo árbol), sin tocar los idénticos.
+
+    `estado/entradas.sha256` es la marca de que la publicación terminó: se borra antes de mover
+    nada y se mueve al final. Si algo falla a medias la marca no existe y `render` y
+    `procesar --solo-si-cambio` reconstruyen en vez de dar la corrida por completa.
+    """
+    try:
+        (raiz / MARCA).unlink(missing_ok=True)
+        for origen in sorted(p for p in tmp.rglob("*") if p.is_file()):
+            rel = origen.relative_to(tmp)
+            destino = raiz / rel
+            if rel == MARCA or (destino.is_file() and filecmp.cmp(origen, destino, shallow=False)):
+                continue
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            origen.replace(destino)
+        if (tmp / MARCA).is_file():
+            (tmp / MARCA).replace(raiz / MARCA)
+    except OSError as e:
+        raise ErrorDatos([f"Falló la publicación de resultados: {e}. "
+                          "Vuelve a ejecutar `procesar`."]) from e
+
+
+def _historial_del_csv(raiz: Path) -> Path | None:
+    """Carpeta más reciente de historial/ cuyo CSV es el de entrada/ (la de la corrida del PR)."""
+    csv_actual = raiz / "entrada" / NOMBRE_CSV
+    if not csv_actual.is_file():
+        return None
+    huella = _sha256(csv_actual)
+    for carpeta in sorted(raiz.glob("historial/*"), reverse=True):
+        copia = carpeta / NOMBRE_CSV
+        if copia.is_file() and _sha256(copia) == huella:
+            return carpeta
+    return None
 
 
 def _a_ids_finales(cmp: dict, pares_diff: dict[int, str], pares: dict[int, str]) -> dict:
@@ -208,7 +237,7 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path) -> Resultado:
     """Rehace los HTML si cambiaron las entradas desde la última corrida; no recalcula ids.
 
     Además actualiza `datos/matriz_energia.csv` (los boletines son una entrada), el hash
-    guardado y, si existe la carpeta del mes en historial/, sus dos HTML.
+    guardado (solo si ya existía) y los dos HTML de la carpeta de historial/ cuyo CSV es el actual.
     """
     raiz = Path(raiz)
     huella = hash_entradas(raiz)
@@ -229,17 +258,20 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path) -> Resultado:
         raise ErrorDatos(["El CSV cambió desde la última corrida de `procesar` (hay proyectos "
                           "nuevos o retirados): ejecuta `procesar` para asignar los ids."])
 
+    marca_previa = _hash_guardado(raiz / "estado") is not None
     tmp = Path(tempfile.mkdtemp(prefix=TMP_PREFIJO, dir=raiz))
     try:
         matriz, avisos = _actualizar_matriz(raiz, tmp)
         ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
         destinos = [tmp]
-        if (raiz / "historial" / f"{hoy:%Y-%m}").is_dir():
-            destinos.append(tmp / "historial" / f"{hoy:%Y-%m}")
+        carpeta = _historial_del_csv(raiz)
+        if carpeta is not None:
+            destinos.append(tmp / "historial" / carpeta.name)
         for destino in destinos:
             _escribir(destino / HTML, ens.html)
             _escribir(destino / HTML_SIN_INTERNO, ens.html_sin_interno)
-        _escribir(tmp / "estado" / "entradas.sha256", huella + "\n")
+        if marca_previa:  # sin marca (publicación interrumpida) render no da la corrida por hecha
+            _escribir(tmp / MARCA, huella + "\n")
         _publicar(tmp, raiz)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
