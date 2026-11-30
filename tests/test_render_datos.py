@@ -43,14 +43,17 @@ def armar(filas, datos=(), con_interno=False, matriz=None, alias=None, **kw):
 
 def test_forma_general_y_json_roundtrip():
     filas = [fila(2), fila(3, nombre="BESS Dos", region="Del Maule")]
-    d = armar(filas, [dato(), dato("P0002", "epc", "Acme", tipo="oficial")],
+    d = armar(filas, [dato("P0002"), dato("P0001", "epc", "Acme", tipo="oficial")],
               matriz={"periodo": "2026-08", "gwh_bess": 1.5, "pct_electricidad": 2.5})
     assert d["generado"] == "2026-11-30"
     assert d["con_interno"] is False
     assert d["estados"] == CONFIG["estados"]
     assert d["estados_por_defecto"] == CONFIG["estados_por_defecto"]
     assert d["matriz"] == {"periodo": "2026-08", "gwh": 1.5, "pct": 2.5}
-    assert [p["id"] for p in d["proyectos"]] == ["P0001", "P0002"]
+    assert [(p["nombre"], p["id"]) for p in d["proyectos"]] == [("BESS Uno", "P0002"),
+                                                                ("BESS Dos", "P0001")]
+    assert d["proyectos"][0]["bateria"]["valor"] == "CATL"
+    assert d["proyectos"][1]["epc"]["valor"] == "Acme"
     assert set(d["proyectos"][0]) == {"id", "nombre", "estado", "tecnologia", "mw", "mw_alm",
                                       "mwh", "titular", "region", "bateria", "epc", "bop"}
     assert d["discrepancias"] == [] and d["sin_asociar"] == []
