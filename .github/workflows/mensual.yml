@@ -1,0 +1,247 @@
+# Ciclo mensual del dashboard. Cero tokens de IA y cero secretos: solo GITHUB_TOKEN.
+#
+# Reglas de seguridad (las vigila tests/test_workflow.py):
+#   - Nunca escribe en main, nunca fusiona, nunca aprueba, nunca fuerza un push.
+#   - Los valores que pueden venir de fuera (nombres de rama, mensajes de commit) entran por
+#     `env:` y se usan como variables de shell entre comillas, nunca dentro de `run:`.
+#   - Sin `pull_request_target`.
+name: mensual
+
+on:
+  push:
+    branches:
+      - main        # job detectar-csv: solo actúa si el commit cambió el CSV de entrada
+      - 'datos/**'  # job render-datos: rehace el HTML de la rama de datos
+      - '**'        # job pruebas: el resto de las ramas
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # `on.push.paths` no sirve aquí: se aplicaría también a las ramas datos/** y a las pruebas.
+  # Por eso el filtro del CSV se hace en este job.
+  detectar-csv:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      cambio: ${{ steps.csv.outputs.cambio }}
+    concurrency:
+      group: detectar-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: csv
+        name: ¿Cambió el CSV de entrada?
+        env:
+          ANTES: ${{ github.event.before }}
+          DESPUES: ${{ github.sha }}
+        run: |
+          csv='entrada/Mapa de Proyectos ACERA.csv'
+          cambio=false
+          if ! git cat-file -e "$ANTES^{commit}" 2>/dev/null; then
+            cambio=true  # rama nueva o historial reescrito: se revisa por si acaso
+          elif ! git diff --quiet "$ANTES" "$DESPUES" -- "$csv"; then
+            cambio=true
+          fi
+          echo "cambio=$cambio" >> "$GITHUB_OUTPUT"
+          echo "CSV de entrada cambiado: $cambio"
+
+  mensual:
+    needs: detectar-csv
+    if: github.event_name == 'push' && needs.detectar-csv.outputs.cambio == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    concurrency:
+      group: mensual-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Descargar el repo (se trabaja sobre la rama datos/AAAA-MM)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Descargar main en base/ (referencia de la comparación)
+        uses: actions/checkout@v4
+        with:
+          path: base
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Instalar poppler-utils
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q poppler-utils
+      - name: Configurar git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "base/" >> .git/info/exclude
+      - name: Validar la entrada
+        run: |
+          if ! PYTHONPATH=src python3 -m acera.cli validar --base-diff base/estado > "$RUNNER_TEMP/validar.txt"; then
+            mv "$RUNNER_TEMP/validar.txt" "$RUNNER_TEMP/alerta.md"
+            sed 's/::/: :/g' "$RUNNER_TEMP/alerta.md"
+            exit 1
+          fi
+      - id: previo
+        name: ¿Hay algo nuevo que procesar? (en una copia de main; no toca nada)
+        run: |
+          cp -a base "$RUNNER_TEMP/previo"
+          PYTHONPATH=src python3 -m acera.cli procesar --raiz "$RUNNER_TEMP/previo" --solo-si-cambio > "$RUNNER_TEMP/previo.txt"
+          if [ "$(head -n 1 "$RUNNER_TEMP/previo.txt")" = "Sin cambios" ]; then
+            echo "cambio=false" >> "$GITHUB_OUTPUT"
+            echo "Sin cambios: no se hace nada."
+          else
+            echo "cambio=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Elegir la rama datos/AAAA-MM (nunca se recrea ni se fuerza)
+        if: steps.previo.outputs.cambio == 'true'
+        run: |
+          MES="$(date -u +%Y-%m)"
+          RAMA="datos/$MES"
+          {
+            echo "MES=$MES"
+            echo "RAMA=$RAMA"
+            echo "HOY=$(date -u +%F)"
+          } >> "$GITHUB_ENV"
+          if git show-ref --verify --quiet "refs/remotes/origin/$RAMA"; then
+            git checkout --track "origin/$RAMA"
+            git checkout origin/main -- entrada/
+          else
+            git checkout --no-track -b "$RAMA" origin/main
+          fi
+      - name: Procesar
+        if: steps.previo.outputs.cambio == 'true'
+        run: |
+          IDS=base/estado
+          if [ -d estado ]; then IDS=estado; fi
+          if ! PYTHONPATH=src python3 -m acera.cli procesar --fecha "$HOY" --base-diff base/estado --base-ids "$IDS" > "$RUNNER_TEMP/procesar.txt"; then
+            mv "$RUNNER_TEMP/procesar.txt" "$RUNNER_TEMP/alerta.md"
+            sed 's/::/: :/g' "$RUNNER_TEMP/alerta.md"
+            exit 1
+          fi
+          sed 's/::/: :/g' "$RUNNER_TEMP/procesar.txt"
+      - name: Commit y push a la rama datos/AAAA-MM (sin force)
+        if: steps.previo.outputs.cambio == 'true'
+        run: |
+          git add -A -- entrada estado datos/matriz_energia.csv pendientes.json dashboard.html dashboard_sin_interno.html historial docs/resumen-pr.md
+          if git diff --cached --quiet; then
+            echo "Nada que commitear."
+          else
+            git commit -q -m "chore(auto): datos $MES"
+          fi
+          git push origin "$RAMA"
+      - name: Abrir o actualizar el PR y comentar los pendientes
+        if: steps.previo.outputs.cambio == 'true'
+        run: |
+          N="$(python3 -c 'import json; print(len(json.load(open("pendientes.json", encoding="utf-8"))))')"
+          PR="$(gh pr list --head "$RAMA" --base main --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$PR" ]; then
+            gh pr edit "$PR" --body-file docs/resumen-pr.md
+          else
+            gh pr create --base main --head "$RAMA" --title "Datos $MES" --body-file docs/resumen-pr.md
+            PR="$(gh pr list --head "$RAMA" --base main --state open --json number --jq '.[0].number')"
+          fi
+          gh pr comment "$PR" --edit-last --create-if-none --body "$N pendientes por investigar"
+      - name: Abrir o actualizar el Issue alerta-dashboard
+        if: failure()
+        run: |
+          f="$RUNNER_TEMP/alerta.md"
+          [ -s "$f" ] || exit 0
+          n="$(gh issue list --state open --limit 100 --json number,title --jq '[.[] | select(.title == "alerta-dashboard")][0].number // empty')"
+          if [ -n "$n" ]; then
+            gh issue edit "$n" --body-file "$f"
+          elif gh label list --limit 200 --json name --jq '.[].name' | grep -qx alerta-dashboard; then
+            gh issue create --title alerta-dashboard --body-file "$f" --label alerta-dashboard
+          else
+            gh issue create --title alerta-dashboard --body-file "$f"
+          fi
+
+  render-datos:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/datos/') && !startsWith(github.event.head_commit.message, 'chore(auto):')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: render-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      RAMA: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Instalar poppler-utils
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q poppler-utils
+      - name: Configurar git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Rehacer el HTML si cambiaron las entradas
+        run: |
+          if ! PYTHONPATH=src python3 -m acera.cli render --fecha "$(date -u +%F)" > "$RUNNER_TEMP/render.txt"; then
+            sed 's/::/: :/g' "$RUNNER_TEMP/render.txt"
+            exit 1
+          fi
+          sed 's/::/: :/g' "$RUNNER_TEMP/render.txt"
+      - name: Commit y push a la misma rama (sin force)
+        run: |
+          git add -A -- dashboard.html dashboard_sin_interno.html estado datos/matriz_energia.csv historial
+          if git diff --cached --quiet; then
+            echo "Sin cambios que commitear."
+          else
+            git commit -q -m "chore(auto): rehacer dashboard"
+            git push origin "HEAD:refs/heads/$RAMA"
+          fi
+
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    concurrency:
+      group: pruebas-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Instalar poppler-utils (lo usan las pruebas del boletín)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q poppler-utils
+      - run: pip install pytest
+      - run: PYTHONPATH=src python3 -m pytest -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar Playwright y Chromium (prueba de humo del navegador)
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - run: node --test plantilla/tests/*.test.*
