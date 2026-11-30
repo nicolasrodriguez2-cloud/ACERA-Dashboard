@@ -1,0 +1,102 @@
+# Plantillas del PR mensual y del Issue de alerta
+
+El comando `procesar` escribe `docs/resumen-pr.md` con la estructura de la primera plantilla;
+la Action lo usa como cuerpo del PR `datos/AAAA-MM`. Si `procesar` o `validar` fallan por un
+problema en los datos, el CLI imprime el texto de la segunda plantilla (sin escribir nada en el
+repo) y la Action lo publica como Issue con la etiqueta `alerta-dashboard`.
+
+Los títulos de cada plantilla están definidos en `src/acera/resumen.py` (`TITULOS` y
+`TITULOS_ALERTA`); una prueba exige que este documento los nombre todos.
+
+## Plantilla del PR
+
+Cada sección lleva entre paréntesis la cantidad de elementos y, si no hay ninguno, `_Ninguno._`.
+Los ids son los definitivos (`estado/proyectos.csv`).
+
+```markdown
+# Resumen de la corrida AAAA-MM-DD
+
+## Totales
+
+- Proyectos: N
+- Capacidad de almacenamiento: N MWh
+
+## Proyectos nuevos (N)
+
+- Pxxxx Nombre · Titular · Región · N MWh
+
+## Proyectos retirados (N)
+
+- Pxxxx Nombre
+
+## Cambios de estado (N)
+
+- Pxxxx Nombre: Estado anterior → Estado nuevo
+
+## Posibles renombres por confirmar (N)
+
+Mientras no se confirmen no se reinvestigan.
+
+- Pxxxx Nombre viejo (retirado) → Pyyyy Nombre nuevo (nuevo)
+
+## Proyectos reactivados (N)
+
+- Pxxxx Nombre (estaba retirado y volvió a aparecer en el CSV)
+
+## Filas de BYD sin asociar (N)
+
+- fila N de byd_interno.csv: proyecto (titular), rol · `motivo` (explicación)
+
+## Discrepancias entre fuentes (N)
+
+- Pxxxx Nombre · campo: **ganó** «valor» (tipo, URL) frente a «otro valor» (tipo, URL)
+
+## Proyectos grandes sin proveedor (N)
+
+Los 20 pendientes de mayor capacidad que llegan al umbral de MWh de config/pais.json.
+
+- Pxxxx Nombre · Titular · Región · N MWh
+
+## Avisos del boletín (N)
+
+- boletin.pdf: lo que no se pudo leer
+
+## Muestra para auditar
+
+10 filas públicas confirmadas elegidas al azar (semilla = la fecha de la corrida).
+
+| Proyecto | Campo | Valor | Tipo de fuente | URL | Cita |
+|---|---|---|---|---|---|
+
+N pendientes por investigar
+```
+
+Notas:
+
+- "Discrepancias entre fuentes": gana la fuente de mayor clase (interno, oficial, empresa,
+  prensa). Un dato interno no tiene URL.
+- "Muestra para auditar" nunca incluye datos internos.
+- La última línea es siempre `N pendientes por investigar`; la Action la repite en un
+  comentario del PR.
+
+## Plantilla del Issue `alerta-dashboard`
+
+Título del Issue: `Alerta del dashboard AAAA-MM-DD`. Etiqueta: `alerta-dashboard`.
+
+```markdown
+# Alerta del dashboard: la corrida del AAAA-MM-DD no generó nada
+
+El pipeline encontró errores en los datos de entrada y **no escribió ningún archivo**: el
+dashboard anterior sigue vigente.
+
+## Errores
+
+- Un error por línea (columnas faltantes, totales fuera de ±15 % del mes anterior, región
+  desconocida, fila de proveedores inválida…)
+
+## Qué hacer
+
+1. Corrige el archivo que indica cada error (el CSV de `entrada/` o un CSV de `datos/`).
+2. Súbelo de nuevo: la Action vuelve a correr sola.
+3. Cuando la corrida termine bien, cierra este Issue.
+```
