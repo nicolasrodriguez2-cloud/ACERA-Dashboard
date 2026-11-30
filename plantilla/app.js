@@ -426,9 +426,9 @@
     if (typeof razon === "number" && razon > 1) {
       return el("div", { class: "byd-cifra" },
         el("p", { class: "advertencia", text: "Dato inconsistente: el MWh de BYD supera el denominador. Revisar los datos." }),
-        el("span", { class: "texto", text }));
+        el("span", { class: "texto", text: texto }));
     }
-    return el("div", { class: "byd-cifra" }, el("span", { class: "pct", text: M.fmtPct(razon) }), el("span", { class: "texto", text }));
+    return el("div", { class: "byd-cifra" }, el("span", { class: "pct", text: M.fmtPct(razon) }), el("span", { class: "texto", text: texto }));
   }
 
   function dibujarPanelBYD(sel) {

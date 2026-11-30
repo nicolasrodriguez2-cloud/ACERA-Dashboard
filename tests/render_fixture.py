@@ -56,7 +56,7 @@ def datos_fixture(con_interno: bool = True) -> dict:
            "Atacama", _prov("CATL", "prensa"), _sin_dato(),
            _prov("Ingeniería Sur", "inferencia",
                  url="https://ejemplo.cl/uno https://ejemplo.cl/dos")),
-        _p("P0003", "BESS Interno Uno", "En Operación", "BESS", 20.0, 20.0, 80.0, "Beta Energía",
+        _p("P0003", "BESS Litoral Uno", "En Operación", "BESS", 20.0, 20.0, 80.0, "Beta Energía",
            "Coquimbo", _prov("BYD", "interno", mwh_byd=60.0)),
         _p("P0004", "Eólico Sin Almacenamiento", "En Operación", "Eólica", 150.0, None, None,
            "Viento SpA", "Biobío"),

@@ -108,7 +108,7 @@ svg [tabindex]:focus-visible, input:focus-visible, a:focus-visible {
 /* donas y leyendas */
 .dona-con-leyenda { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
 .dona { flex: 0 0 auto; }
-.dona text { fill: var(--tinta); }
+.dona text { fill: var(--tinta); pointer-events: none; }
 .dona .centro-valor { font-size: 22px; font-weight: 600; }
 .dona .centro-rotulo { font-size: 11px; fill: var(--tinta-2); }
 .dona path { stroke: var(--superficie); stroke-width: 2; }
