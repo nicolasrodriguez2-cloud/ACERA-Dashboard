@@ -71,7 +71,20 @@
 
   <section id="mapa-seccion" class="tarjeta-grafico" aria-labelledby="t-mapa" hidden>
     <h2 id="t-mapa">Mapa de proyectos</h2>
-    <div id="mapa"></div>
+    <p class="ayuda">Ubicación referencial: el CSV de ACERA informa la región de cada proyecto, no sus coordenadas. Cada proyecto se coloca en un punto fijo dentro de su región, calculado a partir de su identificador. El área del círculo es proporcional a los MW del proyecto (generación o, si no la informa, almacenamiento).</p>
+    <div class="mapa-cuerpo">
+      <div class="mapa-columna">
+        <div id="mapa"></div>
+        <p class="nota">No se dibujan las islas oceánicas ni el territorio antártico.</p>
+      </div>
+      <div class="mapa-lateral">
+        <h3 id="t-mapa-regiones">MWh de almacenamiento por región</h3>
+        <div id="mapa-regiones"></div>
+        <div id="mapa-leyenda"></div>
+        <div id="mapa-tamanos" class="mapa-tamanos-caja"></div>
+        <p id="mapa-aviso" class="nota" role="status"></p>
+      </div>
+    </div>
   </section>
 
   <section class="tarjeta-grafico" aria-labelledby="t-tabla">
@@ -96,6 +109,7 @@
 
   <footer class="pie">
     <p id="pie-fuente"></p>
+    <p id="pie-mapa" hidden></p>
     <div id="leyenda-fuentes" class="leyenda-fuentes"></div>
     <p>Las cifras sin fuente pública se dejan «sin dato»; nunca se estiman.</p>
   </footer>

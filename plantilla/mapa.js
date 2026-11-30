@@ -193,18 +193,20 @@
   // Referencia de tamaños: círculos de `valores` MW dibujados a la misma escala que el mapa.
   function leyendaTamanos(valores, pxPorUnidad, fmt) {
     const formato = fmt || String;
-    const radios = valores.map((v) => radio(v) * pxPorUnidad);
-    const alto = 2 * Math.max(...radios) + 4;
-    const ancho = valores.length ? radios.reduce((a, r) => a + 2 * r + 38, 8) : 0;
-    const s = svg("svg", { class: "mapa-tamanos", width: ancho, height: alto, role: "img",
-      "aria-label": `Tamaño del círculo: ${valores.map((v) => `${formato(v)} MW`).join(", ")}` });
-    let x = 4;
-    valores.forEach((v, i) => {
-      const r = radios[i];
-      s.append(svg("circle", { cx: x + r, cy: alto / 2, r }));
-      s.append(svg("text", { x: x + 2 * r + 4, y: alto / 2 + 4, text: `${formato(v)} MW` }));
-      x += 2 * r + 38;
+    const items = valores.map((v) => {
+      const rotulo = `${formato(v)} MW`;
+      const r = radio(v) * pxPorUnidad;
+      return { rotulo, r, ancho: 2 * r + 6 + rotulo.length * 6.5 + 14 }; // ~6,5 px por carácter a 11 px
     });
+    const alto = 2 * Math.max(0, ...items.map((i) => i.r)) + 4;
+    const s = svg("svg", { class: "mapa-tamanos", width: items.reduce((a, i) => a + i.ancho, 4), height: alto, role: "img",
+      "aria-label": `Tamaño del círculo: ${items.map((i) => i.rotulo).join(", ")}` });
+    let x = 4;
+    for (const { rotulo, r, ancho } of items) {
+      s.append(svg("circle", { cx: x + r, cy: alto / 2, r }));
+      s.append(svg("text", { x: x + 2 * r + 6, y: alto / 2 + 4, text: rotulo }));
+      x += ancho;
+    }
     return s;
   }
 

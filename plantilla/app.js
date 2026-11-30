@@ -4,6 +4,7 @@
   "use strict";
 
   const M = window.Metricas;
+  const MAPA = window.Mapa;
   const SVG_NS = "http://www.w3.org/2000/svg"; // espacio de nombres, no una petición
   const SIN = "—";
   const SLOTS = 7; // colores categóricos validados; el resto se agrupa en "otros"
@@ -13,6 +14,11 @@
 
   const datos = JSON.parse(document.getElementById("datos").textContent);
   const proyectos = datos.proyectos;
+  // Polígonos de las regiones (#regiones); sin ellos el mapa queda oculto y el resto sigue igual.
+  const datosRegiones = (() => {
+    const nodo = document.getElementById("regiones");
+    try { return nodo && MAPA ? JSON.parse(nodo.textContent) : null; } catch (e) { return null; }
+  })();
 
   // Estado único de la página.
   const estado = {
@@ -552,6 +558,56 @@
     }
   }
 
+  // Mapa: lo dibuja mapa.js; aquí se le pasan los colores de tecnología y el tooltip de la página.
+  const TAMANOS_MW = [10, 100, 500];
+
+  function listaRegiones(resumen) {
+    const max = Math.max(0, ...[...resumen.values()].map((r) => r.mwh));
+    return el("ul", { class: "regiones-lista" }, ...[...resumen.entries()].map(([nombre, r]) => {
+      const barra = el("span", { class: "barra", "aria-hidden": "true" });
+      if (r.mwh > 0 && max > 0) barra.append(el("i", { style: `width:${Math.max(1, (r.mwh / max) * 100).toFixed(1)}%` }));
+      return el("li", {}, el("span", { class: "nombre", text: nombre }), barra,
+        el("span", { class: "cifra", text: r.mwh > 0 ? `${fmt0(r.mwh)} MWh` : SIN }));
+    }));
+  }
+
+  function dibujarMapa(sel) {
+    const seccion = $("mapa-seccion");
+    $("pie-mapa").hidden = true;
+    if (!datosRegiones) { seccion.hidden = true; return; }
+    seccion.hidden = false;
+    const res = MAPA.dibujar($("mapa"), sel, datosRegiones, {
+      color: (p) => colorTecnologia.get(p.tecnologia) || "var(--otros)",
+      enlazar: conTooltip, fmt: M.fmt,
+    });
+    if (!res) { seccion.hidden = true; return; }
+    $("pie-mapa").textContent = "Límites regionales: Natural Earth (dominio público), simplificados. " +
+      "La posición de cada proyecto dentro de su región es referencial.";
+    $("pie-mapa").hidden = false;
+    res.svg.setAttribute("aria-label", `Mapa de Chile con ${fmt0(res.dibujados)} ${res.dibujados === 1 ? "proyecto ubicado" : "proyectos ubicados"} ` +
+      "de forma referencial dentro de su región. Las cifras por región están en la lista y en la tabla de datos.");
+
+    const resumen = MAPA.resumenPorRegion(sel, datosRegiones);
+    const lista = vaciar($("mapa-regiones"));
+    lista.append(listaRegiones(resumen));
+    lista.append(tablaDatos("Proyectos y almacenamiento por región", ["Región", "Proyectos", "MW", "MW almac.", "MWh"],
+      [...resumen.entries()].map(([n, r]) => [n, fmt0(r.proyectos), fmt0(r.mw), fmt0(r.mwAlm), fmt0(r.mwh)])));
+
+    const presentes = new Set(sel.map((p) => p.tecnologia));
+    const items = [...colorTecnologia.keys()].filter((t) => presentes.has(t) && tieneColorPropio(colorTecnologia, t))
+      .map((t) => ({ nombre: t, color: colorTecnologia.get(t) }));
+    if ([...presentes].some((t) => !tieneColorPropio(colorTecnologia, t))) items.push({ nombre: "Otras tecnologías", color: "var(--otros)" });
+    const leyenda = vaciar($("mapa-leyenda"));
+    if (items.length) leyenda.append(leyendaHorizontal(items));
+
+    const cajaTamanos = vaciar($("mapa-tamanos"));
+    cajaTamanos.append(el("span", { class: "nota", text: "Tamaño del círculo:" }),
+      MAPA.leyendaTamanos(TAMANOS_MW, MAPA.escala(res.svg, datosRegiones), M.fmt));
+
+    $("mapa-aviso").textContent = res.sinRegion
+      ? `${fmt0(res.sinRegion)} ${res.sinRegion === 1 ? "proyecto" : "proyectos"} sin región reconocida no se ${res.sinRegion === 1 ? "dibuja" : "dibujan"} en el mapa.` : "";
+  }
+
   // --- entrada ------------------------------------------------------------------------------
   // render() reconstruye los controles: el foco se devuelve al nodo con la misma data-clave.
   function render() {
@@ -565,6 +621,7 @@
     dibujarEpc(sel);
     dibujarPanelBYD(sel);
     dibujarMatriz();
+    dibujarMapa(sel);
     dibujarTabla();
     if (clave) {
       const nodo = [...document.querySelectorAll("[data-clave]")].find((n) => n.getAttribute("data-clave") === clave);

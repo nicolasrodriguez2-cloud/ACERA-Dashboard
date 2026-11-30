@@ -133,6 +133,82 @@ test("humo navegador", async (t) => {
     await pagina.close();
   });
 
+  await t.test("el mapa sigue los filtros: un marcador por proyecto con región conocida", async () => {
+    const { pagina, errores, peticiones } = await abrir(navegador, url);
+    assert.ok(await pagina.isVisible("#mapa-seccion"));
+    const marcadores = () => pagina.locator("#mapa circle.proyecto").count();
+    // selección por defecto = 7 proyectos, todos con región conocida
+    assert.equal(await marcadores(), 7);
+    assert.equal(await pagina.locator("#mapa-regiones .regiones-lista li").count(), 16);
+    // sumar "En Construcción" agrega el proyecto de Los Ríos; "Aprobado" agrega el de Tarapacá
+    await pagina.getByRole("button", { name: /En Construcción/ }).click();
+    assert.equal(await marcadores(), 8);
+    await pagina.getByRole("button", { name: /Aprobado/ }).click();
+    assert.equal(await marcadores(), 9);
+    // un filtro de tecnología reduce los marcadores: BESS = ids 2, 3, 5, 8 y 9
+    await pagina.locator('#dona-tecnologia [role=button][aria-label^="BESS"]').dispatchEvent("click");
+    assert.equal(await marcadores(), 5);
+    await pagina.locator("#quitar-tecnologia").click();
+    // sin estados no queda ningún marcador
+    const marcado = pagina.locator("#estados .chip[aria-pressed=true]");
+    while (await marcado.count()) await marcado.first().click();
+    assert.equal(await marcadores(), 0);
+    assert.deepEqual(errores, []);
+    assert.deepEqual(peticiones, []);
+    await pagina.close();
+  });
+
+  await t.test("el mapa declara que es referencial, atribuye la fuente y tiene alternativa textual", async () => {
+    const { pagina, errores } = await abrir(navegador, url);
+    const seccion = await pagina.locator("#mapa-seccion").innerText();
+    assert.match(seccion, /referencial/i);
+    assert.match(seccion, /No se dibujan las islas oceánicas ni el territorio antártico/);
+    assert.match(await pagina.locator(".pie").innerText(), /Natural Earth/);
+    assert.equal(await pagina.getAttribute("#mapa svg", "role"), "img");
+    assert.match(await pagina.getAttribute("#mapa svg", "aria-label"), /7 proyectos/);
+    // MWh por región de la selección por defecto: 400 + 200 + 60 en Antofagasta, Atacama, etc.
+    const texto = await pagina.locator("#mapa-regiones .regiones-lista").innerText();
+    assert.match(texto, /Antofagasta\s+400 MWh/);
+    assert.match(texto, /Atacama\s+200 MWh/);
+    assert.match(texto, /Biobío\s+—/);
+    await pagina.locator("#mapa-regiones details.ver-datos summary").click();
+    assert.ok(await pagina.isVisible("#mapa-regiones details.ver-datos table"));
+    assert.deepEqual(errores, []);
+    await pagina.close();
+  });
+
+  await t.test("el tooltip de un marcador muestra el proyecto como texto", async () => {
+    const { pagina, errores, dialogos } = await abrir(navegador, url);
+    // el proyecto del nombre con </script> es de Atacama y mide 50 MW
+    await pagina.evaluate(() => {
+      const c = [...document.querySelectorAll("#mapa circle.proyecto")].find((n) => Math.abs(+n.getAttribute("r") - 3.54) < 0.02);
+      const r = c.getBoundingClientRect();
+      c.dispatchEvent(new PointerEvent("pointermove", { clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, bubbles: true }));
+    });
+    assert.ok(await pagina.isVisible("#tooltip"));
+    const tip = await pagina.locator("#tooltip").innerText();
+    assert.ok(tip.includes(XSS), tip);
+    assert.match(tip, /En Pruebas · BESS · 50 MW · 50 MW almac\. · 200 MWh · Atacama/);
+    assert.deepEqual(dialogos, []);
+    assert.deepEqual(errores, []);
+    await pagina.close();
+  });
+
+  await t.test("a 390 px el mapa no desborda y no es interminable", async () => {
+    const { pagina, errores } = await abrir(navegador, url, { viewport: { width: 390, height: 844 } });
+    const m = await pagina.evaluate(() => {
+      const s = document.querySelector("#mapa svg").getBoundingClientRect();
+      return { ancho: s.width, alto: s.height, izq: s.left, der: s.right, vista: window.innerWidth,
+        scroll: document.documentElement.scrollWidth };
+    });
+    assert.ok(m.scroll <= m.vista, `scrollWidth ${m.scroll} > ${m.vista}`);
+    assert.ok(m.izq >= 0 && m.der <= m.vista, JSON.stringify(m));
+    assert.ok(m.alto <= 0.75 * 844, `mapa de ${m.alto} px de alto`);
+    assert.ok(m.alto > m.ancho * 2, "el mapa debería ser alto y angosto");
+    assert.deepEqual(errores, []);
+    await pagina.close();
+  });
+
   await t.test("a 390 px no hay desplazamiento horizontal", async () => {
     const { pagina, errores } = await abrir(navegador, url, { viewport: { width: 390, height: 844 } });
     const { ancho, vista } = await pagina.evaluate(() => ({

@@ -205,6 +205,27 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
 .insignia.inferencia::before { content: "≈ "; }
 .insignia.interno { background: var(--aviso-fondo); color: var(--aviso-tinta); border-color: var(--aviso-borde); font-weight: 600; }
 
+/* mapa */
+.mapa-cuerpo { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 16px 40px; margin-top: 8px; }
+.mapa-columna { flex: 0 0 auto; max-width: 100%; text-align: center; }
+.mapa-columna .nota { max-width: 260px; margin: 6px auto 0; }
+.mapa-lateral { flex: 1 1 320px; max-width: 520px; min-width: 0; }
+.mapa-lateral h3 { font-size: 0.95rem; margin: 0 0 8px; }
+.mapa-svg { display: block; margin: 0 auto; width: auto; max-width: 100%; height: clamp(520px, 80vh, 900px); }
+.mapa-svg .region { fill: var(--rejilla); stroke: var(--eje); stroke-width: 0.75px; vector-effect: non-scaling-stroke; }
+.mapa-svg .region:hover { fill: var(--eje); }
+.mapa-svg circle.proyecto { fill-opacity: 0.45; stroke-opacity: 0.95; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.mapa-svg circle.proyecto:hover { fill-opacity: 0.8; }
+.regiones-lista { list-style: none; margin: 0; padding: 0; font-size: 0.85rem; }
+.regiones-lista li { display: grid; grid-template-columns: 9.5em minmax(40px, 1fr) 6.5em; align-items: center; gap: 0 8px; padding: 3px 0; border-bottom: 1px solid var(--rejilla); }
+.regiones-lista .barra { display: block; height: 10px; background: var(--pista); border-radius: 0 4px 4px 0; }
+.regiones-lista .barra i { display: block; height: 100%; background: var(--s1); border-radius: 0 4px 4px 0; }
+.regiones-lista .cifra { text-align: right; color: var(--tinta-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#mapa-leyenda { margin-top: 12px; }
+.mapa-tamanos-caja { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 10px; }
+.mapa-tamanos circle { fill: var(--otros); fill-opacity: 0.45; stroke: var(--otros); stroke-width: 1px; }
+.mapa-tamanos text { fill: var(--tinta-2); font-size: 11px; }
+
 /* pie */
 .pie { color: var(--tinta-2); font-size: 0.85rem; margin-top: 8px; }
 .pie p { margin: 6px 0; }
@@ -223,6 +244,8 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
   .lateral { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
+  .mapa-svg { height: min(70vh, 640px); }
+  .regiones-lista li { grid-template-columns: 9.6em minmax(24px, 1fr) 5.8em; }
   .graficos, .lateral { grid-template-columns: minmax(0, 1fr); }
   .tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tarjeta .valor { font-size: 1.5rem; }
