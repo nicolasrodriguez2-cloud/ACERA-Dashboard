@@ -38,6 +38,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -106,24 +107,24 @@ svg [tabindex]:focus-visible, input:focus-visible, a:focus-visible {
 .graficos .tarjeta-grafico, .lateral .tarjeta-grafico { margin-bottom: 0; }
 
 /* donas y leyendas */
-.dona-con-leyenda { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
-.dona { flex: 0 0 auto; }
+.dona-con-leyenda { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.dona { flex: 0 0 auto; align-self: center; }
 .dona text { fill: var(--tinta); pointer-events: none; }
 .dona .centro-valor { font-size: 22px; font-weight: 600; }
 .dona .centro-rotulo { font-size: 11px; fill: var(--tinta-2); }
 .dona path { stroke: var(--superficie); stroke-width: 2; }
 .dona path.atenuado { opacity: 0.3; }
-.leyenda { list-style: none; margin: 0; padding: 0; flex: 1 1 180px; min-width: 0; font-size: 0.85rem; }
-.leyenda li { display: flex; align-items: baseline; gap: 6px; padding: 2px 0; }
+.leyenda { list-style: none; margin: 0; padding: 0; min-width: 0; font-size: 0.85rem; }
+.leyenda li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; padding: 2px 0; }
 .leyenda button {
   font: inherit; color: inherit; background: none; border: 0; padding: 2px 4px; margin: 0 -4px;
-  cursor: pointer; display: flex; align-items: baseline; gap: 6px; width: 100%; text-align: left; border-radius: 4px;
+  cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; width: 100%; text-align: left; border-radius: 4px;
 }
 .leyenda button:hover { background: var(--pista); }
 .leyenda button[aria-pressed="true"] { font-weight: 600; }
 .leyenda .muestra { flex: 0 0 10px; width: 10px; height: 10px; border-radius: 2px; align-self: center; }
-.leyenda .nombre { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.leyenda .cifra { flex: 0 0 auto; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.leyenda .nombre { flex: 1 1 0; min-width: 7.5em; overflow-wrap: break-word; }
+.leyenda .cifra { flex: 0 0 auto; margin-left: auto; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
 .leyenda-horizontal { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 8px 0 0; padding: 0; font-size: 0.8rem; color: var(--tinta-2); }
 .leyenda-horizontal li { display: flex; align-items: center; gap: 5px; }
 .leyenda-horizontal .muestra { width: 10px; height: 10px; border-radius: 2px; }

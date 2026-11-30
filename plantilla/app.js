@@ -437,8 +437,11 @@
     const pb = M.pesoBYD(sel);
     const c = M.cobertura(sel, "bateria");
     cont.append(el("p", { class: "nota", text: "Participación de BYD en el MWh de baterías de la selección." }));
+    // Sin ningún proveedor identificado el 0 % sería un artefacto de la investigación pendiente,
+    // no una cifra: se muestra "—".
+    const sinInvestigar = !(c.mwhConProveedor > 0);
     cont.append(el("div", { class: "byd-cifras" },
-      cifraBYD(pb.pctSobreTotal, "sobre el MWh total del filtro (piso conservador)"),
+      cifraBYD(sinInvestigar ? null : pb.pctSobreTotal, "sobre el MWh total del filtro (piso conservador)"),
       cifraBYD(pb.pctSobreIdentificado, "sobre el MWh con proveedor identificado")));
     const byd = sel.filter((p) => conAlmacenamiento(p) && M.esBYD(p))
       .sort((a, b) => num(b.mwh) - num(a.mwh) || a.nombre.localeCompare(b.nombre, "es"));
