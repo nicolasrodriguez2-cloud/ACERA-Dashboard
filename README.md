@@ -1,0 +1,52 @@
+# Dashboard BESS Chile (ACERA)
+
+Este repo arma cada mes el dashboard de almacenamiento (BESS) de Chile a partir del
+"Mapa de Proyectos ACERA" y del boletín mensual de ACERA. Una GitHub Action hace el trabajo
+mecánico sin gastar tokens; Claude solo investiga lo nuevo, y tú revisas y fusionas.
+
+## Cada mes
+
+1. En GitHub, sube `entrada/Mapa de Proyectos ACERA.csv` (reemplaza el anterior) y el PDF del
+   boletín en `entrada/boletines/`. Se hace desde la web: **Add file → Upload files**, a la rama
+   `main`.
+2. Espera unos minutos. La Action valida el CSV y abre un PR llamado `Datos AAAA-MM` con el
+   resumen de cambios y un comentario "N pendientes por investigar".
+   - Si algo está mal en los datos, en vez del PR abre un Issue `alerta-dashboard` que dice qué
+     corregir. Corrige el archivo, súbelo de nuevo y cierra el Issue.
+   - Si el CSV es idéntico al del mes anterior, no hace nada.
+3. En Claude Code pide: **"investiga pendientes"**. Claude busca solo lo que falta y guarda cada
+   dato con su fuente, en commits sobre la misma rama `datos/AAAA-MM`. El HTML se rehace solo.
+4. Revisa el PR (cambios, discrepancias y la muestra para auditar) y **fusiónalo tú**. Al
+   fusionar, lo que ves en `dashboard.html` queda como el nuevo estado aprobado.
+
+Claude nunca fusiona un PR y la Action nunca escribe en `main`.
+
+## Qué archivo compartir
+
+- `dashboard.html`: versión **interna**, con los datos de BYD. No salir de la empresa.
+- `dashboard_sin_interno.html`: versión sin datos internos, la que se puede compartir afuera.
+
+## Ajuste que se hace una sola vez
+
+En el repo: **Settings → Actions → General → Workflow permissions**:
+
+- Deja marcado **Read repository contents and packages permissions** (el valor por defecto).
+- Marca **Allow GitHub Actions to create and approve pull requests**. Sin esto la Action no puede
+  abrir el PR (el workflow nunca aprueba nada; es solo el permiso que GitHub exige para crear PRs).
+
+## Las pruebas no corren solas en el PR de la Action
+
+Los commits y PR que crea la Action usan el `GITHUB_TOKEN`, y GitHub no dispara otros workflows
+por ellos. Por eso el job `pruebas` (que corre en tus propios push y PR) no se ejecuta solo en
+el PR `Datos AAAA-MM`. No es un error. Si quieres verlas ahí, haz cualquier commit en la rama o
+corre las pruebas en tu computador (abajo).
+
+## Correr en tu computador
+
+```
+PYTHONPATH=src python3 -m acera.cli procesar --base-diff <estado de main> --base-ids <estado de la rama>
+python3 -m pytest -q && node --test plantilla/tests/*.test.*
+```
+
+Necesita Python 3.13 y `pdftotext` (paquete `poppler-utils`). Detalle de los textos del PR y de la
+alerta: `docs/PR-plantilla.md`. Diseño completo: `docs/superpowers/specs/`.
