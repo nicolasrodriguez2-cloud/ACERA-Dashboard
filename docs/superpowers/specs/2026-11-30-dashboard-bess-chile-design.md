@@ -48,11 +48,12 @@ Un solo HTML autocontenido (sin red, abre offline), con:
 ## 4. Restricciones
 
 - **Entrada ACERA: opción A.** Nicolás exporta el CSV con el botón del mapa y lo sube al repo. No se consulta `mapa.acera.cl` por script. Tampoco SEIA (bloquea con un desafío de JavaScript).
-- No evadir bloqueos: ante `robots.txt`, 401, 403, 429 o captcha se para, sin reintentos ni user-agent falso.
+- **[mi llamada] Acceso respetuoso:** no se evaden bloqueos (anti-bot, captcha, user-agent falso, proxies, navegador sigiloso) ni se rastrean sitios cuyo `robots.txt` lo prohíbe. Ante 401, 403 o 429 se para, sin reintentos. Es criterio de Claude para proteger a Nicolás; no viene de otro repo.
 - El CSV **no trae coordenadas**: solo `Región`. El mapa ubica cada proyecto de forma referencial dentro de su región (tamaño = MW), como la imagen.
 - Reglas de datos de Nicolás: toda cifra con URL; clases `oficial / empresa / prensa / inferencia` (+ `interno` para BYD); sin fuente verificable se deja vacío ("sin dato público"), no se estima.
 - Archivos con nombre fijo; historial con fecha en `historial/`.
-- Repo privado. Clave de Firecrawl solo como variable de entorno/secreto, nunca en el repo.
+- Repo privado. Nicolás no tiene presupuesto para Firecrawl: no se usa. Si algún día se agrega una clave de API, va como secreto de GitHub, nunca en el repo.
+- Este repo parte de cero. Decisión de Nicolás: no hereda reglas, datos ni código de otros repos.
 - Antes de cargar todo, piloto con los 10 proyectos más grandes con almacenamiento (decisión de Nicolás). **[mi llamada]** El piloto termina con una parada: Nicolás revisa las filas (valor, URL, clase de fuente) y da el OK; solo entonces se carga el resto. Referencia, no regla: que al menos 7 de los 10 tengan algún dato verificable.
 
 ## 5. Hechos del CSV (leído el 2026-11-30)
@@ -93,7 +94,7 @@ Nicolás sube el CSV ──► Action (0 tokens)
                                  │
               "investiga pendientes" ──► Claude
                           · lee solo pendientes.json
-                          · busca prensa/empresa por titular
+                          · busca por proveedor/EPC y confirma fragmentos
                           · escribe filas en datos/proveedores.csv
                                  │
                           Action rehace el HTML ──► Nicolás aprueba y fusiona
@@ -127,14 +128,22 @@ dashboard.html                          salida
 historial/AAAA-MM/                      CSV y HTML de cada mes
 ```
 
+### Cómo se investiga (decidido por Nicolás: A, con B de respaldo; sin Firecrawl)
+
+- **A, automático:** el script mantiene una lista corta de ~20 proveedores/EPC (`datos/buscar.csv`). Claude busca por cada uno con la búsqueda web de Claude Code (sin créditos de terceros). El script baja el texto de cada artículo con HTTP normal (respetando `robots.txt`), lo cruza con los nombres de proyectos y titulares (cero tokens) y a Claude solo le pasa fragmentos de ~300 caracteres con coincidencias posibles. Claude confirma, y guarda el dato con URL y clase de fuente.
+- **B, respaldo opcional:** Nicolás pega links que conozca en `entrada/links.txt` (una URL por línea) cuando quiera. Pasan por el mismo filtro y confirmación. Si no pega nada, todo sigue funcionando. El PR lista "proyectos grandes sin proveedor" para que sepa dónde un link ayudaría.
+- Lo que no está en internet queda "sin dato público". No se estima.
+- **[mi llamada] No se usan:** navegador sigiloso ni anti-bot (Scrapling StealthyFetcher y similares), Agent-Reach (accesos a redes sociales con cuentas del usuario) ni el feed RSS de Google Noticias (su `robots.txt` lo prohíbe).
+- Cuánto cubre A no se sabe; lo mide el piloto de 10 proyectos. Una API de búsqueda con capa gratuita (Brave, Tavily, Exa; planes sin verificar) se puede sumar después si la cobertura queda corta.
+
 ### Cómo se minimizan los tokens
 
 - Claude nunca lee el CSV ni el HTML; los lee el script. Claude ve solo `pendientes.json` (id, nombre, titular, MWh, región).
 - Lo confirmado no se vuelve a buscar. "Sin dato" se guarda con fecha y se reintenta a los 90 días **[mi llamada]**.
-- Búsquedas agrupadas por titular (una búsqueda puede cubrir varios proyectos). Firecrawl: preferir búsqueda (~2 créditos) y leer solo la URL elegida con extracción dirigida, no HTML completo.
+- Se busca por proveedor/EPC y no por proyecto (ver "Cómo se investiga"), y el texto de los artículos lo filtra un script antes de que Claude lea nada.
 - Carga inicial en tandas de 10, de mayor a menor MWh, con subagentes baratos que devuelven filas compactas.
 - La plantilla del dashboard se escribe una vez; Claude no edita el HTML a mano.
-- Tope de búsquedas por corrida **[mi llamada]**: el valor lo fija el presupuesto de créditos (ver §10).
+- Tope de búsquedas por corrida **[mi llamada]**: se fija en el plan, con lo que mida el piloto.
 
 ### Panel BYD (decisión de Nicolás: las dos fuentes)
 
@@ -170,7 +179,7 @@ Misma estructura de salida y entrada propia por país (fuentes oficiales: CAMMES
 - Plantilla y librería de gráficos (sin CDN, todo inline; peso razonable).
 - Polígonos de regiones para el mapa (fuente abierta) y normalización de los 16 nombres de región.
 - Esquema exacto de CSV/JSON y de la tabla de alias.
-- Peso en la matriz: **ya se sabe de dónde sale.** En el boletín mensual de ACERA, "Tabla 1: Generación de energía eléctrica SEN <Mes-AA>", la fila `BESS` trae GWh y % (agosto: 562 GWh, 7,2 %; septiembre: 584, 7,9 %; octubre: 555, 7,3 %). **[mi llamada]** Nicolás sube el PDF del boletín a `entrada/boletines/` junto con el CSV; el script lee esa fila con `pdftotext` (mismo método que el extractor de Tabla 6 de `BESS-Chile-Report`, que se copia como ejemplo) y escribe `datos/matriz_energia.csv`. El panel rotula el valor con el mes del propio boletín (el CSV de ACERA no trae fecha); si falta el PDF del mes, muestra el último valor con su mes.
-- Presupuesto de créditos Firecrawl por corrida y tope de búsquedas (pendiente de Nicolás).
+- Peso en la matriz: **ya se sabe de dónde sale.** En el boletín mensual de ACERA, "Tabla 1: Generación de energía eléctrica SEN <Mes-AA>", la fila `BESS` trae GWh y % (agosto: 562 GWh, 7,2 %; septiembre: 584, 7,9 %; octubre: 555, 7,3 %). **[mi llamada]** Nicolás sube el PDF del boletín a `entrada/boletines/` junto con el CSV; el script lee esa fila con `pdftotext` (texto del PDF con `pdftotext`) y escribe `datos/matriz_energia.csv`. El panel rotula el valor con el mes del propio boletín (el CSV de ACERA no trae fecha); si falta el PDF del mes, muestra el último valor con su mes.
+- Tope de búsquedas por corrida y lista inicial de ~20 proveedores/EPC a buscar (se ajustan con el piloto).
 - Protocolo de investigación en el `CLAUDE.md` del repo (qué buscar, qué fuentes valen, cómo clasificar).
 - Pruebas: lectura del CSV, clave de proyecto, comparación mes a mes, cobertura, reconciliación con 5.802 MW.
