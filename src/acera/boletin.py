@@ -21,10 +21,12 @@ MESES = {
 # trabajan en ASCII y sin distinguir mayúsculas.
 _TITULO = re.compile(r"tabla\s*1\s*[:.\-]?\s*generacion\s+de\s+energia\s+electrica\s+sen\s+"
                      r"([a-z]+)\.?[\s\-/]*(?:de\s+)?(\d{4}|\d{2})\b", re.IGNORECASE)
-_OTRA_TABLA = re.compile(r"tabla\s*\d+\s*[:.\-]", re.IGNORECASE)
+_OTRA_TABLA = re.compile(r"tabla\s*\d+(?!\d)", re.IGNORECASE)
 _BESS = re.compile(r"\bBESS\b", re.IGNORECASE)
-_NUMERO = re.compile(r"\d{1,3}(?:[. ]\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?")
-_MILES = re.compile(r"\d{1,3}(?:[. ]\d{3})+")
+# El espacio separa columnas: solo el punto agrupa miles ("1.234"); la coma es el decimal.
+_NUMERO = re.compile(r"-?(?:\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)")
+_MILES = re.compile(r"\d{1,3}(?:\.\d{3})+")
+MAX_GWH = 50000.0
 
 
 def _normalizar(texto: str) -> str:
@@ -35,9 +37,9 @@ def _normalizar(texto: str) -> str:
 
 def _a_float(token: str) -> float:
     if "," in token:
-        return float(token.replace(".", "").replace(" ", "").replace(",", "."))
+        return float(token.replace(".", "").replace(",", "."))
     if _MILES.fullmatch(token):
-        return float(token.replace(".", "").replace(" ", ""))
+        return float(token.replace(".", ""))
     return float(token)
 
 
@@ -48,10 +50,13 @@ def _fila_en_seccion(seccion: str) -> tuple[float, float] | None:
             continue
         resto = linea[m.end():]
         numeros = list(_NUMERO.finditer(resto))
-        if len(numeros) < 2 or re.match(r"\s*%", resto[numeros[0].end():]):
+        # Exactamente GWh y %: con otra cantidad de cifras no se pueden identificar las columnas.
+        if len(numeros) != 2 or any(n.group().startswith("-") for n in numeros):
+            continue
+        if re.match(r"\s*%", resto[numeros[0].end():]):
             continue
         gwh, pct = _a_float(numeros[0].group()), _a_float(numeros[1].group())
-        if gwh >= 0 and 0 <= pct <= 100:
+        if 0 < gwh <= MAX_GWH and 0 < pct <= 100:
             return gwh, pct
     return None
 

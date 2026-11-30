@@ -24,8 +24,8 @@ def test_coma_decimal_y_miles():
     assert leer_fila_bess(txt) == ("2026-09", 584.0, 7.9)
     txt = texto_boletin("Tabla 1: Generación de energía eléctrica SEN Oct-26", "BESS   1.234   12,5%")
     assert leer_fila_bess(txt) == ("2026-10", 1234.0, 12.5)
-    txt = texto_boletin("Tabla 1: Generación de energía eléctrica SEN Oct-26", "BESS   1 234   12,5 %")
-    assert leer_fila_bess(txt) == ("2026-10", 1234.0, 12.5)
+    txt = texto_boletin("Tabla 1: Generación de energía eléctrica SEN Oct-26", "BESS   1.234   7,2 %")
+    assert leer_fila_bess(txt) == ("2026-10", 1234.0, 7.2)
 
 
 @pytest.mark.parametrize("titulo,periodo", [
@@ -69,6 +69,38 @@ def test_no_toma_bess_de_otra_tabla():
 def test_fila_bess_sin_numeros_o_sin_porcentaje():
     assert leer_fila_bess(texto_boletin("Tabla 1: Generación de energía eléctrica SEN Ago-26", "BESS   n/d")) is None
     assert leer_fila_bess(texto_boletin("Tabla 1: Generación de energía eléctrica SEN Ago-26", "BESS   562")) is None
+
+
+TITULO_AGO = "Tabla 1: Generación de energía eléctrica SEN Ago-26"
+
+
+@pytest.mark.parametrize("fila", [
+    "BESS  562  45  7,2 %",     # columna extra entre GWh y %: no se puede identificar cuál es cuál
+    "BESS 584 700 7,9 %",       # el espacio separa columnas, no es separador de miles
+    "BESS 1 234 7,2 %",         # idem: tres cifras, no se fusionan
+    "BESS 562 -7,2 %",          # los negativos no existen aquí
+    "BESS -562 7,2 %",
+    "BESS 99999999 7,2",        # GWh fuera de rango
+    "BESS 0 7,2 %",
+    "BESS 562 0 %",
+    "BESS 562 101 %",
+])
+def test_fila_bess_ambigua_o_implausible_da_none(fila):
+    assert leer_fila_bess(texto_boletin(TITULO_AGO, fila)) is None
+
+
+def test_porcentaje_sin_signo_con_dos_numeros_vale():
+    assert leer_fila_bess(texto_boletin(TITULO_AGO, "BESS 562 7,2")) == ("2026-08", 562.0, 7.2)
+
+
+def test_miles_con_punto():
+    assert leer_fila_bess(texto_boletin(TITULO_AGO, "BESS 1.234 7,2 %")) == ("2026-08", 1234.0, 7.2)
+
+
+def test_tabla_2_sin_dos_puntos_cierra_la_seccion():
+    txt = ("Tabla 1: Generación de energía eléctrica SEN Ago-26\n  Carbón  980  12,6 %\n\n"
+           "Tabla 2 Capacidad instalada SEN Ago-26\n  BESS  1.850  9,0 %\n")
+    assert leer_fila_bess(txt) is None
 
 
 def test_sin_pdfs_no_falla(tmp_path):
