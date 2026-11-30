@@ -69,7 +69,7 @@ Entradas que el spec implica pero que ninguna tarea cubre por sí sola; cada una
 ### Task 1: Andamiaje, números y lectura del CSV
 
 **Files:**
-- Create: `pyproject.toml`, `config/pais.json`, `src/acera/__init__.py`, `src/acera/numeros.py`, `src/acera/lectura.py`, `tests/test_numeros.py`, `tests/test_lectura.py`, `.gitignore`
+- Create: `pyproject.toml`, `config/pais.json`, `src/acera/__init__.py`, `src/acera/numeros.py`, `src/acera/lectura.py`, `tests/test_numeros.py`, `tests/test_lectura.py`, `.gitignore` (`.superpowers/`, `__pycache__/`, `.pytest_cache/`)
 - Move: `Mapa de Proyectos ACERA.csv` → `entrada/Mapa de Proyectos ACERA.csv` (`git mv`)
 
 **Interfaces:**
@@ -123,13 +123,13 @@ git add -A && git commit -m "feat: lectura del CSV de ACERA con números en form
 ### Task 2: Normalización, alias y regiones
 
 **Files:**
-- Create: `src/acera/normalizar.py`, `datos/alias.csv` (cabecera `tipo,variante,canonico`; `tipo` ∈ `titular|proveedor|region`), `tests/test_normalizar.py`
+- Create: `src/acera/normalizar.py`, `datos/alias.csv` (cabecera `tipo,variante,canonico`; `tipo` ∈ `titular|proveedor|region|proyecto`; `proyecto` guarda nombres comerciales distintos del nombre de SEIA), `tests/test_normalizar.py`
 
 **Interfaces:**
 - Consumes: `Fila` (Task 1)
 - Produces:
   - `normalizar(texto: str) -> str` (minúsculas, sin tildes, sin puntuación, espacios colapsados, sin sufijos societarios `s.a.`, `spa`, `ltda`, `limitada`)
-  - `class Alias`: `Alias.cargar(ruta: Path) -> Alias`; `.canonico(tipo: str, texto: str) -> str` (usa alias si existe; si no, `normalizar(texto)`)
+  - `class Alias`: `Alias.cargar(ruta: Path) -> Alias`; `.canonico(tipo: str, texto: str) -> str` (devuelve el canónico tal como está escrito en `alias.csv` si la variante normalizada existe; si no, `texto.strip()`; la comparación siempre se hace con `normalizar(...)`)
   - `normalizar_region(r: str) -> str` → nombre corto canónico de las 16 regiones, p. ej. `"Gral. Bdo O'higgins"` → `"O'Higgins"`, `"Magallanes y de la Antártica Chilena"` → `"Magallanes"`; región desconocida lanza `ValueError`
 
 - [ ] **Step 1: Failing tests**
@@ -156,11 +156,11 @@ def test_region_desconocida(): with pytest.raises(ValueError): normalizar_region
 **Interfaces:**
 - Consumes: `Fila`, `Alias`, `normalizar_region`
 - Produces:
-  - `@dataclass class Registro`: `id: str` (`P0001`…), `clave_url, nombre_norm, titular_norm, region, tecnologia: str`, `estado: str`, `mw_alm, mwh: float | None`, `retirado: bool`
-  - `leer_estado(dir: Path) -> list[Registro]` / `escribir_estado(dir: Path, regs: list[Registro]) -> None` (`estado/proyectos.csv`)
+  - `@dataclass class Registro`: `id: str` (`P0001`…), `clave_url, nombre, titular, nombre_norm, titular_norm, region, tecnologia: str` (`nombre` y `titular` = texto original del CSV, para mostrar), `estado: str`, `mw_alm, mwh: float | None`, `retirado: bool`
+  - `leer_estado(dir: Path) -> list[Registro]` / `escribir_estado(dir: Path, regs: list[Registro]) -> None` (`estado/proyectos.csv`); `leer_estado` devuelve `[]` si el directorio o el archivo no existen (primer mes)
   - `emparejar(filas: list[Fila], previos: list[Registro], alias: Alias) -> Emparejamiento` con `.pares: dict[int, str]` (fila → id), `.nuevos: list[int]`, `.retirados: list[str]`, `.posibles_renombres: list[tuple[str, int]]`. Cascada: (1) `Url SEIA` única en ambos meses; (2) nombre+titular normalizados + región; (3) nombre normalizado + región + tecnología. Cada fila usa un id una sola vez.
-  - `asignar_ids(filas, previos, alias) -> list[Registro]` (ids nuevos = máx. existente + 1, asignados en orden estable `(nombre_norm, titular_norm, region, fila)`; retirados se conservan con `retirado=True`)
-  - `validar(filas: list[Fila], resumen_previo: dict | None, tolerancia: float) -> list[str]` (lista de errores; vacía si OK). Chequea: archivo no vacío; total de proyectos y MWh con almacenamiento dentro de ±`tolerancia` del `estado/resumen.json` previo (sin previo: solo no vacío).
+  - `asignar_ids(filas, previos, alias) -> tuple[list[Registro], dict[int, str]]` (registros, y el mapa fila→id de TODAS las filas; ids nuevos = máx. existente + 1, asignados en orden estable `(nombre_norm, titular_norm, region, fila)`; retirados se conservan con `retirado=True`)
+  - `validar(filas: list[Fila], resumen_previo: dict | None, tolerancia: float) -> list[str]` (lista de errores; vacía si OK). Chequea: archivo no vacío; total de proyectos y MWh con almacenamiento dentro de ±`tolerancia` del `estado/resumen.json` previo (sin previo: solo no vacío). `estado/resumen.json` = `{"proyectos": int, "mwh_alm": float}`.
   - `comparar(...) -> dict` con `nuevos`, `retirados`, `cambios_estado: list[{id, de, a}]`, `posibles_renombres`
 
 - [ ] **Step 1: Failing tests**
@@ -191,10 +191,10 @@ def test_validar_csv_vacio(): ...
 **Interfaces:**
 - Consumes: `Registro`, `Alias`
 - Produces:
-  - `proveedores.csv` cabecera: `id_proyecto,campo,valor,fuente_url,tipo_fuente,fecha,estado,revisar_desde`; `campo` ∈ `bateria|epc|bop`; `estado` ∈ `confirmado|sin_dato`
+  - `proveedores.csv` cabecera: `id_proyecto,campo,valor,fuente_url,tipo_fuente,fecha,estado,revisar_desde,cita,fecha_fuente`; `campo` ∈ `bateria|epc|bop`; `estado` ∈ `confirmado|sin_dato`; `cita` = frase literal de la fuente (obligatoria si `confirmado` y no `interno`); `fecha_fuente` = fecha de publicación de la fuente (AAAA-MM-DD, puede ir vacía si no se conoce)
   - `byd_interno.csv` cabecera: `proyecto,titular,rol,MWh_BYD,estado,nota`; `rol` ∈ `proveedor_baterias|epc`
-  - `@dataclass Dato`: `id_proyecto, campo, valor, fuente_url, tipo_fuente, fecha, estado, revisar_desde: str`, `interno: bool`
-  - `cargar_proveedores(ruta: Path) -> list[Dato]` (error si `confirmado` sin `fuente_url` o `tipo_fuente` inválido)
+  - `@dataclass Dato`: `id_proyecto, campo, valor, fuente_url, tipo_fuente, fecha, estado, revisar_desde, cita, fecha_fuente: str`, `interno: bool`, `mwh_byd: float | None` (solo en filas internas, desde `MWh_BYD`)
+  - `cargar_proveedores(ruta: Path) -> list[Dato]` (error si `confirmado` sin `fuente_url`, con `tipo_fuente` inválido, o sin `cita` cuando no es `interno`)
   - `asociar_byd(ruta: Path, regs: list[Registro], alias: Alias) -> tuple[list[Dato], list[dict]]` — segundo valor: filas "sin asociar" (cero o más de una coincidencia por nombre normalizado + titular); no adivina
   - `resolver(datos: list[Dato], con_interno: bool) -> tuple[dict[tuple[str, str], Dato], list[dict]]` — un dato vigente por `(id, campo)`. Precedencia `oficial > empresa > prensa`; `inferencia` queda marcada; con `con_interno=True` gana `interno` sobre público (etiquetado); segundo valor: discrepancias con ambas URL.
   - `vencidos(datos, hoy: date) -> list[Dato]` (`sin_dato` con `revisar_desde <= hoy`)
@@ -204,6 +204,7 @@ def test_validar_csv_vacio(): ...
 
 ```python
 def test_confirmado_sin_url_es_error(): ...
+def test_confirmado_publico_sin_cita_es_error(): ...  # interno sí puede ir sin cita
 def test_oficial_gana_a_prensa_y_se_marca_discrepancia(): ...
 def test_interno_gana_solo_con_interno(): # resolver(..., True) devuelve interno; resolver(..., False) devuelve el público
 def test_inferencia_marcada_no_confirmada(): ...
@@ -247,7 +248,7 @@ def test_csv_sin_cambios_sin_pendientes_nuevos(): ...
 ### Task 6: Peso del BESS en la matriz (boletín PDF)
 
 **Files:**
-- Create: `src/acera/boletin.py`, `tests/test_boletin.py`, `tests/fixtures/boletin_agosto.txt` (texto tal como lo entrega `pdftotext -layout`, con la fila `BESS`)
+- Create: `src/acera/boletin.py`, `tests/test_boletin.py`, `tests/fixtures/boletin_agosto.txt` (texto sintético que imita `pdftotext -layout`, con la fila `BESS`; el formato real aún no se ha visto: el parser es tolerante a espacios y se valida con el primer PDF real que suba Nicolás)
 
 **Interfaces:**
 - Produces:
@@ -280,7 +281,7 @@ def test_ultimo_valor_si_falta_el_mes(): ...
 **Interfaces:**
 - Consumes: todo lo anterior
 - Produces:
-  - `construir_datos(filas, regs, pares, resueltos, matriz, hoy, con_interno: bool) -> dict` con claves: `generado` (fecha), `con_interno`, `estados`, `estados_por_defecto`, `proyectos: list[{id,nombre,estado,tecnologia,mw,mw_alm,mwh,titular,region,bateria:{valor,url,tipo,interno}|null,epc:{...}|null,bop:{...}|null}]` (`titular` canonizado con alias; solo proyectos con tecnología o almacenamiento tal como están en el CSV, todas las filas), `matriz:{periodo,gwh,pct}|null`, `discrepancias`, `sin_asociar`.
+  - `construir_datos(filas, regs, pares, resueltos, matriz, hoy, con_interno: bool) -> dict` con claves: `generado` (fecha), `con_interno`, `estados`, `estados_por_defecto`, `proyectos: list[{id,nombre,estado,tecnologia,mw,mw_alm,mwh,titular,region,bateria:{valor,url,tipo,interno,mwh_byd}|null,epc:{...}|null,bop:{...}|null}]` (`titular` canonizado con alias; `region` con `normalizar_region`; todas las filas del CSV tal como están), `matriz:{periodo,gwh,pct}|null`, `discrepancias`, `sin_asociar`.
   - `hash_entradas(raiz: Path) -> str` — sha256 de CSV + boletines + `datos/*.csv` + `entrada/links.txt` (orden de rutas estable; archivos ausentes ignorados).
 
 - [ ] **Step 1: Failing tests**
@@ -310,7 +311,7 @@ def test_proyectos_sin_mwh_conservan_none(): ...
   - `tarjetas(sel) -> {proyectos, mwGeneracion, mwAlm, mwhAlm}`
   - `cobertura(sel, campo: "bateria"|"epc") -> {mwhConProveedor, mwhTotal, pctMwh, proyectosConDato, proyectosTotal, sinMwh}` — denominador = MWh de proyectos del filtro con MWh; los con MW pero sin MWh van a `sinMwh` y se excluyen; `sin_dato` cuenta en denominador, no en numerador; `inferencia` no entra al numerador.
   - `porProveedor(sel, campo) -> [{valor, mwh, mw, proyectos}]` ordenado desc
-  - `pesoBYD(sel) -> {mwhBYD, pctSobreTotal, pctSobreIdentificado}` (dos denominadores rotulados; `null` donde el denominador es 0)
+  - `pesoBYD(sel) -> {mwhBYD, pctSobreTotal, pctSobreIdentificado}` (dos denominadores rotulados; `null` donde el denominador es 0; un proyecto es de BYD si `bateria.valor.trim().toLowerCase() === "byd"` y su MWh es `bateria.mwh_byd ?? mwh`)
 - Formateo: `fmt(null) === "—"`.
 
 - [ ] **Step 1: Failing tests** (`node --test plantilla/tests/`)
@@ -334,12 +335,12 @@ test("pctBYD con dos denominadores", ...)
 ### Task 9: Plantilla HTML, gráficos y tabla
 
 **Files:**
-- Create: `plantilla/dashboard.html`, `plantilla/app.js`, `tests/test_render_html.py`, `tests/test_humo.py`
+- Create: `plantilla/dashboard.html`, `plantilla/app.js`, `tests/test_render_html.py`, `plantilla/tests/humo.test.mjs`, `tests/render_fixture.py`
 - Modify: `src/acera/render.py` (agregar `render_html`)
 
 **Interfaces:**
 - Consumes: `construir_datos` (Task 7), `Metricas` (Task 8)
-- Produces: `render_html(datos: dict, plantilla_dir: Path) -> str` — inyecta `datos` como `<script type="application/json" id="datos">` con `<` y ` / ` escapados (`json.dumps(...).replace("<", "\\u003c")`), e inlinea `metricas.js`, `mapa.js`, `app.js` y CSS. Sin ninguna URL `http(s)://` de recursos externos.
+- Produces: `render_html(datos: dict, plantilla_dir: Path) -> str` — inyecta `datos` como `<script type="application/json" id="datos">` con `<` y ` / ` escapados (`json.dumps(...).replace("<", "\\u003c")`), e inlinea, en ese orden y omitiendo los que aún no existan, `metricas.js`, `mapa.js`, `app.js` y CSS; incrusta `regiones.json` como `<script type="application/json" id="regiones">` si existe. Sin ninguna URL `http(s)://` de recursos externos.
 - UI (spec §2): tarjetas; filtros por estado (por defecto Operación + Pruebas); dona de tecnología (clic filtra); barras apiladas de generadoras; dona de proveedores de baterías con % de cobertura; barras de EPC/BoP con N.º de proyectos con constructora; tabla con búsqueda y columnas del spec; panel BYD (no al centro) con etiqueta "interno" cuando corresponde y los dos denominadores rotulados; tarjeta del peso del BESS rotulada con el mes del boletín ("sin dato" si no hay). Gráficos en SVG inline escrito a mano. Paleta con contraste suficiente y modo claro/oscuro con `prefers-color-scheme`.
 
 - [ ] **Step 1: Failing tests**
@@ -347,10 +348,11 @@ test("pctBYD con dos denominadores", ...)
 ```python
 def test_html_autocontenido(): # sin "src=\"http", "href=\"http", "@import", "cdn"
 def test_nombre_con_script_no_rompe(): # proyecto "A</script><script>alert(1)</script>" → "</script><script>alert" no aparece en el HTML y json.loads del bloque devuelve el nombre intacto
-def test_humo_navegador(): # Playwright chromium: abre file://…/dashboard.html con datos de fixture; 0 errores de consola; 0 peticiones de red; tarjetas visibles; escribir en la búsqueda reduce las filas de la tabla; tras desmarcar todos los estados aparece "—" en lugar de NaN
+# plantilla/tests/humo.test.mjs (Playwright de Node; Python no lo tiene). Genera el HTML con `python3 tests/render_fixture.py OUT`.
+test("humo navegador", ...) // Playwright chromium: abre file://…/dashboard.html con datos de fixture; 0 errores de consola; 0 peticiones de red; tarjetas visibles; escribir en la búsqueda reduce las filas de la tabla; tras desmarcar todos los estados aparece "—" en lugar de NaN
 ```
 
-- [ ] **Step 2: Run** `python3 -m pytest tests/test_render_html.py tests/test_humo.py -q` → FAIL
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_render_html.py -q && node --test plantilla/tests/` → FAIL
 - [ ] **Step 3: Implement.** Componentes de `app.js` separados por función (`dibujarTarjetas`, `dibujarDona`, `dibujarBarras`, `dibujarTabla`, `dibujarPanelBYD`); todo texto de datos entra con `textContent`, nunca `innerHTML`. Revisar el resultado en pantalla (captura a 1280 px y 390 px) antes del commit.
 - [ ] **Step 4: Run** → PASS
 - [ ] **Step 5: Commit** `git commit -m "feat: plantilla del dashboard con gráficos, tabla y panel BYD"`
@@ -378,7 +380,7 @@ test("las 16 regiones del CSV existen en regiones.json", ...) // se lee la lista
 
 - [ ] **Step 2: Run** `node --test plantilla/tests/` → FAIL
 - [ ] **Step 3: Implement.** Rechazo por punto-en-polígono con semilla derivada del id (sin `Math.random`); fallback tras 50 intentos: centro del bbox.
-- [ ] **Step 4: Run** → PASS; luego `python3 -m pytest tests/test_humo.py -q` (el mapa se dibuja sin errores) y captura visual.
+- [ ] **Step 4: Run** → PASS; luego `node --test plantilla/tests/humo.test.mjs` (el mapa se dibuja sin errores) y captura visual.
 - [ ] **Step 5: Commit** `git commit -m "feat: mapa de Chile con proyectos ubicados por región"`
 
 ---
@@ -393,9 +395,9 @@ test("las 16 regiones del CSV existen en regiones.json", ...) // se lee la lista
 - Consumes: Tasks 1–10
 - Produces (`python3 -m acera.cli <cmd>`; todos aceptan `--raiz PATH` y `--fecha AAAA-MM-DD`):
   - `validar` → código 0/1; imprime errores
-  - `procesar --base-diff DIR --base-ids DIR` → escribe `estado/` (ids y `resumen.json`), `datos/matriz_energia.csv`, `pendientes.json`, `dashboard.html`, `dashboard_sin_interno.html`, `historial/AAAA-MM/{CSV,dashboard.html}`, `docs/resumen-pr.md`. `--base-diff` = `estado/` de `main` (para reportar cambios y validar ±15 %); `--base-ids` = `estado/` de la rama actual si existe, si no el de `main` (así los ids no cambian entre corridas). Si falla `validar`, no escribe nada y devuelve 1 con el texto del Issue.
+  - `procesar --base-diff DIR --base-ids DIR` → escribe `estado/` (`proyectos.csv`, `resumen.json`, `entradas.sha256`; un `--base-*` inexistente equivale a primer mes, sin previos), `datos/matriz_energia.csv`, `pendientes.json`, `dashboard.html`, `dashboard_sin_interno.html`, `historial/AAAA-MM/{CSV,dashboard.html}`, `docs/resumen-pr.md`. `--base-diff` = `estado/` de `main` (para reportar cambios y validar ±15 %); `--base-ids` = `estado/` de la rama actual si existe, si no el de `main` (así los ids no cambian entre corridas). Si falla `validar`, no escribe nada y devuelve 1 con el texto del Issue.
   - `render` → solo reconstruye los HTML si `hash_entradas` difiere del guardado en `estado/entradas.sha256`; si es igual, sale con 0 sin tocar archivos.
-  - `resumen-pr.md` incluye: nuevos, retirados, cambios de estado, posibles renombres, "sin asociar" de BYD, discrepancias con ambas URL, "proyectos grandes sin proveedor", y la línea "N pendientes por investigar".
+  - `resumen-pr.md` incluye: nuevos, retirados, cambios de estado, posibles renombres, "sin asociar" de BYD, discrepancias con ambas URL, "proyectos grandes sin proveedor", 10 filas de proveedores públicos elegidas al azar (semilla = fecha de corrida) para que Nicolás las audite, y la línea "N pendientes por investigar".
 
 - [ ] **Step 1: Failing tests**
 
@@ -432,7 +434,7 @@ def test_fecha_inyectada_define_revisar_desde(): ...
 - [ ] **Step 1: Failing tests**
 
 ```python
-def test_yaml_valido_y_sin_push_a_main(): # parsea con yaml; ningún paso hace "git push" a main ni "git push origin HEAD:main"
+def test_sin_push_a_main(): # inspecciona el texto del workflow (sin dependencia YAML); ningún paso hace "git push" a main ni "git push origin HEAD:main"
 def test_disparadores_y_permisos(): ...
 def test_pasos_usan_comandos_del_cli_que_existen(): # cada "python -m acera.cli <cmd>" del workflow es un subcomando real
 ```
@@ -447,8 +449,8 @@ def test_pasos_usan_comandos_del_cli_que_existen(): # cada "python -m acera.cli 
 ### Task 13: Herramientas de investigación y protocolo (`CLAUDE.md`)
 
 **Files:**
-- Create: `src/acera/fragmentos.py`, `tests/test_fragmentos.py`, `datos/buscar.csv`, `entrada/links.txt` (vacío), `CLAUDE.md`
-- Modify: `src/acera/cli.py` (subcomando `fragmentos`)
+- Create: `src/acera/fragmentos.py`, `src/acera/verificar.py`, `tests/test_fragmentos.py`, `tests/test_verificar.py`, `datos/buscar.csv`, `entrada/links.txt` (vacío), `CLAUDE.md` (corto: reglas y comandos), `.claude/skills/investigar-pendientes-bess/SKILL.md` (el protocolo completo; se carga solo al investigar)
+- Modify: `src/acera/cli.py` (subcomandos `fragmentos` y `verificar-datos`)
 
 **Interfaces:**
 - Produces:
@@ -457,7 +459,13 @@ def test_pasos_usan_comandos_del_cli_que_existen(): # cada "python -m acera.cli 
   - `fragmentos(texto: str, nombres: list[str], ancho: int = 300) -> list[str]` (coincidencia por `normalizar`; devuelve ventanas de ~300 caracteres)
   - CLI: `fragmentos --urls PATH_O_LISTA --pendientes pendientes.json` → imprime JSON `[{url, id, fragmento}]`; es lo único que Claude lee de cada artículo.
 - `datos/buscar.csv` (`termino,tipo`, tipo ∈ `proveedor|epc`): lista inicial de proveedores globales de baterías (BYD, Tesla, Sungrow, Huawei, CATL, Hithium, Fluence, Wärtsilä, Samsung SDI, LG Energy Solution, Trina Storage, Jinko ESS, Power Electronics, SMA, EVE Energy, Envision); los EPC/BoP se agregan a partir de lo que encuentre el piloto, no se inventan. Tope de búsquedas por corrida: se fija en este archivo tras el piloto (`tope_busquedas` en `config/pais.json`).
-- `CLAUDE.md`: protocolo (qué buscar por proveedor/EPC; qué fuentes valen y su clase; cómo escribir filas en `datos/proveedores.csv`; "sin dato público" con `revisar_desde`; trabajar y hacer commit solo en `datos/AAAA-MM`; no fusionar; reglas de acceso respetuoso; subagentes baratos en tandas de 10 de mayor a menor MWh; nunca leer CSV ni HTML).
+  - `cita_en_texto(cita: str, texto: str) -> bool` (comparación con `normalizar`, tolerante a espacios y saltos de línea)
+  - `cifras_coinciden(texto: str, mw: float | None, mwh: float | None, tolerancia: float = 0.15) -> bool | None` — `None` si el texto no trae cifras de MW/MWh; `False` si trae y ninguna cae dentro de ±`tolerancia` de las del CSV
+  - `verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias) -> list[str]` — lista de fallos (vacía si pasa): cita ausente en la fuente; no menciona al proyecto (nombre, alias `proyecto`) ni al titular; no menciona al proveedor; cifras incoherentes. Las filas `interno` no se verifican.
+  - CLI `verificar-datos`: descarga la `fuente_url` de cada fila pública `confirmado` (con `descargar`), aplica `verificar_fila` e imprime fallos; código 1 si hay alguno.
+- Búsqueda en dos direcciones: por proveedor/EPC (`datos/buscar.csv`) y, para los proyectos de ≥ 500 MWh, por proyecto + titular usando también los alias `proyecto`. Orden de preferencia de fuentes: hechos esenciales CMF, memorias y presentaciones de empresas, comunicados de proveedores, prensa del sector. La búsqueda web integrada se usa en modo estándar; el modo extendido solo si un proyecto grande queda sin resultados.
+- Segundo verificador independiente: un subagente barato recibe solo la `cita` y los datos del proyecto (nombre, alias, titular, región, MW, MWh), sin la respuesta del primero, y responde sí/no; si no coincide, la fila queda `sin_dato`.
+- `SKILL.md` del protocolo: qué buscar por proveedor/EPC; qué fuentes valen y su clase; cómo escribir filas en `datos/proveedores.csv` (con `cita` y `fecha_fuente`); "sin dato público" con `revisar_desde`; trabajar y hacer commit solo en `datos/AAAA-MM`; no fusionar; reglas de acceso respetuoso; subagentes baratos en tandas de 10 de mayor a menor MWh; nunca leer CSV ni HTML. `CLAUDE.md` solo resume reglas y apunta a la skill. Se prueba la skill con `superpowers:writing-skills` (escenario de presión: artículo con paywall o 403 → debe dejar `sin_dato`, no evadir).
 
 - [ ] **Step 1: Failing tests** (servidor HTTP local con `http.server` en un hilo)
 
@@ -468,6 +476,12 @@ def test_403_detiene(): ...
 def test_user_agent_honesto(): ...
 def test_fragmentos_300_caracteres_y_coincidencia_normalizada(): ...
 def test_sin_coincidencia_devuelve_vacio(): ...
+# tests/test_verificar.py
+def test_cita_literal_presente_y_ausente(): ...
+def test_cifras_dentro_y_fuera_de_15_porciento(): ...  # 200 MWh en CSV: texto "210 MWh" → True; "400 MWh" → False; sin cifras → None
+def test_fila_sin_mencion_del_proyecto_falla(): ...
+def test_alias_proyecto_cuenta_como_mencion(): ...
+def test_interno_no_se_verifica(): ...
 ```
 
 - [ ] **Step 2: Run** `python3 -m pytest tests/test_fragmentos.py -q` → FAIL
@@ -487,8 +501,8 @@ Esta tarea no tiene prueba automática; su verificación es la revisión de Nico
 
 - [ ] **Step 1:** Ejecutar `procesar --fecha <hoy>` sobre el CSV real; confirmar `pytest` y `node --test` en verde y que `dashboard.html` muestra 5.802 MW con el filtro por defecto.
 - [ ] **Step 2:** Con `pendientes.json`, tomar los 10 primeros (mayor MWh). Investigar según `CLAUDE.md` (búsqueda por proveedor/EPC → `fragmentos` → confirmar). Escribir filas con `fuente_url`, `tipo_fuente`, `fecha`; lo no hallado, `sin_dato` con `revisar_desde` = fecha + 90 días.
-- [ ] **Step 3:** Regenerar el HTML (`render`) y escribir `docs/piloto-2026-11-30.md` con: filas (valor, URL, clase), cuántos de los 10 tienen dato verificable (referencia: ≥ 7), búsquedas usadas y tope propuesto.
-- [ ] **Step 4: PARADA.** Mostrar a Nicolás las filas y el informe; no cargar el resto sin su OK explícito.
+- [ ] **Step 3:** Correr `verificar-datos` y el segundo verificador independiente sobre las filas del piloto. Regenerar el HTML (`render`) y escribir `docs/piloto-2026-11-30.md` con: filas (valor, URL, clase, cita), cuántos de los 10 tienen dato verificable (referencia: ≥ 7), búsquedas usadas y tope propuesto. Medición con la verdad conocida: comparar lo hallado públicamente sobre BYD con `datos/byd_interno.csv` (aciertos, falsos positivos, omisiones). Incluir una muestra de filas para que Nicolás audite.
+- [ ] **Step 4: PARADA.** Mostrar a Nicolás las filas y el informe; criterio de paso: **cero filas incorrectas en lo auditado** (la cobertura es solo referencia). No cargar el resto sin su OK explícito. En cada ciclo mensual posterior, `docs/resumen-pr.md` lista 10 filas elegidas al azar (semilla = fecha de corrida) para que Nicolás las revise.
 - [ ] **Step 5:** Con el OK, correr la carga completa en tandas de 10 (mayor a menor MWh, hasta el umbral de 100 MWh), con subagentes baratos que devuelvan filas compactas; commit en `datos/AAAA-MM`. Commit: `git commit -m "data: piloto y carga inicial de proveedores"`.
 
 ---
