@@ -200,3 +200,20 @@ def test_lo_que_no_se_alcanzo_a_buscar_no_se_escribe_sigue_pendiente():
     assert "Lo que falta queda `sin_dato`" not in texto
     assert "lo no buscado no se escribe" in texto.lower()
     assert "pendientes quedaron sin buscar" in texto[texto.index("## Cierre"):]
+
+
+def test_la_rama_de_trabajo_se_usa_o_se_crea_con_confirmacion_y_nunca_es_main():
+    """R49: la skill exige `datos/AAAA-MM`; si no existe en el entorno y la dueña confirma, se crea."""
+    texto = " ".join(SKILL.read_text(encoding="utf-8").split())
+    assert "git switch -c datos/AAAA-MM" in texto and "desde la rama actual" in texto
+    assert "Si la persona dueña confirma" in texto
+    assert "ya existe" in texto and "git switch datos/AAAA-MM" in texto
+    assert "Nunca fusionar, nunca `push` a `main`" in texto
+
+
+def test_el_readme_explica_la_rama_de_la_sesion_y_el_dns_sin_inventar_pasos_de_interfaz():
+    readme = " ".join((REPO / "README.md").read_text(encoding="utf-8").split())
+    assert "debe estar trabajando en la rama `datos/AAAA-MM` del PR" in readme
+    assert "Claude se detendrá y te lo dirá" in readme
+    assert "Pendiente de comprobar en el primer mes real" in readme
+    assert "si TODOS salen como «no resuelve», avisa: el entorno no tiene DNS local" in readme

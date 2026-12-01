@@ -19,8 +19,14 @@ mecánico sin gastar tokens; Claude solo investiga lo nuevo, y tú revisas y fus
      agregó o quitó muchos proyectos), sube `tolerancia` en `config/pais.json` (por ejemplo
      `0.3`) y vuelve a subir el CSV.
    - Si no hay nada nuevo (mismo CSV y mismos boletines que lo ya aprobado), no hace nada.
-3. En Claude Code pide: **"investiga pendientes"**. Claude busca solo lo que falta y guarda cada
-   dato con su fuente, en commits sobre la misma rama `datos/AAAA-MM`. El HTML se rehace solo.
+3. En Claude Code pide: **"investiga pendientes"**. La sesión de Claude debe estar trabajando en
+   la rama `datos/AAAA-MM` del PR. Si tu sesión empezó en otra rama, Claude se detendrá y te lo
+   dirá; en ese caso pídele que cree `datos/AAAA-MM` (confirmando tú) y que continúe allí, o
+   abre la sesión sobre esa rama. ⚠️ Pendiente de comprobar en el primer mes real cuál de las dos
+   vías permite tu entorno. Claude busca solo lo que falta y guarda cada dato con su fuente, en
+   commits sobre esa rama. El HTML, `pendientes.json` y el resumen del PR se rehacen solos.
+   La primera vez, `fragmentos` imprime un resumen de hosts omitidos en stderr; si TODOS salen
+   como «no resuelve», avisa: el entorno no tiene DNS local.
 4. Revisa el PR (cambios, discrepancias y la muestra para auditar) y **fusiónalo tú**. Al
    fusionar, lo que ves en `dashboard.html` queda como el nuevo estado aprobado.
 
