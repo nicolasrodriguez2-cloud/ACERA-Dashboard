@@ -19,7 +19,8 @@ from acera.normalizar import Alias
 from acera.red import Sesion
 
 TOLERANCIA = 0.15
-CONTEXTO_CIFRAS = 300  # caracteres a cada lado de la cita donde se buscan cifras
+CONTEXTO_CIFRAS = 300  # caracteres a cada lado de la cita que forman su ventana
+MIN_PALABRAS_CITA = 6
 
 _NUMERO = r"(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
 _UNIDAD = (r"(gwh|mwh|kwh|gw|mw|kw|megawatts?[\s-]*horas?|megavatios?[\s-]*horas?"
@@ -77,41 +78,61 @@ def cifras_coinciden(texto: str, mw: float | None, mwh: float | None,
                for u, v in cifras)
 
 
+def _ventana(texto: str, ini: int, fin: int) -> str:
+    return texto[max(0, ini - CONTEXTO_CIFRAS):fin + CONTEXTO_CIFRAS]
+
+
 def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias) -> list[str]:
     """Fallos de una fila pública confirmada frente al texto de su fuente (vacía si pasa).
 
+    Cada comprobación va atada a la cita, no a la página entera (una página con varios
+    proyectos y proveedores no puede confirmar nada por sí sola):
+    - la cita tiene al menos MIN_PALABRAS_CITA palabras y aparece en la fuente;
+    - la cita nombra al proveedor (o a un alias suyo);
+    - el proyecto (nombre o alias) está en la cita o en sus ±300 caracteres; el titular junto a la
+      región solo cuenta si además las cifras de esa ventana coinciden con las del proyecto;
+    - las cifras de MW/MWh de esa ventana no contradicen al CSV (sin cifras no bloquea).
+    Si la cita aparece varias veces, basta una aparición cuya ventana cumpla lo anterior.
     Las filas internas y las sin_dato no se verifican.
     """
     if dato.interno or dato.tipo_fuente == "interno" or dato.estado != "confirmado":
         return []
-    doc = Documento(texto_fuente)
     fallos = []
+    if len(dato.cita.split()) < MIN_PALABRAS_CITA:
+        fallos.append(f"la cita tiene menos de {MIN_PALABRAS_CITA} palabras")
 
-    citas = doc.buscar(dato.cita, min_largo=1)
-    if not citas:
-        fallos.append("la cita no aparece en la fuente")
+    proveedor = {dato.valor, *alias.equivalentes("proveedor", dato.valor)}
+    if not any(Documento(dato.cita).menciona(p, min_largo=2) for p in proveedor):
+        fallos.append(f"la cita no nombra al proveedor {dato.valor}")
+
+    apariciones = Documento(texto_fuente).buscar(dato.cita, min_largo=1)
+    if not apariciones:
+        return ["la cita no aparece en la fuente", *fallos]
 
     proyecto = {reg.nombre, *alias.equivalentes("proyecto", reg.nombre)}
     titular = {reg.titular, *alias.equivalentes("titular", reg.titular)} if reg.titular else set()
-    if not (any(doc.menciona(n) for n in proyecto)
-            or (any(doc.menciona(t) for t in titular) and doc.menciona(reg.region))):
-        fallos.append(f"la fuente no menciona al proyecto {reg.nombre} (ni a su alias) ni a su "
-                      f"titular junto a la región {reg.region}")
-
-    proveedor = {dato.valor, *alias.equivalentes("proveedor", dato.valor)}
-    if not any(doc.menciona(p, min_largo=2) for p in proveedor):
-        fallos.append(f"la fuente no menciona al proveedor {dato.valor}")
-
-    if citas:
-        ini, fin = citas[0]
-        cercano = texto_fuente[max(0, ini - CONTEXTO_CIFRAS):fin + CONTEXTO_CIFRAS]
-    else:
-        cercano = texto_fuente
-    if cifras_coinciden(cercano, reg.mw_alm, reg.mwh) is False:
-        fallos.append("las cifras de la fuente "
-                      + ", ".join(f"{v:g} {u.upper().replace('MWH', 'MWh')}"
-                                  for u, v in _cifras(cercano))
-                      + f" no coinciden (±{TOLERANCIA:.0%}) con las del proyecto "
+    sin_mencion, cifras_malas = [], []
+    for ini, fin in apariciones:
+        ventana = _ventana(texto_fuente, ini, fin)
+        doc = Documento(ventana)
+        cifras = cifras_coinciden(ventana, reg.mw_alm, reg.mwh)
+        menciona = (any(doc.menciona(n) for n in proyecto)
+                    or (cifras is True and doc.menciona(reg.region)
+                        and any(doc.menciona(t) for t in titular)))
+        if not menciona:
+            sin_mencion.append(ventana)
+        elif cifras is False:
+            cifras_malas.append(ventana)
+        else:
+            return fallos  # esta aparición cumple todo lo que depende de la ventana
+    if len(sin_mencion) == len(apariciones):
+        fallos.append(f"junto a la cita la fuente no menciona al proyecto {reg.nombre} (ni a su "
+                      f"alias); el titular con la región solo vale si las cifras coinciden")
+    if cifras_malas:
+        fallos.append("las cifras junto a la cita ("
+                      + ", ".join(f"{v:g} {u.replace('mwh', 'MWh').replace('mw', 'MW')}"
+                                  for u, v in _cifras(cifras_malas[0]))
+                      + f") no coinciden (±{TOLERANCIA:.0%}) con las del proyecto "
                       f"({reg.mw_alm or 'sin dato'} MW, {reg.mwh or 'sin dato'} MWh)")
     return fallos
 

@@ -121,10 +121,12 @@ def test_fila_con_cita_ausente_falla():
 
 
 def test_fila_sin_mencion_del_proyecto_falla():
-    texto = "BYD suministrará las baterías del proyecto de almacenamiento, de 100 MW y 400 MWh."
-    fallos = verificar_fila(dato(cita="BYD suministrará las baterías del proyecto"), texto,
-                            registro(), ALIAS)
-    assert any("proyecto" in f for f in fallos)
+    texto = ("BYD suministrará las baterías del proyecto de almacenamiento, de 100 MW y "
+             "400 MWh.")
+    fallos = verificar_fila(
+        dato(cita="BYD suministrará las baterías del proyecto de almacenamiento"), texto,
+        registro(), ALIAS)
+    assert any("no menciona al proyecto" in f for f in fallos)
 
 
 def test_alias_proyecto_cuenta_como_mencion():
@@ -133,19 +135,26 @@ def test_alias_proyecto_cuenta_como_mencion():
                           registro(), ALIAS) == []
 
 
-def test_titular_solo_no_basta_pero_titular_con_region_si():
-    base = "BYD suministrará las baterías, informó Colbún, de 100 MW y 400 MWh"
-    solo = verificar_fila(dato(cita="BYD suministrará las baterías"), base + ".", registro(), ALIAS)
-    assert any("proyecto" in f for f in solo)
-    con_region = verificar_fila(dato(cita="BYD suministrará las baterías"),
-                                base + " en Antofagasta.", registro(), ALIAS)
-    assert con_region == []
+def test_titular_con_region_sin_cifras_en_la_ventana_no_basta():
+    # Plan original: "titular + región" confirmaba. Contradice la regla de precisión (un titular
+    # con varios proyectos en la región heredaría el proveedor): ahora exige cifras coherentes.
+    cita = "BYD suministrará las baterías del nuevo sistema"
+    texto = f"Colbún, en Antofagasta: {cita}."
+    fallos = verificar_fila(dato(cita=cita), texto, registro(), ALIAS)
+    assert any("no menciona al proyecto" in f for f in fallos)
+
+
+def test_titular_con_region_y_cifras_coherentes_en_la_ventana_pasa():
+    cita = "BYD suministrará las baterías del nuevo sistema"
+    texto = f"Colbún, en Antofagasta: {cita}, de 100 MW y 400 MWh."
+    assert verificar_fila(dato(cita=cita), texto, registro(), ALIAS) == []
 
 
 def test_fila_sin_mencion_del_proveedor_falla():
-    texto = "Colbún construirá Kimal BESS, de 100 MW y 400 MWh."
-    fallos = verificar_fila(dato(cita="Colbún construirá Kimal BESS"), texto, registro(), ALIAS)
-    assert any("proveedor" in f for f in fallos)
+    cita = "Colbún construirá el proyecto Kimal BESS en Antofagasta"
+    texto = f"{cita}, de 100 MW y 400 MWh. BYD fabrica baterías."
+    fallos = verificar_fila(dato(cita=cita), texto, registro(), ALIAS)
+    assert any("la cita no nombra al proveedor" in f for f in fallos)
 
 
 def test_alias_de_proveedor_cuenta_como_mencion():
@@ -171,6 +180,70 @@ def test_cifras_se_miran_junto_a_la_cita_no_en_todo_el_articulo():
     fallos = verificar_fila(dato(cita=cita), f"{cita}, de 900 MW. {lejos}", registro(), ALIAS)
     assert any("cifras" in f for f in fallos)
     assert verificar_fila(dato(cita=cita), f"{lejos} {cita}, de 100 MW.", registro(), ALIAS) == []
+
+
+RELLENO = "relleno sin importancia " * 40  # ~900 caracteres, fuera de la ventana de 300
+DOMEYKO = dict(id="P0002", nombre="Domeyko BESS", nombre_norm="domeyko bess", titular="Engie",
+               titular_norm="engie")
+
+
+def test_pagina_resumen_con_dos_proyectos_no_confirma_el_segundo():
+    # Kimal tiene a BYD; Domeyko solo aparece lejos, en otra noticia de la misma página.
+    cita = "BYD suministrará las baterías del proyecto"
+    texto = (f"{cita} Kimal BESS, de 100 MW y 400 MWh. {RELLENO} "
+             "Engie avanza con Domeyko BESS en Antofagasta.")
+    assert verificar_fila(dato(cita=cita), texto, registro(), ALIAS) == []  # Kimal sí
+    fallos = verificar_fila(dato(id_proyecto="P0002", cita=cita), texto,
+                            registro(**DOMEYKO), ALIAS)
+    assert any("no menciona al proyecto" in f for f in fallos)
+
+
+def test_proveedor_generico_en_otra_parte_de_la_pagina_no_basta():
+    cita = "el proyecto Kimal BESS usará electrónica de potencia avanzada"
+    texto = f"Colbún dijo que {cita}, de 100 MW. {RELLENO} El sector usa power electronics hoy."
+    fallos = verificar_fila(dato(valor="Power Electronics", cita=cita), texto, registro(), ALIAS)
+    assert any("la cita no nombra al proveedor Power Electronics" in f for f in fallos)
+
+
+def test_cita_que_no_nombra_al_proveedor_falla_aunque_la_pagina_lo_nombre():
+    cita = "Colbún construirá el proyecto Kimal BESS en Antofagasta"
+    texto = f"{cita}. {RELLENO} BYD es una empresa china."
+    fallos = verificar_fila(dato(cita=cita), texto, registro(), ALIAS)
+    assert any("no nombra al proveedor" in f for f in fallos)
+
+
+def test_cita_de_menos_de_6_palabras_falla():
+    cita = "BYD suministrará Kimal BESS"
+    fallos = verificar_fila(dato(cita=cita), f"{cita}, de 100 MW.", registro(), ALIAS)
+    assert any("menos de 6 palabras" in f for f in fallos)
+    cita6 = "BYD suministrará baterías a Kimal BESS"
+    assert verificar_fila(dato(cita=cita6), f"{cita6}, de 100 MW.", registro(), ALIAS) == []
+
+
+def test_proyecto_solo_en_la_ventana_de_la_cita_pasa():
+    cita = "BYD suministrará las baterías, según informó la empresa"
+    texto = f"{RELLENO} El proyecto Kimal BESS de Colbún es grande. {cita}. {RELLENO}"
+    assert verificar_fila(dato(cita=cita), texto, registro(), ALIAS) == []
+
+
+def test_cita_repetida_basta_una_aparicion_cerca_del_proyecto():
+    cita = "BYD suministrará las baterías del proyecto"
+    texto = (f"Domeyko BESS: {cita}. {RELLENO} {RELLENO} "
+             f"Sobre Kimal BESS, de 100 MW: {cita}. {RELLENO}")
+    assert verificar_fila(dato(cita=cita), texto, registro(), ALIAS) == []
+    assert verificar_fila(dato(id_proyecto="P0002", cita=cita), texto,
+                          registro(**DOMEYKO), ALIAS) == []  # la otra aparición es la suya
+    tercero = registro(id="P0003", nombre="Cardones BESS", nombre_norm="cardones bess")
+    assert any("no menciona al proyecto" in f
+               for f in verificar_fila(dato(id_proyecto="P0003", cita=cita), texto, tercero, ALIAS))
+
+
+def test_cifras_de_otro_proyecto_en_la_ventana_fallan():
+    cita = "BYD suministrará las baterías del proyecto"
+    texto = f"Kimal BESS: {cita}, de 900 MW y 2.000 MWh."
+    fallos = verificar_fila(dato(cita=cita), texto, registro(), ALIAS)
+    assert any("cifras" in f for f in fallos)
+    assert not any("no menciona" in f for f in fallos)
 
 
 def test_varios_fallos_se_listan_todos():
@@ -232,14 +305,18 @@ def test_cli_verificar_datos_todo_correcto(raiz, capsys):
 def test_cli_verificar_datos_imprime_cada_fallo_con_id_campo_valor_y_url(raiz, capsys):
     with Servidor({"/robots.txt": ROBOTS_ABIERTO,
                    "/n": html("<p>Colbún construirá Kimal BESS en Antofagasta.</p>")}) as srv:
-        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        escribir_proveedores(raiz, [
+            fila(srv.url("/n")),
+            fila(srv.url("/n"), campo="epc", valor="Tesla",
+                 cita="Colbún construirá Kimal BESS en Antofagasta con ayuda"),
+        ])
         codigo, out, _ = verificar(capsys, raiz)
     assert codigo == 1
     lineas = out.strip().splitlines()
-    assert len(lineas) >= 2  # cita ausente y proveedor sin mención
-    assert all("P0001" in l and "bateria" in l and "BYD" in l and srv.url("/n") in l
-               for l in lineas)
-    assert any("cita" in l for l in lineas) and any("proveedor" in l for l in lineas)
+    assert len(lineas) >= 2
+    assert all("P0001" in l and srv.url("/n") in l for l in lineas)
+    assert any("bateria BYD" in l and "cita no aparece" in l for l in lineas)
+    assert any("epc Tesla" in l and "no nombra al proveedor" in l for l in lineas)
 
 
 def test_cli_verificar_datos_fuente_inaccesible_es_no_verificable_y_cuenta_como_fallo(raiz, capsys):
