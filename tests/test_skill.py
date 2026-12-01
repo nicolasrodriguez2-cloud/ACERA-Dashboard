@@ -323,3 +323,9 @@ def test_la_skill_describe_el_orden_de_pendientes_json():
     busca = texto[texto.index("## Cómo se busca"):texto.index("Cada consulta cuenta")]
     assert "en el orden en que vienen en `pendientes.json`" in busca
     assert "≥ 500 MWh" in busca
+
+
+def test_la_skill_describe_el_fragmento_como_la_frase_completa():
+    texto = " ".join(SKILL.read_text(encoding="utf-8").split())
+    assert "la frase completa donde aparece el proyecto (entre ~300 y 500 caracteres)" in texto
+    assert "fragmentos de ~300 caracteres" not in texto

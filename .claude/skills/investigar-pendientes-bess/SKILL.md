@@ -72,7 +72,8 @@ iguales gana la de mayor clase.
 ## Leer un artículo: solo con `fragmentos`
 
 El texto de un artículo se baja únicamente con el script (respeta `robots.txt`, para en
-401/403/429, no reintenta). Lo único que lees son sus fragmentos de ~300 caracteres:
+401/403/429, no reintenta). Lo único que lees son sus fragmentos: la frase completa donde aparece
+el proyecto (entre ~300 y 500 caracteres):
 
 ```bash
 printf '%s\n' URL1 URL2 | PYTHONPATH=src python3 -m acera.cli fragmentos --urls - --pendientes pendientes.json

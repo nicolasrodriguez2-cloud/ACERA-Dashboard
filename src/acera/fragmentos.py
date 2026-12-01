@@ -1,14 +1,22 @@
-"""Fragmentos de ~300 caracteres de un texto donde aparece un proyecto, sin gastar tokens.
+"""Fragmentos de un texto donde aparece un proyecto, sin gastar tokens.
 
 El script baja el artículo (`red`), busca ahí los nombres de los proyectos pendientes con
-`normalizar` (sin tildes, mayúsculas ni puntuación) y entrega solo la ventana alrededor de cada
-coincidencia. Eso es lo único que Claude lee de un artículo.
+`normalizar` (sin tildes, mayúsculas ni puntuación) y entrega solo la frase completa que contiene
+cada coincidencia, entre ~300 (`ANCHO`: si la frase es más corta se completa con el texto vecino,
+a ambos lados) y 500 caracteres (`ANCHO_MAX`: una frase más larga se recorta alrededor de la
+coincidencia, con su inicio si cabe). Así el proveedor que abre la frase no queda fuera del
+fragmento. Eso es lo único que Claude lee de un artículo.
+
+Fin de frase: `.`, `!` o `?` seguidos de espacio o del final del texto, y los saltos de línea. Un
+punto no corta entre dígitos ("1.234"), tras una abreviatura ("S.A.", "SpA.", "Ltda.") ni si lo
+sigue una minúscula.
 """
 import json
 import re
 import sys
 import unicodedata
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
+from collections.abc import Iterator
 from pathlib import Path
 from typing import TextIO
 from urllib.parse import urlsplit
@@ -16,9 +24,39 @@ from urllib.parse import urlsplit
 from acera.normalizar import Alias, normalizar
 from acera.red import Sesion
 
-ANCHO = 300
+ANCHO = 300  # mínimo: una frase más corta se rellena con el texto vecino
+ANCHO_MAX = 500  # máximo: una frase más larga se recorta alrededor de la coincidencia
 TOPE_POR_PROYECTO = 5
 MIN_LARGO = 4  # un nombre más corto coincidiría con cualquier cosa
+
+_FIN_DE_FRASE = re.compile(r"[.!?][\"'”’»)\]]*(?=\s|$)|[\r\n]")
+_ULTIMA_PALABRA = re.compile(r"\S+$")
+_SIGUIENTE = re.compile(r"\s+(\S)")
+_ABREVIATURAS = frozenset({
+    "spa", "sa", "ltda", "ltd", "inc", "corp", "co", "cia", "cía", "llc", "gmbh", "sr", "sra",
+    "srta", "dr", "dra", "ing", "lic", "prof", "mr", "mrs", "ms", "vs", "aprox", "núm", "num"})
+_INICIALES = re.compile(r"(?:[A-Za-z]{1,3}\.)+[A-Za-z]{1,3}|[A-Z]")  # "S.A", "EE.UU", "J"
+
+
+def _es_abreviatura(texto: str, punto: int) -> bool:
+    """El punto en `punto` cierra una abreviatura ("S.A.", "SpA.", "J.") y no una frase."""
+    m = _ULTIMA_PALABRA.search(texto, max(0, punto - 24), punto)
+    if not m:
+        return False
+    palabra = m.group().lstrip("([\"'“«¿¡")
+    return palabra.lower() in _ABREVIATURAS or bool(_INICIALES.fullmatch(palabra))
+
+
+def _fines_de_frase(texto: str) -> list[int]:
+    """Posiciones (exclusivas) donde termina cada frase de `texto`, en orden."""
+    fines: list[int] = []
+    for m in _FIN_DE_FRASE.finditer(texto):
+        if m.group()[0] == ".":
+            sigue = _SIGUIENTE.match(texto, m.end())
+            if (sigue and sigue.group(1).islower()) or _es_abreviatura(texto, m.start()):
+                continue
+        fines.append(m.start() if m.group() in ("\r", "\n") else m.end())
+    return fines
 
 
 def _indexar(texto: str) -> tuple[str, list[int]]:
@@ -50,6 +88,7 @@ class Documento:
     def __init__(self, texto: str):
         self.texto = texto
         self._norm, self._mapa = _indexar(texto)
+        self._fines: list[int] | None = None
 
     def buscar(self, nombre: str, min_largo: int = MIN_LARGO) -> list[tuple[int, int]]:
         """Posiciones (inicio, fin) en el texto original de cada coincidencia de palabra entera."""
@@ -79,12 +118,24 @@ class Documento:
     def menciona(self, nombre: str, min_largo: int = MIN_LARGO) -> bool:
         return bool(self.buscar(nombre, min_largo))
 
-    def ventana(self, ini: int, fin: int, ancho: int = ANCHO) -> tuple[int, int]:
-        """Ventana de `ancho` caracteres centrada en [ini, fin), recortada a límites de palabra."""
+    def _frase(self, ini: int, fin: int) -> tuple[int, int]:
+        """Límites de la frase que contiene [ini, fin), sin espacios en los bordes."""
+        if self._fines is None:
+            self._fines = _fines_de_frase(self.texto)
+        texto, fines = self.texto, self._fines
+        k = bisect_right(fines, ini)
+        a = fines[k - 1] if k else 0
+        j = bisect_left(fines, fin)
+        b = fines[j] if j < len(fines) else len(texto)
+        while a < ini and texto[a].isspace():
+            a += 1
+        while b > fin and texto[b - 1].isspace():
+            b -= 1
+        return a, b
+
+    def _ajustar(self, a: int, b: int, ini: int, fin: int) -> tuple[int, int]:
+        """Mueve los bordes a límites de palabra sin dejar fuera [ini, fin)."""
         texto, n = self.texto, len(self.texto)
-        a = max(0, (ini + fin) // 2 - ancho // 2)
-        b = min(n, a + ancho)
-        a = max(0, b - ancho)
         if a > 0 and not texto[a - 1].isspace():
             k = texto.find(" ", a, ini)
             a = k + 1 if k != -1 else a
@@ -93,30 +144,68 @@ class Documento:
             b = k if k != -1 else b
         return a, b
 
+    def ventana(self, ini: int, fin: int, ancho: int = ANCHO,
+                ancho_max: int = ANCHO_MAX) -> tuple[int, int]:
+        """Ventana de la coincidencia [ini, fin): la frase que la contiene.
+
+        Una frase de menos de `ancho` caracteres se completa con el texto vecino, centrada, y una
+        de más de `ancho_max` se recorta a esa medida alrededor de la coincidencia, con el inicio
+        de la frase si la coincidencia queda a menos de `ancho_max` de él. Los bordes que se
+        recortan caen en límites de palabra.
+        """
+        n = len(self.texto)
+        ancho_max = max(ancho, ancho_max)
+        a, b = self._frase(ini, fin)
+        largo = b - a
+        if ancho <= largo <= ancho_max:
+            return a, b
+        if largo < ancho:  # completar con el vecino, a ambos lados de la frase
+            ancho_final, centro = ancho, (a + b) // 2
+            a2 = max(0, centro - ancho // 2)
+        elif fin - a <= ancho_max:  # frase larga: desde su inicio
+            ancho_final, a2 = ancho_max, a
+        else:  # frase larga y la coincidencia está lejos del inicio: centrada en ella
+            ancho_final, a2 = ancho_max, max(0, (ini + fin) // 2 - ancho_max // 2)
+        b2 = min(n, a2 + ancho_final)
+        a2 = max(0, b2 - ancho_final)
+        if largo < ancho:  # el relleno nunca recorta la frase
+            a2, b2 = min(a2, a), max(b2, b)
+            a2, b2 = self._ajustar(a2, b2, a, b)
+        else:
+            a2, b2 = self._ajustar(a2, b2, ini, fin)
+        return a2, b2
+
     def recorte(self, ventana: tuple[int, int]) -> str:
         return " ".join(self.texto[ventana[0]:ventana[1]].split())
 
 
-def _ventanas(doc: Documento, nombres: list[str], ancho: int,
-              ocupadas: list[tuple[int, int]]) -> list[tuple[int, int]]:
-    """Ventanas, en orden de aparición, de las coincidencias que ninguna de `ocupadas` cubre."""
+def _ventanas(doc: Documento, nombres: list[str], ancho: int, ancho_max: int,
+              ocupadas: list[tuple[int, int]]) -> Iterator[tuple[int, int]]:
+    """Ventanas, en orden de aparición, de las coincidencias que ninguna de `ocupadas` cubre.
+
+    Es un generador: quien tiene un tope deja de pedir ventanas sin calcular las demás. Como las
+    coincidencias van ordenadas, toda ventana ya entregada empieza antes que la actual y solo
+    importa hasta dónde llega la que llega más lejos (así la búsqueda es lineal).
+    """
     spans = sorted(s for nombre in nombres for s in doc.buscar(nombre))
-    nuevas: list[tuple[int, int]] = []
+    hasta = -1  # el final más lejano de las ventanas ya entregadas
     for ini, fin in spans:
-        if any(a <= ini and fin <= b for a, b in (*ocupadas, *nuevas)):
+        if fin <= hasta or any(a <= ini and fin <= b for a, b in ocupadas):
             continue
-        nuevas.append(doc.ventana(ini, fin, ancho))
-    return nuevas
+        ventana = doc.ventana(ini, fin, ancho, ancho_max)
+        hasta = max(hasta, ventana[1])
+        yield ventana
 
 
-def fragmentos(texto: str, nombres: list[str], ancho: int = ANCHO) -> list[str]:
-    """Ventanas de ~`ancho` caracteres alrededor de cada coincidencia de algún nombre."""
+def fragmentos(texto: str, nombres: list[str], ancho: int = ANCHO,
+               ancho_max: int = ANCHO_MAX) -> list[str]:
+    """La frase de cada coincidencia de algún nombre, de `ancho` a `ancho_max` caracteres."""
     doc = Documento(texto)
-    return [doc.recorte(v) for v in _ventanas(doc, nombres, ancho, [])]
+    return [doc.recorte(v) for v in _ventanas(doc, nombres, ancho, ancho_max, [])]
 
 
 def fragmentos_de_proyecto(doc: Documento, pendiente: dict, alias: Alias, ancho: int = ANCHO,
-                           tope: int = TOPE_POR_PROYECTO) -> list[dict]:
+                           tope: int = TOPE_POR_PROYECTO, ancho_max: int = ANCHO_MAX) -> list[dict]:
     """[{por, fragmento}] de un proyecto pendiente, hasta `tope`.
 
     `por` es nombre (el del proyecto), alias (otras formas de `alias.csv`) o titular (señal más
@@ -131,7 +220,7 @@ def fragmentos_de_proyecto(doc: Documento, pendiente: dict, alias: Alias, ancho:
     salida: list[dict] = []
     ocupadas: list[tuple[int, int]] = []
     for por, nombres in grupos:
-        for ventana in _ventanas(doc, nombres, ancho, ocupadas):
+        for ventana in _ventanas(doc, nombres, ancho, ancho_max, ocupadas):
             if len(salida) == tope:
                 return salida
             ocupadas.append(ventana)
