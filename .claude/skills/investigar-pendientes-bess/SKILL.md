@@ -33,7 +33,9 @@ proyecto de ≥ 500 MWh que quedó sin ningún resultado):
 - **Por proyecto + titular**, solo para pendientes de ≥ 500 MWh: nombre del proyecto (y su alias
   `proyecto` si existe) junto al titular y `baterías` o `EPC`.
 
-Cada consulta cuenta contra el tope. Llegado al tope, para: lo que falta queda `sin_dato`.
+Cada consulta cuenta contra el tope. Llegado al tope, para. Lo que no alcanzaste a buscar **NO se
+escribe**: sigue pendiente (aparece en `pendientes.json` en la próxima sesión). Solo lo buscado sin
+éxito (o bloqueado) pasa a `sin_dato`.
 
 Preferencia de fuentes y clase que se anota en `tipo_fuente`:
 
@@ -193,7 +195,8 @@ Tú eres quien escribe `proveedores.csv`, solo siguiendo el "Orden de trabajo po
 | "Por tamaño y tecnología tiene que ser BYD" | Estimar está prohibido. Interno no se infiere. |
 | "El segundo verificador dijo no, pero yo lo vi claro" | Manda el `no`: `sin_dato`. |
 | "Leo el CSV o el HTML un momento para ubicarme" | Gasta tokens y no hace falta: `pendientes.json` y fragmentos. |
-| "Me paso un poco del tope; solo falta uno" | El tope es duro. Lo que falta queda `sin_dato`. |
+| "Me paso un poco del tope; solo falta uno" | El tope es duro. Al llegar, para. |
+| "Marco `sin_dato` lo que no alcancé a buscar, así queda cerrado" | Falso: diría "sin dato público" y lo ocultaría 90 días sin que nadie lo buscara. Lo no buscado no se escribe; sigue pendiente. |
 | "Cierro y fusiono para dejarlo listo" | Nunca fusionas. Commit en `datos/AAAA-MM` y se acabó. |
 
 ## Cierre
@@ -202,6 +205,7 @@ Tú eres quien escribe `proveedores.csv`, solo siguiendo el "Orden de trabajo po
    `datos: proveedores AAAA-MM (tanda N)` y, si el entorno lo pide, sus líneas de atribución;
    luego `git push origin datos/AAAA-MM` (sin `--force`). La Action rehace el HTML sola.
 2. Informe corto: filas confirmadas por clase, `sin_dato` con su motivo (paywall, robots,
-   bloqueo, sin fuente, verificador dijo no), búsquedas usadas del tope, hosts omitidos y los
+   bloqueo, sin fuente, verificador dijo no), cuántos pendientes quedaron sin buscar (siguen en
+   `pendientes.json`), búsquedas usadas del tope, hosts omitidos y los
    nombres comerciales hallados que convendría agregar como alias `proyecto` (no edites
    `alias.csv`). La persona dueña revisa el PR y lo fusiona.

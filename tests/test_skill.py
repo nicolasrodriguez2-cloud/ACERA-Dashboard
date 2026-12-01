@@ -188,3 +188,15 @@ def test_la_skill_explica_las_comillas_del_csv_y_el_uso_automatico_de_conocidos(
     assert "entre comillas dobles" in texto and "se duplica" in texto
     assert "demás proyectos conocidos" in texto and "BESS Arica II" in texto
     assert "más de un proyecto activo suyo" in texto
+
+
+def test_lo_que_no_se_alcanzo_a_buscar_no_se_escribe_sigue_pendiente():
+    """R46: marcar `sin_dato` lo no buscado sería "sin dato público" falso y lo ocultaría 90 días."""
+    texto = " ".join(SKILL.read_text(encoding="utf-8").split())
+    assert "Lo que no alcanzaste a buscar **NO se escribe**" in texto
+    assert "sigue pendiente" in texto
+    assert "Solo lo buscado sin éxito (o bloqueado) pasa a `sin_dato`" in texto
+    assert "Llegado al tope, para: lo que falta queda `sin_dato`" not in texto
+    assert "Lo que falta queda `sin_dato`" not in texto
+    assert "lo no buscado no se escribe" in texto.lower()
+    assert "pendientes quedaron sin buscar" in texto[texto.index("## Cierre"):]
