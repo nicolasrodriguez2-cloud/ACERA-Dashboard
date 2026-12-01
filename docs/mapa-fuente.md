@@ -31,14 +31,21 @@ y Magallanes se ubican dentro de la parte dibujada.
 
 ## Cómo regenerar `plantilla/regiones.json`
 
+Desde la raíz del repo (la descarga va a una carpeta temporal fuera de él):
+
 ```
-mkdir -p /ruta/fuera/del/repo && cd /ruta/fuera/del/repo
-curl -A "Mozilla/5.0" -o ne_10m_admin_1_states_provinces.geojson \
+DESCARGA="$(mktemp -d)"
+curl -A "ACERA-Dashboard/1.0 (investigación de mercado BESS)" \
+  -o "$DESCARGA/ne_10m_admin_1_states_provinces.geojson" \
   https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson
 python3 tools/simplificar_regiones.py \
-  --entrada /ruta/fuera/del/repo/ne_10m_admin_1_states_provinces.geojson \
+  --entrada "$DESCARGA/ne_10m_admin_1_states_provinces.geojson" \
   --salida plantilla/regiones.json
 ```
+
+La URL apunta a `master`; el contenido que se usó era el de la versión 5.1.1 (2026-11-30). Para
+reproducirlo exactamente conviene fijar el tag de esa versión en la URL una vez comprobado que
+existe.
 
 El script solo usa la biblioteca estándar y no accede a la red. Parámetros por defecto
 (`--lon-min -76 --alto 1000 --tolerancia 0.5 --area-minima 2.0`): proyección equirectangular

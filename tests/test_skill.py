@@ -304,3 +304,12 @@ def test_el_readme_cubre_los_pasos_de_la_dueña_no_desarrolladora():
             "posible renombre", "`datos/alias.csv`", "recupera su id anterior"):
         assert frase in readme, frase
     assert "Nicolás" not in readme and "@" not in readme
+
+
+def test_mapa_fuente_usa_el_user_agent_honesto_y_un_comando_que_corre_desde_la_raiz():
+    texto = (REPO / "docs" / "mapa-fuente.md").read_text(encoding="utf-8")
+    assert "Mozilla" not in texto
+    assert 'curl -A "ACERA-Dashboard/1.0 (investigación de mercado BESS)"' in texto
+    assert "cd /ruta" not in texto and "mkdir -p /ruta" not in texto
+    assert 'python3 tools/simplificar_regiones.py' in texto and '"$DESCARGA/' in texto
+    assert "versión 5.1.1 (2026-11-30)" in texto
