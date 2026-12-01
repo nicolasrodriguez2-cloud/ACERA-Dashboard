@@ -565,17 +565,20 @@ def test_plantilla_documenta_las_secciones_del_resumen():
 # --- render -----------------------------------------------------------------
 
 
-def test_render_reconstruye_solo_los_html_si_cambia_el_hash(raiz, correr):
+def test_render_reconstruye_solo_lo_derivado_si_cambia_el_hash(raiz, correr, tmp_path):
     correr(raiz, "procesar")
     antes = foto(raiz)
     editar(raiz, "datos/proveedores.csv", "Acciona", "Sacyr")
-    codigo, out, _ = correr(raiz, "render")
+    vacio = tmp_path / "estado_de_main"  # como main antes de la primera corrida
+    vacio.mkdir()
+    codigo, out, _ = correr(raiz, "render", "--base-diff", str(vacio))
     assert codigo == 0 and "Sin cambios" not in out
     despues = foto(raiz)
     cambiados = {r for r in despues if despues[r] != antes.get(r)}
+    # la muestra de auditoría del resumen incluye la fila EPC editada; los ids y el CSV no cambian
     assert cambiados == {"datos/proveedores.csv", "dashboard.html", "dashboard_sin_interno.html",
                          "estado/entradas.sha256", "historial/2026-11/dashboard.html",
-                         "historial/2026-11/dashboard_sin_interno.html"}
+                         "historial/2026-11/dashboard_sin_interno.html", "docs/resumen-pr.md"}
     assert "Sacyr" in despues["dashboard.html"].decode()
     assert leer(raiz, "estado/entradas.sha256") == hash_entradas(raiz) + "\n"
     assert correr(raiz, "render")[1].strip().endswith("Sin cambios")
@@ -602,6 +605,67 @@ def test_render_exige_que_el_csv_no_haya_cambiado_desde_el_estado(raiz, correr):
     codigo, out, _ = correr(raiz, "render")
     assert codigo == 1 and "procesar" in out
     assert foto(raiz) == antes
+
+
+def agregar_fila(raiz: Path, fila: str) -> None:
+    ruta = raiz / "datos" / "proveedores.csv"
+    texto = ruta.read_text(encoding="utf-8")
+    ruta.write_text(texto + fila + "\n", encoding="utf-8")
+
+
+def test_render_refresca_pendientes_y_resumen_tras_investigar(raiz, correr):
+    correr(raiz, "procesar")
+    assert "P0005" in {p["id"] for p in pendientes(raiz)}
+    assert "P0005 Epsilon Almacenamiento" in leer(raiz, "docs/resumen-pr.md").split(
+        "## Proyectos grandes sin proveedor")[1].split("## Avisos")[0]
+    antes_estado = leer(raiz, "estado/proyectos.csv")
+    # Claude confirma P0005 y aporta una segunda fuente que contradice a la de Alfa
+    agregar_fila(raiz, "P0005,bateria,Huawei,https://ejemplo.cl/eps,oficial,2026-12-01,confirmado,,"
+                       "Huawei suministra las baterías de Epsilon Almacenamiento,2026-11-20")
+    agregar_fila(raiz, "P0001,bateria,Sungrow,https://ejemplo.cl/alfa2,prensa,2026-12-01,"
+                       "confirmado,,Sungrow reemplaza a CATL en Alfa BESS,2026-11-21")
+    codigo, out, err = correr(raiz, "render")
+    assert codigo == 0, out + err
+    assert "P0005" not in {p["id"] for p in pendientes(raiz)}
+    md = leer(raiz, "docs/resumen-pr.md")
+    assert "P0005 Epsilon Almacenamiento" not in md.split(
+        "## Proyectos grandes sin proveedor")[1].split("## Avisos")[0]
+    muestra = md.split("## Muestra para auditar")[1]
+    assert "Huawei" in muestra and "Epsilon Almacenamiento" in muestra
+    discrepancias = md.split("## Discrepancias entre fuentes")[1].split("## Proyectos grandes")[0]
+    assert "P0001 Alfa BESS" in discrepancias and "Sungrow" in discrepancias
+    assert md.rstrip().endswith(f"{len(pendientes(raiz))} pendientes por investigar")
+    assert leer(raiz, "estado/proyectos.csv") == antes_estado  # los ids no cambian
+    assert leer(raiz, "estado/entradas.sha256") == hash_entradas(raiz) + "\n"
+
+
+def test_render_con_base_diff_de_main_conserva_los_motivos_de_procesar(raiz, correr, tmp_path):
+    correr(raiz, "procesar")
+    main_estado = tmp_path / "main_estado"  # main nunca vio estos proyectos
+    main_estado.mkdir()
+    agregar_fila(raiz, "P0005,bateria,Huawei,https://ejemplo.cl/eps,oficial,2026-12-01,confirmado,,"
+                       "Huawei suministra las baterías de Epsilon Almacenamiento,2026-11-20")
+    codigo, out, err = correr(raiz, "render", "--base-diff", str(main_estado),
+                              "--base-ids", str(raiz / "estado"))
+    assert codigo == 0, out + err
+    assert {p["id"]: p["motivo"] for p in pendientes(raiz)} == {
+        "P0007": "nuevo", "P0010": "nuevo", "P0012": "nuevo"}
+
+
+def test_render_sin_cambios_de_entradas_no_toca_nada(raiz, correr):
+    correr(raiz, "procesar")
+    antes = foto(raiz)
+    codigo, out, _ = correr(raiz, "render")
+    assert codigo == 0 and out.strip().endswith("Sin cambios")
+    assert foto(raiz) == antes
+
+
+def test_render_reconstruye_si_falta_pendientes_o_resumen(raiz, correr):
+    correr(raiz, "procesar")
+    (raiz / "pendientes.json").unlink()
+    assert correr(raiz, "render")[0] == 0 and (raiz / "pendientes.json").is_file()
+    (raiz / "docs" / "resumen-pr.md").unlink()
+    assert correr(raiz, "render")[0] == 0 and (raiz / "docs" / "resumen-pr.md").is_file()
 
 
 # --- CSV real ---------------------------------------------------------------
@@ -659,7 +723,8 @@ def test_render_tras_publicacion_interrumpida_reconstruye_y_no_da_la_corrida_por
     codigo, out, _ = correr(raiz, "render")
     assert codigo == 0 and "Sin cambios" not in out
     assert (raiz / "dashboard.html").is_file()
-    # render no escribe pendientes.json: sin la marca, `procesar` sigue sabiendo que falta
+    # sin la marca (publicación interrumpida) `procesar --solo-si-cambio` sigue sabiendo que falta
+    assert (raiz / "pendientes.json").is_file()
     assert not (raiz / "estado" / "entradas.sha256").exists()
     codigo, out, _ = correr(raiz, "procesar", "--solo-si-cambio")
     assert codigo == 0 and "Sin cambios" not in out and (raiz / "pendientes.json").is_file()

@@ -21,11 +21,11 @@ CLI = REPO / "src" / "acera" / "cli.py"
 CSV = "entrada/Mapa de Proyectos ACERA.csv"
 BOLETINES = "entrada/boletines/**"
 
-# archivo -> (eventos, job que escribe en el repo, ¿puede abrir PR e Issues?)
+# archivo -> (eventos, job que escribe en el repo, permisos de escritura adicionales a contents)
 ESPERADOS = {
-    "mensual.yml": ({"push"}, True, True),
-    "render.yml": ({"push"}, True, False),
-    "pruebas.yml": ({"push", "pull_request"}, False, False),
+    "mensual.yml": ({"push"}, True, {"pull-requests", "issues"}),
+    "render.yml": ({"push"}, True, {"pull-requests"}),  # actualiza el PR, nunca abre Issues
+    "pruebas.yml": ({"push", "pull_request"}, False, set()),
 }
 TRIGGERS = {
     "mensual.yml": {"push": {"branches": ["main"], "paths": [CSV, BOLETINES]}},
@@ -307,7 +307,7 @@ def guarda_acciones(nombre: str, t: str) -> list[str]:
 
 
 def guarda_permisos(nombre: str, t: str) -> list[str]:
-    _, escribe, abre_pr = ESPERADOS[nombre]
+    _, escribe, extra = ESPERADOS[nombre]
     malas = []
     limpio = sin_comentarios(t)
     cabecera = limpio.split("\njobs:\n")[0]
@@ -323,8 +323,8 @@ def guarda_permisos(nombre: str, t: str) -> list[str]:
         if ("contents: write" in cuerpo) != escribe:
             malas.append(f"{job}: contents: write no coincide con lo esperado ({escribe})")
         for p in ("pull-requests", "issues"):
-            if (f"{p}: write" in cuerpo) != abre_pr:
-                malas.append(f"{job}: {p}: write no coincide con lo esperado ({abre_pr})")
+            if (f"{p}: write" in cuerpo) != (p in extra):
+                malas.append(f"{job}: {p}: write no coincide con lo esperado ({p in extra})")
         for p in re.findall(r"^      ([\w-]+): write", cuerpo, flags=re.M):
             if p not in {"contents", "pull-requests", "issues"}:
                 malas.append(f"{job}: permiso inesperado {p}")
@@ -513,6 +513,19 @@ def test_el_pr_se_abre_o_actualiza_sin_fusionar():
     t = sin_comentarios(leer_todos()["mensual.yml"])
     assert "gh pr create" in t and "gh pr edit" in t and "--body-file" in t and "--base main" in t
     assert "pendientes por investigar" in t
+
+
+def test_render_actualiza_pendientes_resumen_y_pr_sin_fusionar():
+    r = leer_todos()["render.yml"]
+    sc = sin_comentarios(r)
+    assert re.search(r"cli render\b[^\n]*--base-diff base/estado\b[^\n]*--base-ids estado\b", sc)
+    assert re.search(r"path:\s*base\b", sc) and re.search(r"ref:\s*main\b", sc)
+    add = re.search(r"git add -A -- ([^\n]+)", sc).group(1).split()
+    assert {"pendientes.json", "docs/resumen-pr.md", "dashboard.html"} <= set(add)
+    assert "gh pr edit" in sc and "--body-file docs/resumen-pr.md" in sc
+    assert 'gh pr comment "$PR" --edit-last --create-if-none --body "$N pendientes por investigar"' in sc
+    assert "gh pr create" not in sc  # solo el flujo mensual abre PR
+    assert "exit 0" in sc  # sin PR abierto el paso no falla
 
 
 def test_render_con_marca_contra_bucles():
@@ -720,7 +733,10 @@ def test_mutaciones_de_permisos_rechazadas():
     assert guarda_permisos("pruebas.yml", mutar("pruebas.yml", "    permissions:\n      contents: read\n",
                                                 ""))
     assert guarda_permisos("render.yml", mutar("render.yml", "      contents: write",
-                                               "      contents: write\n      pull-requests: write"))
+                                               "      contents: write\n      issues: write"))
+    assert guarda_permisos("render.yml", mutar("render.yml", "      pull-requests: write\n", ""))
+    assert guarda_permisos("pruebas.yml", mutar("pruebas.yml", "      contents: read",
+                                                "      contents: read\n      pull-requests: write"))
     assert guarda_permisos("render.yml", mutar("render.yml", "      contents: write",
                                                "      contents: write\n      actions: write"))
     assert guarda_permisos("mensual.yml", mutar("mensual.yml", "      issues: write\n", ""))

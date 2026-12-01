@@ -40,7 +40,11 @@ def _parser() -> argparse.ArgumentParser:
                    help="estado/ de la rama si existe, si no el de main (default: <raiz>/estado)")
     p.add_argument("--solo-si-cambio", action="store_true",
                    help="no hace nada si las entradas son las de la última corrida")
-    sub.add_parser("render", parents=[comunes], help="rehace los HTML si cambiaron las entradas")
+    p = sub.add_parser("render", parents=[comunes],
+                       help="rehace los HTML, pendientes.json y el resumen si cambiaron las entradas")
+    p.add_argument("--base-diff", **diff)
+    p.add_argument("--base-ids", type=Path,
+                   help="estado/ de la rama (default: <raiz>/estado)")
     solo_raiz = argparse.ArgumentParser(add_help=False)
     solo_raiz.add_argument("--raiz", type=Path, default=Path("."), help="raíz del repo")
     p = sub.add_parser("fragmentos", parents=[solo_raiz],
@@ -77,7 +81,8 @@ def main(argv: list[str] | None = None, sesion: Sesion | None = None) -> int:
                 raiz, hoy, plantilla=plantilla, base_diff=args.base_diff,
                 base_ids=args.base_ids, solo_si_cambio=args.solo_si_cambio).mensaje
         else:
-            mensaje = pipeline.renderizar(raiz, hoy, plantilla=plantilla).mensaje
+            mensaje = pipeline.renderizar(raiz, hoy, plantilla=plantilla,
+                                          base_diff=args.base_diff, base_ids=args.base_ids).mensaje
     except pipeline.ErrorDatos as e:
         print(texto_alerta(e.errores, hoy))
         print(f"ACERA: {len(e.errores)} error(es) en los datos; no se escribió nada "

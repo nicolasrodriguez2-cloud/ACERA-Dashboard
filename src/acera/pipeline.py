@@ -192,9 +192,10 @@ def procesar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None =
     return resultado
 
 
-def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
-               previos_diff: list[Registro], previos_ids: list[Registro]) -> Resultado:
-    filas, alias, config = ent.filas, ent.alias, ent.config
+def _comparacion(ent: Entradas, previos_diff: list[Registro],
+                 previos_ids: list[Registro]) -> tuple[list[Registro], dict[int, str], dict, list[str]]:
+    """(regs, pares, cmp, revividos): ids de `previos_ids`; la comparación, contra `previos_diff`."""
+    filas, alias = ent.filas, ent.alias
     regs, pares = asignar_ids(filas, previos_ids, alias)
     cmp_diff = comparar(filas, previos_diff, alias)
     pares_diff = asignar_ids(filas, previos_diff, alias)[1]
@@ -202,11 +203,32 @@ def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
     retirados_antes = {r.id for r in previos_diff if r.retirado}
     a_final = {pares_diff[n]: pares[n] for n in pares_diff}
     revividos = sorted(a_final[i] for i in retirados_antes & set(pares_diff.values()))
+    return regs, pares, cmp, revividos
+
+
+def _pendientes_y_resumen(ent: Entradas, ens: Ensamble, regs: list[Registro], cmp: dict,
+                          revividos: list[str], avisos: list[str], hoy: date) -> tuple[list[dict], str]:
+    """`pendientes.json` y `docs/resumen-pr.md`; los comparten `procesar` y `render` para que
+    lo que lee Claude y lo que ve la dueña salgan siempre de los mismos datos.
+
+    """
+    umbral = ent.config["umbral_mwh"]
+    pendientes = generar_pendientes(regs, ent.publicos + ens.internos, cmp, hoy, umbral)
+    texto = resumen_pr(
+        hoy, regs=regs, cmp=cmp, revividos=revividos, sin_asociar=ens.sin_asociar,
+        discrepancias=ens.discrepancias, pendientes=pendientes, avisos=avisos,
+        publicos=ent.publicos, totales=totales(ent.filas), umbral_mwh=umbral)
+    return pendientes, texto
+
+
+def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
+               previos_diff: list[Registro], previos_ids: list[Registro]) -> Resultado:
+    filas = ent.filas
+    regs, pares, cmp, revividos = _comparacion(ent, previos_diff, previos_ids)
 
     matriz, avisos = _actualizar_matriz(raiz, tmp)
     ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
-    pendientes = generar_pendientes(regs, ent.publicos + ens.internos, cmp, hoy,
-                                    config["umbral_mwh"])
+    pendientes, texto_resumen = _pendientes_y_resumen(ent, ens, regs, cmp, revividos, avisos, hoy)
     resumen = totales(filas)
 
     escribir_estado(tmp / "estado", regs)
@@ -221,10 +243,7 @@ def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
     for destino in (tmp, mes):
         _escribir(destino / HTML, ens.html)
         _escribir(destino / HTML_SIN_INTERNO, ens.html_sin_interno)
-    _escribir(tmp / "docs" / "resumen-pr.md", resumen_pr(
-        hoy, regs=regs, cmp=cmp, revividos=revividos, sin_asociar=ens.sin_asociar,
-        discrepancias=ens.discrepancias, pendientes=pendientes, avisos=avisos,
-        publicos=ent.publicos, totales=resumen, umbral_mwh=config["umbral_mwh"]))
+    _escribir(tmp / "docs" / "resumen-pr.md", texto_resumen)
 
     lineas = [f"Procesado {hoy.isoformat()}: {len(filas)} proyectos "
               f"({len(cmp['nuevos'])} nuevos, {len(cmp['retirados'])} retirados, "
@@ -233,25 +252,35 @@ def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
     return Resultado("\n".join(lineas + [f"Aviso: {a}" for a in avisos]))
 
 
-def renderizar(raiz: Path, hoy: date, *, plantilla: Path) -> Resultado:
-    """Rehace los HTML si cambiaron las entradas desde la última corrida; no recalcula ids.
+def renderizar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None = None,
+               base_ids: Path | None = None) -> Resultado:
+    """Rehace los HTML, `pendientes.json` y `docs/resumen-pr.md` si cambiaron las entradas
+    desde la última corrida; no recalcula ni cambia ids.
 
-    Además actualiza `datos/matriz_energia.csv` (los boletines son una entrada), el hash
-    guardado (solo si ya existía) y los dos HTML de la carpeta de historial/ cuyo CSV es el actual.
+    Tras investigar (filas nuevas en `datos/proveedores.csv`) los pendientes, las discrepancias
+    y la muestra de auditoría deben reflejarlas. `base_diff` es el `estado/` de main (contra el
+    que se comparan los proyectos nuevos y los cambios de estado) y `base_ids` el de la rama;
+    los defaults son los de `procesar`. Además actualiza `datos/matriz_energia.csv` (los
+    boletines son una entrada), el hash guardado (solo si ya existía) y los dos HTML de la
+    carpeta de historial/ cuyo CSV es el actual.
     """
     raiz = Path(raiz)
+    base_diff = Path(base_diff) if base_diff else raiz / "estado"
+    base_ids = Path(base_ids) if base_ids else raiz / "estado"
     huella = hash_entradas(raiz)
     if (_hash_guardado(raiz / "estado") == huella and (raiz / HTML).is_file()
-            and (raiz / HTML_SIN_INTERNO).is_file()):
+            and (raiz / HTML_SIN_INTERNO).is_file() and (raiz / "pendientes.json").is_file()
+            and (raiz / "docs" / "resumen-pr.md").is_file()):
         return Resultado("Sin cambios", sin_cambios=True)
     ent, errores = preparar(raiz, None)
     if errores:
         raise ErrorDatos(errores)
-    previos = _estado(raiz / "estado")
+    previos = _estado(base_ids)
     if not previos:
         raise ErrorDatos(["No hay estado/proyectos.csv: ejecuta primero `procesar`."])
+    previos_diff = _estado(base_diff)
     try:
-        regs, pares = asignar_ids(ent.filas, previos, ent.alias)
+        regs, pares, cmp, revividos = _comparacion(ent, previos_diff, previos)
     except ValueError as e:
         raise ErrorDatos([str(e)]) from e
     if {(r.id, r.retirado) for r in regs} != {(r.id, r.retirado) for r in previos}:
@@ -263,6 +292,8 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path) -> Resultado:
     try:
         matriz, avisos = _actualizar_matriz(raiz, tmp)
         ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
+        pendientes, texto_resumen = _pendientes_y_resumen(
+            ent, ens, regs, cmp, revividos, avisos, hoy)
         destinos = [tmp]
         carpeta = _historial_del_csv(raiz)
         if carpeta is not None:
@@ -270,6 +301,9 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path) -> Resultado:
         for destino in destinos:
             _escribir(destino / HTML, ens.html)
             _escribir(destino / HTML_SIN_INTERNO, ens.html_sin_interno)
+        _escribir(tmp / "pendientes.json",
+                  json.dumps(pendientes, ensure_ascii=False, indent=2) + "\n")
+        _escribir(tmp / "docs" / "resumen-pr.md", texto_resumen)
         if marca_previa:  # sin marca (publicación interrumpida) render no da la corrida por hecha
             _escribir(tmp / MARCA, huella + "\n")
         _publicar(tmp, raiz)
