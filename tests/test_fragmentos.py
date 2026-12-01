@@ -201,16 +201,29 @@ def test_proveedor_al_inicio_de_la_frase_con_tildes_y_mayusculas():
     assert len(res) == 1 and "WÄRTSILÄ" in res[0] and len(res[0]) <= ANCHO_MAX
 
 
-def test_rendimiento_lineal_en_un_texto_de_2_mb_con_miles_de_coincidencias():
+def _tiempo_de_fragmentar(bytes_: int) -> tuple[float, int]:
+    """Mejor de 2 corridas (menos ruido) y número de fragmentos de un texto de `bytes_`."""
     import time
     bloque = "Una frase de relleno número 1.234 de S.A. con 643,8 MWh. Kimal BESS usará Tesla. "
-    texto = bloque * (2_000_000 // len(bloque))
-    inicio = time.perf_counter()
-    res = fragmentos(texto, ["Kimal BESS"])
+    texto = bloque * (bytes_ // len(bloque))
     pendiente = {"id": "P1", "nombre": "Kimal BESS", "titular": "x"}
-    por_proyecto = fragmentos_de_proyecto(Documento(texto), pendiente, Alias({}))
-    assert time.perf_counter() - inicio < 20
-    assert len(res) > 1000 and len(por_proyecto) == 5
+    mejor, n = float("inf"), 0
+    for _ in range(2):
+        inicio = time.perf_counter()
+        n = len(fragmentos(texto, ["Kimal BESS"]))
+        assert len(fragmentos_de_proyecto(Documento(texto), pendiente, Alias({}))) == 5
+        mejor = min(mejor, time.perf_counter() - inicio)
+    return mejor, n
+
+
+def test_rendimiento_lineal_en_un_texto_de_2_mb_con_miles_de_coincidencias():
+    """Duplicar el texto (y las coincidencias) no debe cuadruplicar el tiempo: la comprobación
+    de "ya cubierta" cuadrática tardaba ~15 s con 2 MB (4x al duplicar); la lineal, ~1 s (2x)."""
+    t1, n1 = _tiempo_de_fragmentar(1_000_000)
+    t2, n2 = _tiempo_de_fragmentar(2_000_000)
+    assert n1 > 5000 and n2 > 1.9 * n1
+    assert t2 < 3.2 * t1 + 0.3, (t1, t2)  # lineal ~2x; cuadrático ~4x
+    assert t2 < 8, t2  # cota absoluta holgada para un CI lento
 
 
 # --- Alias.equivalentes ----------------------------------------------------------------------
