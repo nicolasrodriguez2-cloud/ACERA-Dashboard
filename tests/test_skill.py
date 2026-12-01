@@ -126,7 +126,7 @@ def test_orden_explicito_verificador_anexar_verificar_corregir():
         '3. **Verificar lo escrito:** `PYTHONPATH=src python3 -m acera.cli verificar-datos '
         '--desde "$(date +%F)"`', "4. **Arreglar o convertir, en el mismo lugar.**")]
     assert posiciones == sorted(posiciones)
-    assert "herramienta Edit" in orden and "Nunca añadas un duplicado" in orden
+    assert "`Edit`" in orden and "Nunca añadas un duplicado" in orden
     assert "solo siguiendo el \"Orden de trabajo por fila\"" in texto
     assert "tras los dos verificadores" not in texto
 
@@ -157,3 +157,34 @@ def test_los_comandos_de_la_skill_existen_en_el_cli():
         l for l in texto.splitlines() if "acera.cli" in l)))
     conocidas = {o for sub in ayuda.values() for a in sub._actions for o in a.option_strings}
     assert banderas <= conocidas
+
+
+def orden_de_trabajo() -> str:
+    texto = SKILL.read_text(encoding="utf-8")
+    return texto[texto.index("## Orden de trabajo por fila"):texto.index("## Tandas")]
+
+
+def test_el_segundo_verificador_se_pregunta_por_campo_y_un_rol_distinto_es_sin_dato():
+    orden = orden_de_trabajo()
+    for pregunta in ("proveedor\n   de baterías de <proyecto>", "es el EPC (contratista de",
+                     "es el BoP (balance de planta, obras"):
+        assert pregunta in orden, pregunta
+    assert "`<rol>` no es el `campo` de la fila" in orden
+    assert "`sí: BYD, baterías` para una\n   fila `epc` o `bop`" in orden
+    assert "¿La frase afirma que un proveedor suministra las baterías o" not in orden
+
+
+def test_la_edicion_en_el_lugar_localiza_solo_la_fila_de_hoy_y_lee_una_linea():
+    orden = orden_de_trabajo()
+    assert 'grep -n "^P0001,bateria,.*,2026-12-01,confirmado," datos/proveedores.csv ' \
+        "| cut -d: -f1" in orden
+    assert "`offset=N`" in orden and "`limit=1`" in orden
+    assert "Nunca leas el archivo entero" in orden and "otra `fecha`" in orden
+    assert 'grep -n "^P0001,bateria," datos/proveedores.csv' not in orden
+
+
+def test_la_skill_explica_las_comillas_del_csv_y_el_uso_automatico_de_conocidos():
+    texto = SKILL.read_text(encoding="utf-8")
+    assert "entre comillas dobles" in texto and "se duplica" in texto
+    assert "demás proyectos conocidos" in texto and "BESS Arica II" in texto
+    assert "más de un proyecto activo suyo" in texto

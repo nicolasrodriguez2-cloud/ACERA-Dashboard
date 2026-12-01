@@ -73,7 +73,8 @@ caracteres de ella:
 1. el proyecto (nombre o alias `proyecto`). El titular junto a su ubicación (región o comuna)
    **nunca confirma por sí solo**: solo cuenta si el fragmento trae cifras de MW/MWh dentro de
    ±15 % de las del proyecto **y** `pendientes.json` muestra exactamente UN pendiente de ese
-   titular en esa región (un titular con varios proyectos en la región no hereda el proveedor).
+   titular en esa región (un titular con varios proyectos en la región no hereda el proveedor;
+   `verificar-datos` además lo rechaza si `estado/` tiene más de un proyecto activo suyo ahí).
    Si no, `sin_dato`;
 2. el proveedor o EPC, nombrado **dentro de la propia frase que vas a citar**, no solo en otra
    parte de la página;
@@ -105,10 +106,13 @@ Una fila por `(id_proyecto, campo)`, con `campo` = `bateria`, `epc` o `bop`. Col
 
 1. **Segundo verificador independiente**, antes de escribir nada. Un subagente barato, distinto
    del que buscó, recibe solo la `cita` y los datos del proyecto (nombre, alias, titular, región,
-   MWh; el MW solo si lo conoces), nunca la URL ni el razonamiento del primero, y responde `no`
-   o `sí: <proveedor>, <rol>` a: "¿La frase afirma que un proveedor suministra las baterías o
-   es el EPC de ESTE proyecto?". Si responde `no`, o nombra a otro proveedor, la fila será
-   `sin_dato`. Su respuesta manda sobre la tuya.
+   MWh; el MW solo si lo conoces), nunca la URL ni el razonamiento del primero. La pregunta
+   depende del `campo` de la fila: `bateria` → "¿El texto dice que <proveedor> es el proveedor
+   de baterías de <proyecto>?"; `epc` → "…que <proveedor> es el EPC (contratista de
+   construcción) de <proyecto>?"; `bop` → "…que <proveedor> es el BoP (balance de planta, obras
+   civiles) de <proyecto>?". Responde `no` o `sí: <proveedor>, <rol>`. Si responde `no`, nombra
+   a otro proveedor o su `<rol>` no es el `campo` de la fila (p. ej. `sí: BYD, baterías` para una
+   fila `epc` o `bop`), la fila será `sin_dato`. Su respuesta manda sobre la tuya.
 2. **Añadir la fila** (confirmada si pasó el paso 1, si no `sin_dato`), sin leer el archivo; el
    CSV conserva su cabecera y `csv` pone las comillas:
 
@@ -123,13 +127,25 @@ with open("datos/proveedores.csv", "a", encoding="utf-8", newline="") as f:
 ```
 
 3. **Verificar lo escrito:** `PYTHONPATH=src python3 -m acera.cli verificar-datos --desde "$(date +%F)"`.
-   Cada línea es un fallo (cita ausente o corta, proveedor no nombrado en la cita, proyecto no
-   mencionado junto a ella, cifras incoherentes) o "no verificable" (la fuente no se pudo
+   Cada línea es un fallo (cita ausente o corta, proveedor no nombrado en la cita, otro
+   proyecto nombrado, rol que no es el `campo`, proyecto no mencionado junto a ella, cifras
+   incoherentes) o "no verificable" (la fuente no se pudo
    bajar). Sin salida y código 0, pasó. Verificar antes del paso 2 no sirve: no hay filas.
-4. **Arreglar o convertir, en el mismo lugar.** Ubica la línea con
-   `grep -n "^P0001,bateria," datos/proveedores.csv` (solo imprime esa línea) y reemplázala con
-   la herramienta Edit por la fila corregida o por su fila `sin_dato`. Nunca añadas un duplicado
-   ni dejes la fila fallida. Repite el paso 3 hasta que no haya salida.
+   `verificar-datos` ya compara contra todos los demás proyectos conocidos de `estado/` y sus
+   alias (un nombre contenido en otro más largo, p. ej. "BESS Arica" en "BESS Arica II", no
+   cuenta): no hay nada que hacer para eso.
+4. **Arreglar o convertir, en el mismo lugar.** Nunca leas el archivo entero ni toques filas con
+   otra `fecha` (el historial se conserva a propósito). Ubica solo la fila de hoy:
+   `grep -n "^P0001,bateria,.*,2026-12-01,confirmado," datos/proveedores.csv | cut -d: -f1`
+   (ajusta id, campo y la fecha de hoy; `fecha` va justo antes de `estado`). Si imprime más de
+   un número, añade el proveedor al patrón. Con el número `N`, usa `Read` con `offset=N` y
+   `limit=1` sobre `datos/proveedores.csv` y luego `Edit` sobre esa única línea, reemplazándola
+   por la fila corregida o por su fila `sin_dato`. Nunca añadas un duplicado ni dejes la fila
+   fallida. Repite el paso 3 hasta que no haya salida.
+
+Filas escritas a mano (en `Edit`): un campo con comas o comillas va entre comillas dobles y cada
+comilla interior se duplica (`"dijo ""sí"", y firmó"`); una fila por línea, sin saltos dentro de
+la `cita`.
 
 ## Tandas y subagentes
 
