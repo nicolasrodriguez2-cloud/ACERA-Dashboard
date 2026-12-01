@@ -95,20 +95,51 @@ ROLES = {
 NO_ES_PISTA = ("en construccion", "under construction")  # estado del proyecto, no el rol
 
 
+_ORDINALES = {"ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6}
+_ORDINAL = r"(?P<n>iii|ii|iv|vi|v|[2-6])(?![a-z0-9])"
+_SUFIJO = re.compile(rf"(?:(?:fase|etapa) )?{_ORDINAL}")  # lo que sigue a un nombre
+_NOMBRE_CON_ORDINAL = re.compile(rf"(?P<base>.+?) (?:(?:fase|etapa) )?{_ORDINAL}$")
+
+
+def _base_y_ordinal(nombre: str) -> tuple[str, int | None]:
+    """("bess arica", 2) para "bess arica ii" o "bess arica fase 2"; (nombre, None) si no hay."""
+    m = _NOMBRE_CON_ORDINAL.match(nombre)
+    return (m["base"], _ORDINALES[m["n"]]) if m else (nombre, None)
+
+
 def _nombres_en(doc: Documento, propios: Iterable[str],
                 otros: Iterable[str]) -> tuple[list[tuple[int, int]], list[tuple[str, tuple[int, int]]]]:
     """Posiciones del proyecto objetivo (`propios`) y de otros proyectos conocidos en el texto.
 
     Gana el nombre más largo: una coincidencia contenida en otra más larga (del objetivo o de
     otro proyecto) no cuenta; así "Arica" dentro de "Arica II" no es una mención de "Arica".
+    Un nombre del objetivo seguido de un ordinal (II, 2, fase 2...) tampoco cuenta si hay un
+    proyecto conocido con esa misma base y ese ordinal ("Arica 2" cuando se conoce "Arica II"):
+    es una mención de ese otro proyecto. Sin hermano conocido con ordinal, sigue siendo mención.
     """
+    otros = [normalizar(o) for o in otros]
     todas = [(s, n, True) for n in propios for s in doc.buscar(n)]
     todas += [(s, n, False) for n in otros for s in doc.buscar(n)]
     largo = lambda s: s[1] - s[0]  # noqa: E731
     firmes = [(s, n, es) for s, n, es in todas
               if not any(o[0] <= s[0] and s[1] <= o[1] and largo(o) > largo(s)
                          for o, _, _ in todas)]
-    return ([s for s, _, es in firmes if es], [(n, s) for s, n, es in firmes if not es])
+    objetivo = []
+    ajenos = [(n, s) for s, n, es in firmes if not es]
+    for s, n, es in firmes:
+        if not es:
+            continue
+        sufijo = doc.tras(s[1], _SUFIJO)
+        hermano = None
+        if sufijo:
+            ordinal = _ORDINALES[sufijo[0]["n"]]
+            hermano = next((o for o in otros if _base_y_ordinal(o) == (normalizar(n), ordinal)),
+                           None)
+        if hermano:
+            ajenos.append((hermano, (s[0], sufijo[1])))
+        else:
+            objetivo.append(s)
+    return objetivo, ajenos
 
 
 def _habla_del_rol(cita: str, campo: str, ocultar: list[tuple[int, int]],
@@ -169,12 +200,17 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
         return ["la cita no aparece en la fuente", *fallos]
 
     titular = {reg.titular, *alias.equivalentes("titular", reg.titular)} if reg.titular else set()
-    sin_mencion, cifras_malas = [], []
+    sin_nombre = not en_cita and not otros_en_cita
+    sin_mencion, cifras_malas, ambiguas = [], [], []
     for ini, fin in apariciones:
         ventana = _ventana(texto_fuente, ini, fin)
         doc = Documento(ventana)
+        en_ventana, otros_en_ventana = _nombres_en(doc, proyecto, otros)
+        if sin_nombre and otros_en_ventana:  # cita anónima en una lista o tabla de proyectos
+            ambiguas.append(otros_en_ventana[0][0])
+            continue
         cifras = cifras_coinciden(ventana, reg.mw_alm, reg.mwh)
-        menciona = (bool(_nombres_en(doc, proyecto, otros)[0])
+        menciona = (bool(en_ventana)
                     or (cifras is True and hermanos_en_region <= 1 and doc.menciona(reg.region)
                         and any(doc.menciona(t) for t in titular)))
         if not menciona:
@@ -183,6 +219,9 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
             cifras_malas.append(ventana)
         else:
             return fallos  # esta aparición cumple todo lo que depende de la ventana
+    if ambiguas:
+        fallos.append("ambiguo: la cita no nombra proyecto y la ventana menciona a otro: "
+                      f"{ambiguas[0]}")
     if len(sin_mencion) == len(apariciones):
         fallos.append(f"junto a la cita la fuente no menciona al proyecto {reg.nombre} (ni a su "
                       f"alias); el titular con la región solo vale con cifras coherentes y sin "

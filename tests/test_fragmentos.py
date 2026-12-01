@@ -75,6 +75,17 @@ def test_documento_indexa_una_vez_y_busca_varias_veces():
     assert doc.menciona("LG", min_largo=2)
 
 
+def test_documento_tras_busca_justo_despues_de_una_posicion():
+    import re
+    doc = Documento("Proyecto BESS Arica - Fase 2 avanza; BESS Arica 150 MW")
+    fin = doc.buscar("BESS Arica")[0][1]
+    m, fin_suf = doc.tras(fin, re.compile(r"(?:fase )?(?P<n>[2-6])(?![a-z0-9])"))
+    assert m["n"] == "2" and doc.texto[:fin_suf].endswith("Fase 2")
+    fin2 = doc.buscar("BESS Arica")[1][1]
+    assert doc.tras(fin2, re.compile(r"(?P<n>[2-6])(?![a-z0-9])")) is None  # "150" no es "2..."
+    assert doc.tras(len(doc.texto), re.compile(r"\w+")) is None
+
+
 # --- Alias.equivalentes ----------------------------------------------------------------------
 
 

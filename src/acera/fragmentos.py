@@ -5,8 +5,10 @@ El script baja el artículo (`red`), busca ahí los nombres de los proyectos pen
 coincidencia. Eso es lo único que Claude lee de un artículo.
 """
 import json
+import re
 import sys
 import unicodedata
+from bisect import bisect_left
 from pathlib import Path
 from typing import TextIO
 from urllib.parse import urlsplit
@@ -61,6 +63,18 @@ class Documento:
                 spans.append((self._mapa[k], self._mapa[fin - 1] + 1))
             pos = fin
         return spans
+
+    def tras(self, fin: int, patron: re.Pattern) -> tuple[re.Match, int] | None:
+        """Coincidencia de `patron` justo después de la posición `fin` del texto original.
+
+        Se busca en el texto normalizado, al inicio de lo que sigue (sin el espacio separador).
+        Devuelve (coincidencia, posición en el texto original donde termina) o None.
+        """
+        k = bisect_left(self._mapa, fin)
+        while k < len(self._norm) and self._norm[k] == " ":
+            k += 1
+        m = patron.match(self._norm, k)
+        return (m, self._mapa[m.end() - 1] + 1) if m and m.end() > k else None
 
     def menciona(self, nombre: str, min_largo: int = MIN_LARGO) -> bool:
         return bool(self.buscar(nombre, min_largo))

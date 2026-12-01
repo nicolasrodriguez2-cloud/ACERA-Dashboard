@@ -269,7 +269,7 @@ def test_mencion_solo_dentro_de_la_ventana_tampoco_cuenta_si_es_parte_de_otro_no
     texto = f"El proyecto Kimal BESS Norte avanza. {cita}."
     fallos = verificar_fila(dato(cita=cita), texto, sub("Kimal BESS"), ALIAS,
                             conocidos=["kimal bess norte"])
-    assert any("no menciona al proyecto" in f for f in fallos)
+    assert any("ambiguo" in f and "kimal bess norte" in f for f in fallos)  # y no hay mención
 
 
 LISTA = ("Adjudicaciones: Domeyko BESS — Sungrow; Kimal BESS — BYD suministrará las baterías "
@@ -349,6 +349,77 @@ def test_titular_con_region_se_desactiva_con_hermanos_en_la_region():
     assert verificar_fila(dato(cita=cita), texto, registro(), ALIAS, hermanos_en_region=1) == []
     fallos = verificar_fila(dato(cita=cita), texto, registro(), ALIAS, hermanos_en_region=2)
     assert any("no menciona al proyecto" in f for f in fallos)
+
+
+# --- R42: cita sin nombre de proyecto en una lista, y ordinales (2, II, fase 2) ---------------------
+
+
+@pytest.mark.parametrize("id_, datos_, conocidos", [
+    ("P0002", DOMEYKO, ["kimal bess", "llanos bess"]),
+    ("P0003", dict(nombre="Llanos BESS", nombre_norm="llanos bess"),
+     ["kimal bess", "domeyko bess"]),
+])
+def test_cita_sin_proyecto_en_una_lista_con_otros_proyectos_es_ambigua(id_, datos_, conocidos):
+    cita = "BYD suministrará las baterías del sistema"
+    fallos = verificar_fila(dato(id_proyecto=id_, cita=cita), LISTA, registro(**datos_), ALIAS,
+                            conocidos=conocidos)
+    assert any(f.startswith("ambiguo: la cita no nombra proyecto y la ventana menciona a otro: ")
+               for f in fallos), fallos
+
+
+def test_cita_sin_proyecto_en_una_tabla_con_otros_proyectos_es_ambigua():
+    cita = "BYD, proveedor de baterías de la planta"
+    texto = f"Domeyko BESS: Sungrow. Kimal BESS: {cita}."
+    fallos = verificar_fila(dato(id_proyecto="P0002", cita=cita), texto, registro(**DOMEYKO),
+                            ALIAS, conocidos=["kimal bess"])
+    assert any("ambiguo: la cita no nombra proyecto" in f and "kimal bess" in f for f in fallos)
+
+
+def test_cita_sin_proyecto_pasa_si_la_ventana_solo_tiene_al_objetivo():
+    cita = "BYD suministrará las baterías, según informó la empresa"
+    texto = f"{RELLENO} El proyecto Kimal BESS de Colbún es grande. {cita}. {RELLENO}"
+    assert verificar_fila(dato(cita=cita), texto, registro(), ALIAS,
+                          conocidos=["domeyko bess", "llanos bess"]) == []
+    lejos = f"Domeyko BESS avanza. {RELLENO}{RELLENO} Kimal BESS: {cita}."
+    assert verificar_fila(dato(cita=cita), lejos, registro(), ALIAS,
+                          conocidos=["domeyko bess"]) == []  # el otro está fuera de la ventana
+
+
+@pytest.mark.parametrize("escrito, conocido", [
+    ("BESS Arica 2", "bess arica ii"), ("BESS Arica II", "bess arica 2"),
+    ("BESS Arica III", "bess arica 3"), ("BESS Arica IV", "bess arica 4"),
+    ("BESS Arica Fase 2", "bess arica ii"), ("BESS Arica Etapa II", "bess arica 2"),
+    ("BESS Arica - 2", "bess arica ii"), ("BESS Arica 2", "bess arica fase 2"),
+])
+def test_ordinal_pegado_al_nombre_con_hermano_conocido_no_es_mencion_del_objetivo(
+        escrito, conocido):
+    cita = f"BYD suministrará las baterías del proyecto {escrito}"
+    fallos = verificar_fila(dato(cita=cita), f"{cita}.", sub("BESS Arica"), ALIAS,
+                            conocidos=[conocido])
+    assert any(f.startswith("la cita nombra otro proyecto: ") for f in fallos), fallos
+
+
+def test_ordinal_con_otro_numero_no_es_el_hermano_conocido():
+    cita = "BYD suministrará las baterías del proyecto BESS Arica 3"
+    assert verificar_fila(dato(cita=cita), f"{cita}.", sub("BESS Arica"), ALIAS,
+                          conocidos=["bess arica ii"]) == []  # "3" no es "ii": sigue siendo mención
+
+
+def test_limite_conocido_arica_2_sin_hermano_conocido_sigue_siendo_mencion():
+    cita = "BYD suministrará las baterías del proyecto BESS Arica 2"
+    assert verificar_fila(dato(cita=cita), f"{cita}.", sub("BESS Arica"), ALIAS,
+                          conocidos=["domeyko bess"]) == []
+
+
+def test_una_cifra_despues_del_nombre_no_se_confunde_con_un_ordinal():
+    cita = "BYD suministrará las baterías del proyecto BESS Arica 150 MW y 600 MWh"
+    reg = sub("BESS Arica", mw_alm=150.0, mwh=600.0)
+    assert verificar_fila(dato(cita=cita), f"{cita}.", reg, ALIAS,
+                          conocidos=["bess arica ii", "bess arica 2"]) == []
+    cita = "BYD suministrará las baterías del proyecto BESS Arica 200 MW y 600 MWh"
+    reg = sub("BESS Arica", mw_alm=200.0, mwh=600.0)
+    assert verificar_fila(dato(cita=cita), f"{cita}.", reg, ALIAS,
+                          conocidos=["bess arica ii"]) == []  # "200" no es "2"
 
 
 def test_cifras_de_otro_proyecto_en_la_ventana_fallan():
