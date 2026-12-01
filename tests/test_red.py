@@ -355,3 +355,46 @@ def test_descargar_funcion_y_tipo_de_resultado():
     assert isinstance(d, Descarga)
     assert (d.estado, d.texto, d.detenido, d.url_final) == (200, "hola", False, srv.url("/n"))
     assert isinstance(d.motivo, str)
+
+
+def test_redireccion_a_otro_host_revalida_su_robots():
+    with Servidor({"/robots.txt": html("User-agent: *\nDisallow: /dest", "text/plain"),
+                   "/dest": html("<p>secreto</p>")}) as destino, \
+            Servidor({"/robots.txt": ROBOTS_ABIERTO}) as origen:
+        origen._srv.rutas["/r"] = (302, {"Location": destino.url("/dest")}, b"")
+        d = sesion().descargar(origen.url("/r"))
+        assert d.texto is None and "robots" in d.motivo and d.detenido is False
+        assert destino.rutas_pedidas == ["/robots.txt"]
+    with Servidor({"/robots.txt": (403, {}, b""), "/dest": html("<p>x</p>")}) as destino, \
+            Servidor({"/robots.txt": ROBOTS_ABIERTO}) as origen:
+        origen._srv.rutas["/r"] = (302, {"Location": destino.url("/dest")}, b"")
+        d = sesion().descargar(origen.url("/r"))
+        assert d.texto is None and d.detenido is True
+        assert destino.rutas_pedidas == ["/robots.txt"]
+
+
+def test_timeout_de_15_segundos_y_limites(monkeypatch):
+    assert (red.TIMEOUT, red.MAX_BYTES, red.MAX_REDIRECCIONES, red.PAUSA_MIN) == (
+        15, 2 * 1024 * 1024, 3, 1.0)
+    vistos = []
+
+    class Falso:
+        status = 200
+        headers = {"Content-Type": "text/plain"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self, n):
+            return b""
+
+    def abrir(self, req, timeout=None, **kw):
+        vistos.append(timeout)
+        return Falso()
+
+    monkeypatch.setattr(red.urllib.request.OpenerDirector, "open", abrir)
+    sesion().descargar("http://127.0.0.1:9/x")
+    assert vistos == [15, 15]  # robots y página
