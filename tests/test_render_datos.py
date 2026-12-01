@@ -287,3 +287,61 @@ def test_hash_ausentes_ignorados(tmp_path):
     (tmp_path / "entrada" / "links.txt").write_text("l", encoding="utf-8")
     h = hash_entradas(tmp_path)
     assert h != hash_entradas(tmp_path / "vacio")
+
+
+# --- R44: grafías de un mismo titular ---
+
+def _titulares(filas, alias=None):
+    return [p["titular"] for p in armar(filas, alias=alias)["proyectos"]]
+
+
+def test_titulares_que_solo_difieren_en_mayusculas_o_puntuacion_se_unen():
+    filas = [fila(2, "A", "Engie Energía Chile S.A."), fila(3, "B", "Engie Energía Chile S.A."),
+             fila(4, "C", "ENGIE Energía Chile S.A."), fila(5, "D", "Otra Generadora SpA")]
+    assert _titulares(filas) == ["Engie Energía Chile S.A."] * 3 + ["Otra Generadora SpA"]
+
+
+def test_grafia_representativa_empate_va_al_menor_en_orden_lexicografico():
+    filas = [fila(2, "A", "ENGIE Energía Chile S.A."), fila(3, "B", "Engie Energía Chile S.A."),
+             fila(4, "C", "Engie Energía Chile SA")]
+    # una fila por grafía: gana la menor ("ENGIE…" va antes que "Engie…" en orden de código)
+    assert set(_titulares(filas)) == {"ENGIE Energía Chile S.A."}
+    # el resultado no depende del orden de las filas
+    assert set(_titulares(list(reversed(filas)))) == {"ENGIE Energía Chile S.A."}
+
+
+def test_la_grafia_mas_frecuente_gana_aunque_sea_la_mayor():
+    filas = [fila(2, "A", "Enel Green Power del Sur SpA"), fila(3, "B", "Enel Green Power del Sur SPA"),
+             fila(4, "C", "Enel Green Power del Sur SPA")]
+    assert set(_titulares(filas)) == {"Enel Green Power del Sur SPA"}
+
+
+def test_alias_de_titular_tiene_prioridad_y_agrupa_con_las_grafias_del_csv():
+    alias = Alias({("titular", "engie chile"): "Engie Energía Chile S.A."})
+    filas = [fila(2, "A", "Engie Chile"), fila(3, "B", "ENGIE Energía Chile S.A.")]
+    assert set(_titulares(filas, alias)) == {"ENGIE Energía Chile S.A."}
+
+
+def test_titular_vacio_se_conserva_vacio():
+    assert _titulares([fila(2, "A", ""), fila(3, "B", "Algo SpA")]) == ["", "Algo SpA"]
+
+
+def test_con_el_csv_real_engie_suma_1385_mw_por_titular_canonico():
+    from collections import defaultdict
+    from acera.lectura import leer_csv
+    from acera.normalizar import normalizar
+    raiz = Path(__file__).resolve().parent.parent
+    filas = leer_csv(raiz / "entrada" / "Mapa de Proyectos ACERA.csv")
+    config = leer_config(raiz / "config" / "pais.json")
+    regs, pares = asignar_ids(filas, [], Alias({}))
+    d = construir_datos(filas, regs, pares, {}, None, HOY, False, config=config, alias=Alias({}))
+    suma = defaultdict(float)
+    for p in d["proyectos"]:
+        if p["estado"] in d["estados_por_defecto"] and (p["mw"] or 0) > 0:
+            suma[p["titular"]] += p["mw"]
+    engie = {t: v for t, v in suma.items() if normalizar(t) == "engie energia chile"}
+    assert len(engie) == 1, engie  # un solo titular, no uno por grafía
+    assert abs(sum(engie.values()) - 1385) <= 1
+    # ningún par de titulares mostrados comparte la clave normalizada
+    claves = [normalizar(t) for t in suma]
+    assert len(claves) == len(set(claves))

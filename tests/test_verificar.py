@@ -612,3 +612,16 @@ def test_cli_verificar_datos_titular_con_region_solo_si_no_hay_hermanos(raiz, ca
                                  retirado=True)])
         codigo, out, _ = verificar(capsys, raiz)
     assert codigo == 0, out  # un hermano retirado no cuenta
+
+
+def test_cli_verificar_datos_hermanos_cuentan_grafias_del_mismo_titular_juntas(raiz, capsys):
+    cita = "BYD suministrará las baterías del nuevo sistema"
+    nota = f"Colbún, en Antofagasta: {cita}, de 100 MW y 400 MWh."
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{nota}</p>")}) as srv:
+        escribir_proveedores(raiz, [fila(srv.url("/n"), cita=cita)])
+        escribir_estado(raiz / "estado", [
+            registro(titular="Colbún S.A."),
+            registro(id="P0002", nombre="Sol Norte", nombre_norm="sol norte",
+                     titular="COLBÚN S.A.")])  # otra grafía del mismo titular: es hermano
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 1 and "no menciona al proyecto" in out

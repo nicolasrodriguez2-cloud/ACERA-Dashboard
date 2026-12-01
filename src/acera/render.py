@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+from collections import Counter
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -9,7 +10,7 @@ from pathlib import Path
 from acera.datos import CAMPOS, Dato
 from acera.identidad import Registro
 from acera.lectura import Fila
-from acera.normalizar import Alias, normalizar_region
+from acera.normalizar import Alias, clave_titular, normalizar_region
 
 # ---------------------------------------------------------------------------
 # Datos del dashboard
@@ -29,6 +30,22 @@ def canonizar_datos(datos: list[Dato], alias: Alias) -> list[Dato]:
     """
     return [d if d.estado == "sin_dato" else replace(d, valor=alias.canonico("proveedor", d.valor))
             for d in datos]
+
+
+def _titulares_a_mostrar(filas: list[Fila], alias: Alias | None) -> dict[str, str]:
+    """clave de titular -> la grafía que se muestra para todas las filas con esa clave.
+
+    Titulares que solo difieren en mayúsculas o puntuación ("Engie Energía Chile S.A." y "ENGIE
+    Energía Chile S.A.") son uno solo para el ranking de generadoras. La grafía es la más
+    frecuente entre las filas del CSV; a igual frecuencia, la menor en orden lexicográfico
+    (determinista, sin tocar `alias.csv`).
+    """
+    alias = alias or Alias({})
+    cuentas: dict[str, Counter] = {}
+    for f in filas:
+        cuentas.setdefault(clave_titular(alias, f.titular), Counter())[
+            alias.canonico("titular", f.titular)] += 1
+    return {clave: min(c, key=lambda g: (-c[g], g)) for clave, c in cuentas.items()}
 
 
 def _proveedor(d: Dato | None, con_interno: bool) -> dict | None:
@@ -68,9 +85,10 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
     contiene ningún dato interno, aunque `resueltos`, `discrepancias` o `sin_asociar` lo traigan.
     """
     proyectos = []
+    titulares = _titulares_a_mostrar(filas, alias)
     for f in filas:
         id_ = pares[f.fila]
-        titular = alias.canonico("titular", f.titular) if alias else f.titular.strip()
+        titular = titulares[clave_titular(alias or Alias({}), f.titular)]
         p = {"id": id_, "nombre": f.nombre, "estado": f.estado, "tecnologia": f.tecnologia,
              "mw": f.mw, "mw_alm": f.mw_alm, "mwh": f.mwh, "titular": titular,
              "region": normalizar_region(f.region)}

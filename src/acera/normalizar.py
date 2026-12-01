@@ -71,6 +71,11 @@ class Alias:
         return sorted(formas)
 
 
+def clave_titular(alias: Alias, texto: str) -> str:
+    """Clave con la que se agrupan las grafías de un titular (dashboard y verificación)."""
+    return normalizar(alias.canonico("titular", texto))
+
+
 def normalizar_region(r: str) -> str:
     try:
         return REGIONES[r.strip()]

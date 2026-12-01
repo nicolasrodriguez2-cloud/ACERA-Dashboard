@@ -21,7 +21,7 @@ from acera.datos import Dato, cargar_proveedores
 from acera.entradas import ErrorDatos, o_error
 from acera.fragmentos import Documento
 from acera.identidad import Registro, leer_estado
-from acera.normalizar import Alias, normalizar
+from acera.normalizar import Alias, clave_titular, normalizar
 from acera.red import Sesion
 
 TOLERANCIA = 0.15
@@ -255,7 +255,7 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion,
                     lambda: Alias.cargar(ruta_alias) if ruta_alias.is_file() else Alias({}))
     nombres = {r.id: {normalizar(r.nombre), *alias.equivalentes("proyecto", r.nombre)}
                for r in regs.values()}
-    titulares = Counter((normalizar(alias.canonico("titular", r.titular)), r.region)
+    titulares = Counter((clave_titular(alias, r.titular), r.region)
                         for r in regs.values() if not r.retirado and r.titular)
     filas = [d for d in datos
              if d.estado == "confirmado" and not d.interno
@@ -284,7 +284,7 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion,
             fallos.append(f"no verificable: {_etiqueta(d)}: {d.fuente_url} ({motivo})")
             continue
         conocidos = {n for i, ns in nombres.items() if i != reg.id for n in ns}
-        hermanos = titulares[(normalizar(alias.canonico("titular", reg.titular)), reg.region)]
+        hermanos = titulares[(clave_titular(alias, reg.titular), reg.region)]
         fallos += [f"{_etiqueta(d)}: {f} ({d.fuente_url})"
                    for f in verificar_fila(d, texto, reg, alias, conocidos=conocidos,
                                            hermanos_en_region=hermanos)]
