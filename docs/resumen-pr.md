@@ -233,18 +233,8 @@ _Ninguno._
 
 _Ninguno._
 
-## Proyectos grandes sin proveedor (185)
+## Proyectos grandes sin proveedor (175)
 
-- P0893 Parque Fotovoltaico Solar Oriente · Solar Oriente SpA · Tarapacá · 4.046,1 MWh
-- P1558 Proyecto Híbrido Solar, Eólico y de Almacenamiento de Energía Llanura Solar · CI GMF II Llanura Solar ProjectCo SpA · Antofagasta · 3.831,4 MWh
-- P0803 Parque Fotovoltaico Las Cunas · Parque Solar Las Cunas SpA · Atacama · 2.768,3 MWh
-- P0813 Parque Fotovoltaico Llanos del Sol · Llanos del Sol SpA · Tarapacá · 2.657,5 MWh
-- P0679 Parque Eólico Tulipanes · Parque Eolico Tulipanes SpA · Biobío · 2.336,4 MWh
-- P0612 Parque Eólico Alto Los Muermos · Alto Los Muermos · Los Lagos · 1.307,5 MWh
-- P1737 Sistema de Almacenamiento de Energía y Línea de Transmisión GAIA · BESS GAIA CHILE SpA · Atacama · 1.163,5 MWh
-- P0915 Parque Fotovoltaico y Sistema BESS Chanqueahue · GR Las Chinchillas SpA · O'Higgins · 1.152,8 MWh
-- P1011 Parque Solar Portezuelo · Portezuelo SpA · O'Higgins · 1.128,4 MWh
-- P0060 Arena BESS · CI NMF I Arena ProjectCo SpA · Antofagasta · 1.117,4 MWh
 - P0123 BESS Parque Fotovoltaico El Romero · EL Romero SpA · Atacama · 980,0 MWh
 - P0809 Parque Fotovoltaico Libélula · Engie Energía Chile S.A. · Metropolitana · 960,1 MWh
 - P0836 Parque Fotovoltaico Monte Águila · GR PALI AIKE SPA · Biobío · 960,0 MWh
@@ -255,7 +245,17 @@ _Ninguno._
 - P0086 BESS Chaca · Colbún S.A. · Arica y Parinacota · 912,0 MWh
 - P0094 BESS Diego de Almagro Sur II · Colbún S.A. · Atacama · 912,0 MWh
 - P0899 Parque Fotovoltaico Terrazas · Andes Mainstream SpA · Antofagasta · 907,4 MWh
-- … y 165 más en pendientes.json
+- P0078 BESS Arenales · Punta del Sol SpA · Antofagasta · 900,0 MWh
+- P1738 Sistema de Almacenamiento de Energía y Línea de Transmisión Kronos · BESS Kronos Chile SpA · Atacama · 900,0 MWh
+- P1735 Sistema de Almacenamiento de Energía y Línea de Transmisión Eléctrica BESS Charruana · BESS Charruana SpA · Biobío · 888,9 MWh
+- P0910 Parque Fotovoltaico y de Almacenamiento de Energía Mediante el Uso de Baterías (BESS) Versalles II - Sector Chilicauquen · Ventana del Sol SpA · Valparaíso · 880,0 MWh
+- P0812 Parque Fotovoltaico Llanos de Rungue · UKA CHILE & CIA · Coquimbo · 840,0 MWh
+- P0825 Parque Fotovoltaico Los Rastrojos · La Serena Ocho SpA · Coquimbo · 840,0 MWh
+- P0092 BESS del Desierto · BESS del Desierto SpA · Antofagasta · 800,0 MWh
+- P0102 BESS Gran Teno · GR Algarrobo SpA · Maule · 800,0 MWh
+- P0109 BESS Las Salinas · Enel Green Power Chile S.A. · Antofagasta · 800,0 MWh
+- P0760 Parque Fotovoltaico El Pitotoy · PFV EL PITOTOY SPA · Atacama · 800,0 MWh
+- … y 155 más en pendientes.json
 
 ## Avisos de los datos (0)
 
@@ -269,4 +269,4 @@ _Ninguno._
 
 _Ninguno._
 
-405 pendientes por investigar
+395 pendientes por investigar
