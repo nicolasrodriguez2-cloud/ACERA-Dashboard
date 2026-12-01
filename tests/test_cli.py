@@ -423,9 +423,12 @@ def test_proveedores_sin_columnas_alerta(raiz, correr):
     comprobar_aborto(raiz, correr, foto(raiz), "columnas faltantes")
 
 
-def test_falla_en_el_render_no_cambia_ninguna_salida(raiz, correr):
+def test_falla_en_el_render_no_cambia_ninguna_salida(raiz, correr, tmp_path, monkeypatch):
     assert correr(raiz, "procesar")[0] == 0
-    editar(raiz, "datos/byd_interno.csv", "proveedor_baterias,200", "proveedor_baterias,nan")
+    mala = tmp_path / "plantilla_mala"  # a la plantilla le faltan marcadores: el render falla
+    shutil.copytree(PLANTILLA, mala)
+    (mala / "dashboard.html").write_text("<html><!--DATOS--></html>", encoding="utf-8")
+    monkeypatch.setenv("ACERA_PLANTILLA", str(mala))
     antes = foto(raiz)
     comprobar_aborto(raiz, correr, antes, "No se pudo generar el dashboard", fecha="2026-12-20")
 

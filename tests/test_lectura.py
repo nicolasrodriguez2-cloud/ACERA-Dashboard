@@ -93,3 +93,21 @@ def test_delimitador_distinto_de_coma_se_detecta_y_no_lista_las_17_columnas(tmp_
     texto = str(exc.value)
     assert nombre in texto and "separado por comas" in texto
     assert "Columnas faltantes" not in texto and "Potencia Neta" not in texto
+
+
+@pytest.mark.parametrize("texto", ["nan", "inf", "-5", "1e3", "1_000", "1,234.5", "abc"])
+def test_una_cifra_que_no_es_un_numero_plano_se_informa_con_fila_nombre_y_columna(tmp_path, texto):
+    ruta = tmp_path / "mala.csv"
+    ruta.write_text(_fila_csv({"Nombre": "Alfa BESS", "Capacidad Almacenamiento [MWh]": texto}),
+                    encoding="utf-8-sig")
+    with pytest.raises(ValueError) as exc:
+        leer_csv(ruta)
+    mensaje = str(exc.value)
+    assert "fila 2 (Alfa BESS) Capacidad Almacenamiento [MWh]" in mensaje and texto in mensaje
+
+
+def test_las_cifras_vacias_siguen_siendo_sin_dato(tmp_path):
+    ruta = tmp_path / "vacia.csv"
+    ruta.write_text(_fila_csv({"Nombre": "X"}), encoding="utf-8-sig")
+    (f,) = leer_csv(ruta)
+    assert (f.mw, f.mw_alm, f.mwh) == (None, None, None)

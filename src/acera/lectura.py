@@ -45,6 +45,9 @@ class Fila:
 
 PISTA = "exporta de nuevo con el botón del mapa: CSV UTF-8 separado por comas."
 DELIMITADORES = ((";", "punto y coma"), ("\t", "tabulador"))
+COLUMNAS_CIFRAS = ("Potencia Neta [MW]", "Potencia Almacenamiento [MW]",
+                   "Capacidad Almacenamiento [MWh]")
+MAX_INVALIDAS = 10
 
 
 def _limpio(texto: str) -> str:
@@ -74,8 +77,16 @@ def _leer(ruta: Path) -> list[Fila]:
                 if any(sep in c for c in campos):
                     raise ValueError(f"{ruta.name}: el CSV está separado por {nombre}; {PISTA}")
             raise EsquemaError(faltantes)
-        return [
-            Fila(
+        filas, invalidas = [], []
+        for n, r in enumerate(lector, start=2):
+            cifras = []
+            for columna in COLUMNAS_CIFRAS:
+                texto = _limpio(r[columna])
+                valor = parse_numero(texto)
+                if texto and valor is None:
+                    invalidas.append(f"fila {n} ({_limpio(r['Nombre'])}) {columna}: «{texto}»")
+                cifras.append(valor)
+            filas.append(Fila(
                 fila=n,
                 nombre=_limpio(r["Nombre"]),
                 estado=_limpio(r["Estado"]),
@@ -88,9 +99,11 @@ def _leer(ruta: Path) -> list[Fila]:
                 clasificacion=_limpio(r["Clasificación"]),
                 url_seia=_limpio(r["Url SEIA"]),
                 incluye_almacenamiento=_limpio(r["Incluye Almacenamiento"]) == "Sí",
-                mw=parse_numero(r["Potencia Neta [MW]"]),
-                mw_alm=parse_numero(r["Potencia Almacenamiento [MW]"]),
-                mwh=parse_numero(r["Capacidad Almacenamiento [MWh]"]),
-            )
-            for n, r in enumerate(lector, start=2)
-        ]
+                mw=cifras[0], mw_alm=cifras[1], mwh=cifras[2]))
+    if invalidas:
+        listado = "; ".join(invalidas[:MAX_INVALIDAS])
+        resto = f" (y {len(invalidas) - MAX_INVALIDAS} más)" if len(invalidas) > MAX_INVALIDAS else ""
+        raise ValueError(
+            f"{ruta.name}: cifras que no son números válidos (NaN, infinito, negativos, notación "
+            f"científica u otro formato) en {len(invalidas)} celda(s): {listado}{resto}")
+    return filas
