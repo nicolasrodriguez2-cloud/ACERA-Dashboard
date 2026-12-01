@@ -328,3 +328,26 @@ def test_con_el_csv_real_engie_suma_1385_mw_por_titular_canonico():
     # ningún par de titulares mostrados comparte la clave normalizada
     claves = [normalizar(t) for t in suma]
     assert len(claves) == len(set(claves))
+
+
+def test_hash_incluye_la_config_y_los_archivos_de_la_plantilla(tmp_path):
+    """B4: tras cambiar la config o la plantilla, `render` y `--solo-si-cambio` reconstruyen."""
+    arbol(tmp_path)
+    (tmp_path / "config").mkdir()
+    (tmp_path / "plantilla" / "tests").mkdir(parents=True)
+    escritos = {"config/pais.json": "{}", "plantilla/app.js": "a", "plantilla/mapa.js": "m",
+                "plantilla/metricas.js": "x", "plantilla/dashboard.html": "h",
+                "plantilla/dashboard.css": "c", "plantilla/regiones.json": "[]"}
+    for rel, texto in escritos.items():
+        (tmp_path / rel).write_text(texto, encoding="utf-8")
+    base = hash_entradas(tmp_path)
+    for rel in escritos:
+        ruta = tmp_path / rel
+        ruta.write_text(escritos[rel] + "!", encoding="utf-8")
+        assert hash_entradas(tmp_path) != base, rel
+        ruta.write_text(escritos[rel], encoding="utf-8")
+        assert hash_entradas(tmp_path) == base
+    # las pruebas de la plantilla y otros archivos no son entradas
+    (tmp_path / "plantilla" / "tests" / "humo.test.mjs").write_text("t", encoding="utf-8")
+    (tmp_path / "plantilla" / "LEEME.md").write_text("t", encoding="utf-8")
+    assert hash_entradas(tmp_path) == base

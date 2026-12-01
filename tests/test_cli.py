@@ -798,6 +798,26 @@ def test_resumen_sin_problemas_de_datos_no_trae_avisos(raiz, correr):
     assert "## Avisos de los datos (0)\n\n_Ninguno._" in leer(raiz, "docs/resumen-pr.md")
 
 
+def test_render_y_solo_si_cambio_reconstruyen_tras_cambiar_la_config_o_la_plantilla(
+        raiz, correr, monkeypatch):
+    shutil.copytree(PLANTILLA, raiz / "plantilla", ignore=shutil.ignore_patterns("tests"))
+    monkeypatch.setenv("ACERA_PLANTILLA", str(raiz / "plantilla"))
+    assert correr(raiz, "procesar")[0] == 0
+    assert correr(raiz, "render")[1].strip().endswith("Sin cambios")
+    editar(raiz, "config/pais.json", '"umbral_mwh": 100', '"umbral_mwh": 450')
+    codigo, out, _ = correr(raiz, "render")
+    assert codigo == 0 and "Sin cambios" not in out
+    assert leer(raiz, "estado/entradas.sha256") == hash_entradas(raiz) + "\n"
+    with open(raiz / "plantilla" / "dashboard.css", "a", encoding="utf-8") as f:
+        f.write("\n/* cambio */\n")
+    codigo, out, _ = correr(raiz, "render")
+    assert codigo == 0 and "Sin cambios" not in out and "/* cambio */" in leer(raiz, "dashboard.html")
+    assert correr(raiz, "render")[1].strip().endswith("Sin cambios")
+    with open(raiz / "plantilla" / "app.js", "a", encoding="utf-8") as f:
+        f.write("\n// cambio\n")
+    assert "Sin cambios" not in correr(raiz, "procesar", "--solo-si-cambio")[1]
+
+
 # --- CSV real ---------------------------------------------------------------
 
 

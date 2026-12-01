@@ -96,14 +96,21 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
     }
 
 
-def hash_entradas(raiz: Path) -> str:
-    """sha256 de las entradas que determinan el dashboard (ruta relativa + contenido).
+PLANTILLA_HASH = ("*.js", "*.html", "*.css", "regiones.json")
 
-    CSV del mapa, boletines, links y `datos/*.csv` salvo la matriz, que se deriva de los
-    boletines. Los archivos ausentes se ignoran.
+
+def hash_entradas(raiz: Path) -> str:
+    """sha256 de lo que determina el dashboard (ruta relativa + contenido).
+
+    CSV del mapa, boletines, links y `datos/*.csv` salvo la matriz (que se deriva de los
+    boletines), más `config/pais.json` y los archivos de `plantilla/` (`*.js`, `*.html`,
+    `*.css`, `regiones.json`; no sus pruebas): así `render` y `procesar --solo-si-cambio`
+    reconstruyen también tras cambiar la configuración o la página. Los archivos ausentes se
+    ignoran. Siempre se mira `<raiz>/plantilla`, aunque el CLI use otra con `ACERA_PLANTILLA`.
     """
     raiz = Path(raiz)
-    rutas = [raiz / "entrada" / "Mapa de Proyectos ACERA.csv", raiz / "entrada" / "links.txt"]
+    rutas = [raiz / "entrada" / "Mapa de Proyectos ACERA.csv", raiz / "entrada" / "links.txt",
+             raiz / "config" / "pais.json"]
     boletines = raiz / "entrada" / "boletines"
     if boletines.is_dir():
         rutas += [r for r in boletines.iterdir() if r.is_file()]
@@ -111,6 +118,10 @@ def hash_entradas(raiz: Path) -> str:
     if datos.is_dir():
         rutas += [r for r in datos.glob("*.csv")
                   if r.is_file() and r.name != "matriz_energia.csv"]
+    plantilla = raiz / "plantilla"
+    if plantilla.is_dir():
+        for patron in PLANTILLA_HASH:
+            rutas += [r for r in plantilla.glob(patron) if r.is_file()]
     h = hashlib.sha256()
     for ruta in sorted({r for r in rutas if r.is_file()}):
         rel = ruta.relative_to(raiz).as_posix().encode("utf-8")
