@@ -1,13 +1,19 @@
 """Verifica que cada fila pública `confirmado` de proveedores.csv diga lo que su fuente dice.
 
-Es la segunda defensa contra un dato falso (la primera es el protocolo de investigación): la
-`cita` debe estar en la página, la página debe nombrar al proyecto (o al titular y su región) y
-al proveedor, y las cifras de MW/MWh que traiga junto a la cita no pueden contradecir al CSV.
-Una fuente que no se puede descargar no se da por buena: queda "no verificable" y la mira una
-persona.
+Es la segunda defensa contra un dato falso (la primera es el protocolo de investigación). Todo
+se ata a la `cita` y a su ventana de ±300 caracteres en la fuente, no a la página entera: la
+cita debe aparecer, tener al menos 6 palabras, nombrar al proveedor y hablar del rol de la fila
+(batería, EPC o BoP); el proyecto debe estar en la cita o su ventana (un nombre que es parte de
+otro proyecto más largo no cuenta, y una cita que nombra a otro proyecto sin nombrar al
+objetivo falla); las cifras de MW/MWh de la ventana no pueden contradecir al CSV. El titular
+junto a la región solo cuenta con cifras coherentes y si no hay otro proyecto activo suyo en esa
+región. Una fuente que no se puede descargar no se da por buena: queda "no verificable" y la
+mira una persona.
 """
 import re
+from collections import Counter
 from datetime import date
+from collections.abc import Iterable
 from pathlib import Path
 from typing import TextIO
 
@@ -15,7 +21,7 @@ from acera.datos import Dato, cargar_proveedores
 from acera.entradas import ErrorDatos, o_error
 from acera.fragmentos import Documento
 from acera.identidad import Registro, leer_estado
-from acera.normalizar import Alias
+from acera.normalizar import Alias, normalizar
 from acera.red import Sesion
 
 TOLERANCIA = 0.15
@@ -78,11 +84,51 @@ def cifras_coinciden(texto: str, mw: float | None, mwh: float | None,
                for u, v in cifras)
 
 
+ROLES = {
+    "bateria": ("bateria", "baterias", "battery", "batteries", "bess", "almacenamiento",
+                "storage", "celdas", "cells"),
+    "epc": ("epc", "ingenieria", "procura", "procurement", "construccion", "constructora",
+            "contratista", "contractor", "construction", "construira", "construye"),
+    "bop": ("bop", "balance of plant", "balance de planta", "obras civiles", "civil works",
+            "balance de sistema"),
+}
+NO_ES_PISTA = ("en construccion", "under construction")  # estado del proyecto, no el rol
+
+
+def _nombres_en(doc: Documento, propios: Iterable[str],
+                otros: Iterable[str]) -> tuple[list[tuple[int, int]], list[tuple[str, tuple[int, int]]]]:
+    """Posiciones del proyecto objetivo (`propios`) y de otros proyectos conocidos en el texto.
+
+    Gana el nombre más largo: una coincidencia contenida en otra más larga (del objetivo o de
+    otro proyecto) no cuenta; así "Arica" dentro de "Arica II" no es una mención de "Arica".
+    """
+    todas = [(s, n, True) for n in propios for s in doc.buscar(n)]
+    todas += [(s, n, False) for n in otros for s in doc.buscar(n)]
+    largo = lambda s: s[1] - s[0]  # noqa: E731
+    firmes = [(s, n, es) for s, n, es in todas
+              if not any(o[0] <= s[0] and s[1] <= o[1] and largo(o) > largo(s)
+                         for o, _, _ in todas)]
+    return ([s for s, _, es in firmes if es], [(n, s) for s, n, es in firmes if not es])
+
+
+def _habla_del_rol(cita: str, campo: str, ocultar: list[tuple[int, int]],
+                   doc_cita: Documento) -> bool:
+    """¿La cita tiene alguna pista del rol `campo`? Se ignoran los nombres de proyectos y de
+    proveedores (BESS, Storage...) y el estado "en construcción"."""
+    letras = list(cita)
+    spans = [*ocultar, *(s for n in NO_ES_PISTA for s in doc_cita.buscar(n, min_largo=1))]
+    for ini, fin in spans:
+        letras[ini:fin] = " " * (fin - ini)
+    limpio = Documento("".join(letras))
+    return any(limpio.menciona(pista, min_largo=2) for pista in ROLES[campo])
+
+
 def _ventana(texto: str, ini: int, fin: int) -> str:
     return texto[max(0, ini - CONTEXTO_CIFRAS):fin + CONTEXTO_CIFRAS]
 
 
-def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias) -> list[str]:
+def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *,
+                   conocidos: Iterable[str] = (), hermanos_en_region: int = 0) -> list[str]:
     """Fallos de una fila pública confirmada frente al texto de su fuente (vacía si pasa).
 
     Cada comprobación va atada a la cita, no a la página entera (una página con varios
@@ -101,23 +147,35 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias) -
     if len(dato.cita.split()) < MIN_PALABRAS_CITA:
         fallos.append(f"la cita tiene menos de {MIN_PALABRAS_CITA} palabras")
 
+    cita = Documento(dato.cita)
     proveedor = {dato.valor, *alias.equivalentes("proveedor", dato.valor)}
-    if not any(Documento(dato.cita).menciona(p, min_largo=2) for p in proveedor):
+    spans_proveedor = [s for p in proveedor for s in cita.buscar(p, min_largo=2)]
+    if not spans_proveedor:
         fallos.append(f"la cita no nombra al proveedor {dato.valor}")
+
+    proyecto = {reg.nombre, *alias.equivalentes("proyecto", reg.nombre)}
+    propias = {normalizar(n) for n in proyecto}
+    otros = sorted({normalizar(c) for c in conocidos} - propias - {""})
+    en_cita, otros_en_cita = _nombres_en(cita, proyecto, otros)
+    if otros_en_cita and not en_cita:
+        fallos.append(f"la cita nombra otro proyecto: {otros_en_cita[0][0]}")
+    if dato.campo in ROLES and not _habla_del_rol(
+            dato.cita, dato.campo,
+            [*spans_proveedor, *en_cita, *(s for _, s in otros_en_cita)], cita):
+        fallos.append(f"la cita no habla del rol {dato.campo}")
 
     apariciones = Documento(texto_fuente).buscar(dato.cita, min_largo=1)
     if not apariciones:
         return ["la cita no aparece en la fuente", *fallos]
 
-    proyecto = {reg.nombre, *alias.equivalentes("proyecto", reg.nombre)}
     titular = {reg.titular, *alias.equivalentes("titular", reg.titular)} if reg.titular else set()
     sin_mencion, cifras_malas = [], []
     for ini, fin in apariciones:
         ventana = _ventana(texto_fuente, ini, fin)
         doc = Documento(ventana)
         cifras = cifras_coinciden(ventana, reg.mw_alm, reg.mwh)
-        menciona = (any(doc.menciona(n) for n in proyecto)
-                    or (cifras is True and doc.menciona(reg.region)
+        menciona = (bool(_nombres_en(doc, proyecto, otros)[0])
+                    or (cifras is True and hermanos_en_region <= 1 and doc.menciona(reg.region)
                         and any(doc.menciona(t) for t in titular)))
         if not menciona:
             sin_mencion.append(ventana)
@@ -127,7 +185,8 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias) -
             return fallos  # esta aparición cumple todo lo que depende de la ventana
     if len(sin_mencion) == len(apariciones):
         fallos.append(f"junto a la cita la fuente no menciona al proyecto {reg.nombre} (ni a su "
-                      f"alias); el titular con la región solo vale si las cifras coinciden")
+                      f"alias); el titular con la región solo vale con cifras coherentes y sin "
+                      f"otro proyecto suyo en la región")
     if cifras_malas:
         fallos.append("las cifras junto a la cita ("
                       + ", ".join(f"{v:g} {u.replace('mwh', 'MWh').replace('mw', 'MW')}"
@@ -155,6 +214,10 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion,
     ruta_alias = raiz / "datos" / "alias.csv"
     alias = o_error("datos/alias.csv",
                     lambda: Alias.cargar(ruta_alias) if ruta_alias.is_file() else Alias({}))
+    nombres = {r.id: {normalizar(r.nombre), *alias.equivalentes("proyecto", r.nombre)}
+               for r in regs.values()}
+    titulares = Counter((normalizar(alias.canonico("titular", r.titular)), r.region)
+                        for r in regs.values() if not r.retirado and r.titular)
     filas = [d for d in datos
              if d.estado == "confirmado" and not d.interno
              and (desde is None or d.fecha >= desde.isoformat())]
@@ -181,8 +244,11 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion,
         if texto is None:
             fallos.append(f"no verificable: {_etiqueta(d)}: {d.fuente_url} ({motivo})")
             continue
+        conocidos = {n for i, ns in nombres.items() if i != reg.id for n in ns}
+        hermanos = titulares[(normalizar(alias.canonico("titular", reg.titular)), reg.region)]
         fallos += [f"{_etiqueta(d)}: {f} ({d.fuente_url})"
-                   for f in verificar_fila(d, texto, reg, alias)]
+                   for f in verificar_fila(d, texto, reg, alias, conocidos=conocidos,
+                                           hermanos_en_region=hermanos)]
     print(f"Verificación: {len(filas)} fila(s) pública(s) confirmada(s), "
           f"{len(textos)} fuente(s) distinta(s), {len(fallos)} fallo(s).", file=err)
     return fallos

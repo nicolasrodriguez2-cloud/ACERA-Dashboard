@@ -238,6 +238,119 @@ def test_cita_repetida_basta_una_aparicion_cerca_del_proyecto():
                for f in verificar_fila(dato(id_proyecto="P0003", cita=cita), texto, tercero, ALIAS))
 
 
+# --- R41: nombres más largos, otro proyecto en la cita, rol y hermanos en la región ---------------
+
+
+def sub(nombre: str, **kw) -> Registro:
+    return registro(nombre=nombre, nombre_norm=nombre.lower(), **kw)
+
+
+@pytest.mark.parametrize("objetivo, largo", [
+    ("BESS Arica", "BESS Arica II"), ("Domeyko", "Domeyko II"),
+    ("Oasis", "Oasis de Atacama"), ("Kimal", "Kimal BESS"),
+])
+def test_nombre_dentro_de_un_proyecto_mas_largo_no_es_mencion(objetivo, largo):
+    cita = f"BYD suministrará las baterías del proyecto {largo}"
+    fallos = verificar_fila(dato(cita=cita), f"{cita}.", sub(objetivo), ALIAS,
+                            conocidos=[largo.lower()])
+    assert any("la cita nombra otro proyecto" in f for f in fallos), fallos
+    # sin conocidos (llamada antigua) no se distingue: comportamiento anterior
+    assert verificar_fila(dato(cita=cita), f"{cita}.", sub(objetivo), ALIAS) == []
+
+
+def test_el_nombre_mas_largo_gana_tambien_cuando_el_objetivo_es_el_largo():
+    cita = "BYD suministrará las baterías del proyecto Domeyko II"
+    assert verificar_fila(dato(cita=cita), f"{cita}.", sub("Domeyko II"), ALIAS,
+                          conocidos=["domeyko"]) == []
+
+
+def test_mencion_solo_dentro_de_la_ventana_tampoco_cuenta_si_es_parte_de_otro_nombre():
+    cita = "BYD suministrará las baterías, según informó la empresa"
+    texto = f"El proyecto Kimal BESS Norte avanza. {cita}."
+    fallos = verificar_fila(dato(cita=cita), texto, sub("Kimal BESS"), ALIAS,
+                            conocidos=["kimal bess norte"])
+    assert any("no menciona al proyecto" in f for f in fallos)
+
+
+LISTA = ("Adjudicaciones: Domeyko BESS — Sungrow; Kimal BESS — BYD suministrará las baterías "
+         "del sistema; Llanos BESS — Huawei.")
+OTROS = ["kimal bess", "llanos bess", "domeyko bess"]
+
+
+def test_cita_que_nombra_otro_proyecto_falla_aunque_el_objetivo_este_cerca():
+    cita = "Kimal BESS — BYD suministrará las baterías del sistema"
+    fallos = verificar_fila(dato(id_proyecto="P0002", cita=cita), LISTA,
+                            registro(**DOMEYKO), ALIAS, conocidos=OTROS)
+    assert any("la cita nombra otro proyecto: kimal bess" in f for f in fallos), fallos
+    assert verificar_fila(dato(cita=cita), LISTA, registro(), ALIAS,
+                          conocidos=["domeyko bess", "llanos bess"]) == []  # Kimal sí
+
+
+def test_cita_que_nombra_al_objetivo_en_la_lista_pasa():
+    texto = ("Adjudicaciones: Domeyko BESS — BYD suministrará las baterías del sistema; "
+             "Kimal BESS — Sungrow.")
+    cita = "Domeyko BESS — BYD suministrará las baterías del sistema"
+    assert verificar_fila(dato(id_proyecto="P0002", cita=cita), texto, registro(**DOMEYKO),
+                          ALIAS, conocidos=["kimal bess"]) == []
+
+
+def test_cita_que_nombra_al_objetivo_y_a_otro_proyecto_pasa():
+    cita = "Kimal BESS y Domeyko BESS: BYD suministrará las baterías"
+    assert verificar_fila(dato(id_proyecto="P0002", cita=cita), f"{cita}.",
+                          registro(**DOMEYKO), ALIAS, conocidos=["kimal bess"]) == []
+
+
+def test_alias_del_objetivo_no_cuenta_como_otro_proyecto():
+    cita = "BYD suministrará las baterías de BESS Kimal"
+    assert verificar_fila(dato(cita=cita), f"{cita}.", registro(), ALIAS,
+                          conocidos=["bess kimal", "domeyko bess"]) == []
+
+
+CITAS_ROL = {
+    "bateria": "BYD suministrará las baterías del proyecto Kimal BESS",
+    "epc": "Sacyr será el contratista EPC del proyecto Kimal BESS",
+    "bop": "Sacyr ejecutará las obras civiles y el balance de planta del proyecto Kimal BESS",
+}
+
+
+@pytest.mark.parametrize("campo", ["bateria", "epc", "bop"])
+def test_cita_legitima_de_cada_rol_pasa(campo):
+    cita = CITAS_ROL[campo]
+    valor = "BYD" if campo == "bateria" else "Sacyr"
+    assert verificar_fila(dato(campo=campo, valor=valor, cita=cita), f"{cita}.", registro(),
+                          ALIAS) == []
+
+
+@pytest.mark.parametrize("campo, cita_de", [
+    ("epc", "bateria"), ("bop", "bateria"), ("bateria", "epc"), ("bateria", "bop"),
+    ("epc", "bop"), ("bop", "epc"),
+])
+def test_rol_de_la_cita_distinto_del_campo_falla(campo, cita_de):
+    cita = CITAS_ROL[cita_de]
+    valor = "BYD" if cita_de == "bateria" else "Sacyr"
+    fallos = verificar_fila(dato(campo=campo, valor=valor, cita=cita), f"{cita}.", registro(),
+                            ALIAS)
+    assert f"la cita no habla del rol {campo}" in fallos, fallos
+
+
+def test_el_estado_en_construccion_y_el_nombre_del_proyecto_no_son_pistas_de_rol():
+    cita = "BYD suministrará las baterías del proyecto Kimal BESS en construcción"
+    fallos = verificar_fila(dato(campo="epc", cita=cita), f"{cita}.", registro(), ALIAS)
+    assert "la cita no habla del rol epc" in fallos
+    cita = "Trina Storage será el contratista EPC del proyecto Kimal BESS"
+    fallos = verificar_fila(dato(campo="bateria", valor="Trina Storage", cita=cita),
+                            f"{cita}.", registro(), ALIAS)
+    assert "la cita no habla del rol bateria" in fallos  # ni "BESS" ni "Storage" lo son
+
+
+def test_titular_con_region_se_desactiva_con_hermanos_en_la_region():
+    cita = "BYD suministrará las baterías del nuevo sistema"
+    texto = f"Colbún, en Antofagasta: {cita}, de 100 MW y 400 MWh."
+    assert verificar_fila(dato(cita=cita), texto, registro(), ALIAS, hermanos_en_region=1) == []
+    fallos = verificar_fila(dato(cita=cita), texto, registro(), ALIAS, hermanos_en_region=2)
+    assert any("no menciona al proyecto" in f for f in fallos)
+
+
 def test_cifras_de_otro_proyecto_en_la_ventana_fallan():
     cita = "BYD suministrará las baterías del proyecto"
     texto = f"Kimal BESS: {cita}, de 900 MW y 2.000 MWh."
@@ -323,7 +436,7 @@ def test_cli_verificar_datos_fuente_inaccesible_es_no_verificable_y_cuenta_como_
     with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": (403, {}, b"no")}) as bloqueado, \
             Servidor({"/robots.txt": ROBOTS_ABIERTO, "/m": html(f"<p>{NOTA}</p>")}) as bueno:
         escribir_proveedores(raiz, [fila(bloqueado.url("/n")),
-                                    fila(bueno.url("/m"), campo="epc"),
+                                    fila(bueno.url("/m")),
                                     fila(bloqueado.url("/n"), campo="bop")])
         codigo, out, _ = verificar(capsys, raiz)
     assert codigo == 1
@@ -366,7 +479,7 @@ def test_cli_verificar_datos_ignora_internos_sin_dato_y_repite_url_una_vez(raiz,
     with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{NOTA}</p>")}) as srv:
         escribir_proveedores(raiz, [
             fila(srv.url("/n")),
-            fila(srv.url("/n"), campo="epc", valor="BYD"),
+            fila(srv.url("/n")),
             fila("byd_interno", tipo_fuente="interno", cita="nota interna", campo="bop"),
             fila("", estado="sin_dato", valor="", cita="", tipo_fuente="", campo="bop",
                  revisar_desde="2027-02-28"),
@@ -393,3 +506,38 @@ def test_cli_verificar_datos_entradas_incorrectas(raiz, capsys):
     assert codigo == 1 and "proveedores.csv" in err and "Traceback" not in err
     with pytest.raises(SystemExit):  # argparse: fecha mal escrita
         verificar(capsys, raiz, "--desde", "ayer")
+
+
+def test_cli_verificar_datos_nombre_dentro_de_otro_proyecto_conocido_falla(raiz, capsys):
+    escribir_estado(raiz / "estado", [
+        registro(nombre="BESS Arica", nombre_norm="bess arica"),
+        registro(id="P0002", nombre="BESS Arica II", nombre_norm="bess arica ii",
+                 titular="Engie", region="Tarapacá")])
+    cita = "BYD suministrará las baterías del proyecto BESS Arica II"
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{cita}.</p>")}) as srv:
+        escribir_proveedores(raiz, [fila(srv.url("/n"), cita=cita)])
+        codigo, out, _ = verificar(capsys, raiz)
+        assert codigo == 1 and "la cita nombra otro proyecto: bess arica ii" in out
+        escribir_proveedores(raiz, [fila(srv.url("/n"), id_proyecto="P0002", cita=cita)])
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 0, out  # la misma frase sí es de BESS Arica II
+
+
+def test_cli_verificar_datos_titular_con_region_solo_si_no_hay_hermanos(raiz, capsys):
+    cita = "BYD suministrará las baterías del nuevo sistema"
+    nota = f"Colbún, en Antofagasta: {cita}, de 100 MW y 400 MWh."
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{nota}</p>")}) as srv:
+        escribir_proveedores(raiz, [fila(srv.url("/n"), cita=cita)])
+        # fixture: P0001 y P0002 son de Colbún en Antofagasta, ambos activos
+        codigo, out, _ = verificar(capsys, raiz)
+        assert codigo == 1 and "no menciona al proyecto" in out
+        escribir_estado(raiz / "estado", [
+            registro(), registro(id="P0002", nombre="Sol Norte", nombre_norm="sol norte",
+                                 titular="Engie")])
+        codigo, out, _ = verificar(capsys, raiz)
+        assert codigo == 0, out
+        escribir_estado(raiz / "estado", [
+            registro(), registro(id="P0002", nombre="Sol Norte", nombre_norm="sol norte",
+                                 retirado=True)])
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 0, out  # un hermano retirado no cuenta
