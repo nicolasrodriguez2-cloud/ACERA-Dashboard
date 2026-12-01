@@ -235,26 +235,26 @@ _Ninguno._
 
 ## Proyectos grandes sin proveedor (175)
 
-- P0123 BESS Parque Fotovoltaico El Romero · EL Romero SpA · Atacama · 980,0 MWh
 - P0809 Parque Fotovoltaico Libélula · Engie Energía Chile S.A. · Metropolitana · 960,1 MWh
-- P0836 Parque Fotovoltaico Monte Águila · GR PALI AIKE SPA · Biobío · 960,0 MWh
-- P0099 BESS Estela · Tamarugal Solar SpA · Tarapacá · 935,0 MWh
-- P0240 Copiapó Solar · Copiapó Solar SpA · Atacama · 932,0 MWh
-- P0914 Parque fotovoltaico y línea de transmisión Pita Solar · Parque Fotovoltaico Pita Solar SpA · Tarapacá · 924,0 MWh
-- P0100 BESS Estepa II · Estepa Solar SpA · Antofagasta · 920,0 MWh
-- P0086 BESS Chaca · Colbún S.A. · Arica y Parinacota · 912,0 MWh
-- P0094 BESS Diego de Almagro Sur II · Colbún S.A. · Atacama · 912,0 MWh
-- P0899 Parque Fotovoltaico Terrazas · Andes Mainstream SpA · Antofagasta · 907,4 MWh
-- P0078 BESS Arenales · Punta del Sol SpA · Antofagasta · 900,0 MWh
-- P1738 Sistema de Almacenamiento de Energía y Línea de Transmisión Kronos · BESS Kronos Chile SpA · Atacama · 900,0 MWh
-- P1735 Sistema de Almacenamiento de Energía y Línea de Transmisión Eléctrica BESS Charruana · BESS Charruana SpA · Biobío · 888,9 MWh
-- P0910 Parque Fotovoltaico y de Almacenamiento de Energía Mediante el Uso de Baterías (BESS) Versalles II - Sector Chilicauquen · Ventana del Sol SpA · Valparaíso · 880,0 MWh
-- P0812 Parque Fotovoltaico Llanos de Rungue · UKA CHILE & CIA · Coquimbo · 840,0 MWh
-- P0825 Parque Fotovoltaico Los Rastrojos · La Serena Ocho SpA · Coquimbo · 840,0 MWh
 - P0092 BESS del Desierto · BESS del Desierto SpA · Antofagasta · 800,0 MWh
-- P0102 BESS Gran Teno · GR Algarrobo SpA · Maule · 800,0 MWh
-- P0109 BESS Las Salinas · Enel Green Power Chile S.A. · Antofagasta · 800,0 MWh
-- P0760 Parque Fotovoltaico El Pitotoy · PFV EL PITOTOY SPA · Atacama · 800,0 MWh
+- P0773 Parque Fotovoltaico Estepa Solar · Atlas Energía Dos SpA · Antofagasta · 752,0 MWh
+- P1623 Quillagua II: Parque Fotovoltaico + BESS de 105 MW · Parque Fotovoltaico Nuevo Quillagua SpA · Antofagasta · 651,0 MWh
+- P0052 Andes IV · Andes Solar IV SpA · Antofagasta · 650,0 MWh
+- P0089 BESS Coya · ENGIE Energía Chile S.A. · Antofagasta · 630,6 MWh
+- P1622 Quillagua BESS 95MW · Parque Fotovoltaico Nuevo Quillagua SpA · Antofagasta · 589,0 MWh
+- P0132 BESS Tocopilla ·  · Antofagasta · 580,0 MWh
+- P1052 PFV Andes Solar IIb · Andes Solar SpA · Antofagasta · 562,5 MWh
+- P0051 Andes III (Etapa 1) · Andes Solar SPA · Antofagasta · 513,9 MWh
+- P0083 BESS Bolero · Bolero SpA · Antofagasta · 446,6 MWh
+- P0131 BESS - Tamaya · ENGIE Energía Chile S.A. · Antofagasta · 418,0 MWh
+- P0054 Andes Solar IIA Baterías · Andes Solar II SpA · Antofagasta · 268,8 MWh
+- P0084 BESS - Capricornio · ENGIE Energía Chile S.A. · Antofagasta · 264,2 MWh
+- P1612 PV Salvador BESS · PV Salvador S.A. · Atacama · 250,0 MWh
+- P0113 BESS Los Loros · ENGIE Energía Chile S.A. · Atacama · 230,0 MWh
+- P0120 BESS Parque Fotovoltaico Desierto de Atacama · Copiapó Solar SpA · Atacama · 220,0 MWh
+- P0029 Ampliación de Sistema de almacenamiento de energía BESS-ALFALFAL I (Ex Virtual Reservoir Etapa 2 (VR2)) · AES Andes S.A. · Metropolitana · 199,4 MWh
+- P0125 BESS San Andrés · San Andrés SpA · Atacama · 178,1 MWh
+- P0080 BESS Arica II · Engie Energía Chile S.A. · Arica y Parinacota · 126,9 MWh
 - … y 155 más en pendientes.json
 
 ## Avisos de los datos (0)
