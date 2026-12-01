@@ -332,6 +332,18 @@ def test_fila_mas_corta_que_la_cabecera_alerta(raiz, correr):
     comprobar_aborto(raiz, correr, foto(raiz), "menos columnas")
 
 
+def test_csv_no_utf8_alerta_con_la_pista_de_como_exportarlo(raiz, correr):
+    (raiz / CSV).write_bytes(leer(raiz, CSV).lstrip("\ufeff").replace("Alfa", "Álfa").encode("latin-1"))
+    comprobar_aborto(raiz, correr, foto(raiz), "exporta de nuevo con el botón del mapa")
+
+
+def test_csv_con_punto_y_coma_alerta_sin_listar_las_columnas(raiz, correr):
+    texto = leer(raiz, CSV)
+    (raiz / CSV).write_text(texto.replace('","', '";"'), encoding="utf-8")
+    comprobar_aborto(raiz, correr, foto(raiz), "separado por punto y coma")
+    assert "Columnas faltantes" not in correr(raiz, "validar")[1]
+
+
 def test_csv_ausente_alerta(raiz, correr):
     (raiz / CSV).unlink()
     comprobar_aborto(raiz, correr, foto(raiz), "Mapa de Proyectos ACERA.csv")

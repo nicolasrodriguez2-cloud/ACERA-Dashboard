@@ -43,26 +43,51 @@ class Fila:
                 or "BESS" in self.tecnologia.upper())
 
 
+PISTA = "exporta de nuevo con el botón del mapa: CSV UTF-8 separado por comas."
+DELIMITADORES = ((";", "punto y coma"), ("\t", "tabulador"))
+
+
+def _limpio(texto: str) -> str:
+    """Sin espacios en los bordes ni U+FEFF incrustados (marcas de orden de bytes que quedan
+    dentro de algunos campos del mapa al pegar o concatenar archivos)."""
+    return texto.replace("\ufeff", "").strip()
+
+
 def leer_csv(ruta: Path) -> list[Fila]:
+    ruta = Path(ruta)
+    try:
+        return _leer(ruta)
+    except UnicodeDecodeError:
+        if ruta.read_bytes()[:2] == b"PK":
+            raise ValueError(f"{ruta.name}: parece un archivo de Excel (.xlsx) renombrado a "
+                             f".csv; {PISTA}") from None
+        raise ValueError(f"{ruta.name}: el archivo no está en UTF-8; {PISTA}") from None
+
+
+def _leer(ruta: Path) -> list[Fila]:
     with open(ruta, encoding="utf-8-sig", newline="") as f:
         lector = csv.DictReader(f)
-        faltantes = [c for c in COLUMNAS_ESPERADAS if c not in (lector.fieldnames or [])]
+        campos = lector.fieldnames or []
+        faltantes = [c for c in COLUMNAS_ESPERADAS if c not in campos]
         if faltantes:
+            for sep, nombre in DELIMITADORES:
+                if any(sep in c for c in campos):
+                    raise ValueError(f"{ruta.name}: el CSV está separado por {nombre}; {PISTA}")
             raise EsquemaError(faltantes)
         return [
             Fila(
                 fila=n,
-                nombre=r["Nombre"].strip(),
-                estado=r["Estado"].strip(),
-                titular=r["Titular"].strip(),
-                fecha_estado=r["Fecha Estado"].strip(),
-                tecnologia=r["Tecnología"].strip(),
-                segmento=r["Segmento"].strip(),
-                sistema=r["Sistema Eléctrico"].strip(),
-                region=r["Región"].strip(),
-                clasificacion=r["Clasificación"].strip(),
-                url_seia=r["Url SEIA"].strip(),
-                incluye_almacenamiento=r["Incluye Almacenamiento"].strip() == "Sí",
+                nombre=_limpio(r["Nombre"]),
+                estado=_limpio(r["Estado"]),
+                titular=_limpio(r["Titular"]),
+                fecha_estado=_limpio(r["Fecha Estado"]),
+                tecnologia=_limpio(r["Tecnología"]),
+                segmento=_limpio(r["Segmento"]),
+                sistema=_limpio(r["Sistema Eléctrico"]),
+                region=_limpio(r["Región"]),
+                clasificacion=_limpio(r["Clasificación"]),
+                url_seia=_limpio(r["Url SEIA"]),
+                incluye_almacenamiento=_limpio(r["Incluye Almacenamiento"]) == "Sí",
                 mw=parse_numero(r["Potencia Neta [MW]"]),
                 mw_alm=parse_numero(r["Potencia Almacenamiento [MW]"]),
                 mwh=parse_numero(r["Capacidad Almacenamiento [MWh]"]),
