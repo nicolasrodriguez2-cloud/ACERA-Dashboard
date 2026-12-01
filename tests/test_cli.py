@@ -143,10 +143,48 @@ def test_pendientes_json_formato(raiz, correr):
     texto = leer(raiz, "pendientes.json")
     items = json.loads(texto)
     assert texto == json.dumps(items, ensure_ascii=False, indent=2) + "\n"
-    assert [i["id"] for i in items] == ["P0005", "P0007", "P0010", "P0012"]
+    # primero la etapa (En Operación, En Construcción, Aprobado), luego MWh descendente
+    assert [i["id"] for i in items] == ["P0010", "P0012", "P0005", "P0007"]
     assert set(items[0]) == {"id", "nombre", "titular", "mwh", "region", "motivo"}
     # el interno confirmado (Beta, Gamma) y lo público confirmado cuentan como cubiertos
     assert {"P0001", "P0002", "P0006"}.isdisjoint(i["id"] for i in items)
+
+
+def mapa_por_etapas(raiz: Path) -> None:
+    """Un proyecto BESS nuevo por etapa; el más grande (900 MWh) es el más temprano."""
+    encabezado = leer(raiz, CSV).splitlines()[0]
+    filas = [("Alfa Calificación", "En Calificación", 900), ("Beta Aprobado", "Aprobado", 700),
+             ("Gamma Construcción", "En Construcción", 300), ("Delta Pruebas", "En Pruebas", 200),
+             ("Epsilon Operación", "En Operación", 150), ("Zeta Operación", "En Operación", 400)]
+    cuerpo = [f'"{n}","{e}","Titular {n} SpA","01/10/2026","BESS","Utility Scale","Sí","","SEN",'
+              f'"Atacama","Almacenamiento","","{m // 4}","{m}","","",""' for n, e, m in filas]
+    (raiz / CSV).write_text("\n".join([encabezado, *cuerpo]) + "\n", encoding="utf-8")
+    proveedores = raiz / "datos" / "proveedores.csv"  # sin proveedores ya confirmados
+    proveedores.write_text(leer(raiz, "datos/proveedores.csv").splitlines()[0] + "\n",
+                           encoding="utf-8")
+
+
+ORDEN_ETAPAS = ["Zeta Operación", "Epsilon Operación", "Delta Pruebas", "Gamma Construcción",
+                "Beta Aprobado", "Alfa Calificación"]
+
+
+def test_pendientes_ordenados_por_etapa_del_config_y_luego_mwh(raiz, correr):
+    mapa_por_etapas(raiz)
+    assert correr(raiz, "procesar")[0] == 0
+    items = pendientes(raiz)
+    assert [i["nombre"] for i in items] == ORDEN_ETAPAS
+    # el más grande (900 MWh, En Calificación) va después del operativo más chico (150 MWh)
+    nombres = [i["nombre"] for i in items]
+    assert nombres.index("Epsilon Operación") < nombres.index("Alfa Calificación")
+    assert all(set(i) == {"id", "nombre", "titular", "mwh", "region", "motivo"} for i in items)
+
+
+def test_render_ordena_pendientes_igual_que_procesar(raiz, correr):
+    mapa_por_etapas(raiz)
+    assert correr(raiz, "procesar")[0] == 0
+    (raiz / "pendientes.json").unlink()
+    assert correr(raiz, "render")[0] == 0
+    assert [i["nombre"] for i in pendientes(raiz)] == ORDEN_ETAPAS
 
 
 def test_modulo_ejecutable_con_pythonpath(raiz):
@@ -524,7 +562,7 @@ def test_resumen_pr_lista_pendientes(raiz, correr):
     grandes = seccion(md, "Proyectos grandes sin proveedor")  # ≥ 100 MWh sin batería confirmada
     assert "(2)" in grandes and "Epsilon Almacenamiento" in grandes
     assert "Iota BESS Aprobado" in grandes and "Mu Solar" not in grandes
-    assert grandes.index("Epsilon") < grandes.index("Iota")  # por MWh descendente
+    assert grandes.index("Epsilon") < grandes.index("Iota")  # En Construcción antes que Aprobado
     sin_asociar = seccion(md, "Filas de BYD sin asociar")
     assert "Proyecto Inexistente" in sin_asociar and "sin_coincidencia" in sin_asociar
     disc = seccion(md, "Discrepancias entre fuentes")

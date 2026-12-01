@@ -1,4 +1,5 @@
-"""Fragmentos: coincidencia normalizada, ventanas de ~300 caracteres y el subcomando `fragmentos`."""
+"""Fragmentos: coincidencia normalizada, la frase completa (entre ~300 y 500 caracteres) y el
+subcomando `fragmentos`."""
 import io
 import json
 from pathlib import Path
@@ -7,7 +8,8 @@ import pytest
 from servidor_local import Servidor, html
 
 from acera.cli import main
-from acera.fragmentos import Documento, fragmentos, fragmentos_de_proyecto
+from acera.fragmentos import (ANCHO, ANCHO_MAX, Documento, fragmentos,
+                              fragmentos_de_proyecto)
 from acera.normalizar import Alias
 from acera.red import Sesion
 
@@ -22,12 +24,12 @@ def sesion_local() -> Sesion:
 # --- fragmentos(texto, nombres, ancho) -----------------------------------------------
 
 
-def test_fragmentos_300_caracteres_y_coincidencia_normalizada():
+def test_fragmentos_hasta_500_caracteres_y_coincidencia_normalizada():
     texto = f"{RELLENO} El proyecto ÑUBLE BESS, de Colbún S.A., usará baterías BYD. {RELLENO}"
     res = fragmentos(texto, ["Ñuble Bess"])
     assert len(res) == 1
     assert "ÑUBLE BESS" in res[0] and "BYD" in res[0]
-    assert 250 <= len(res[0]) <= 300
+    assert 250 <= len(res[0]) <= 500
 
 
 def test_coincidencia_ignora_tildes_mayusculas_y_puntuacion():
@@ -54,9 +56,10 @@ def test_nombres_demasiado_cortos_se_ignoran():
 
 def test_ventana_respeta_ancho_y_bordes_del_texto():
     texto = "Kimal BESS arranca. " + RELLENO
-    inicio = fragmentos(texto, ["Kimal BESS"], ancho=100)[0]
+    inicio = fragmentos(texto, ["Kimal BESS"], ancho=100, ancho_max=100)[0]
     assert inicio.startswith("Kimal BESS") and len(inicio) <= 100
-    final = fragmentos(RELLENO + " llegó Kimal BESS", ["Kimal BESS"], ancho=100)[0]
+    final = fragmentos(RELLENO + " llegó Kimal BESS", ["Kimal BESS"], ancho=100,
+                       ancho_max=100)[0]
     assert final.endswith("Kimal BESS") and len(final) <= 100
 
 
@@ -84,6 +87,143 @@ def test_documento_tras_busca_justo_despues_de_una_posicion():
     fin2 = doc.buscar("BESS Arica")[1][1]
     assert doc.tras(fin2, re.compile(r"(?P<n>[2-6])(?![a-z0-9])")) is None  # "150" no es "2..."
     assert doc.tras(len(doc.texto), re.compile(r"\w+")) is None
+
+
+# --- la frase completa: entre ~300 y 500 caracteres ---------------------------------------------
+
+LIBRILLO = ("Sungrow y Sonnedix han firmado un acuerdo para el suministro de equipos, la ingeniería "
+            "y la puesta en marcha de un sistema de almacenamiento energético en baterías de "
+            "643,8 MWh destinado al proyecto Sonnedix Librillo BESS, en Chile, una de las mayores "
+            "iniciativas standalone del país")
+
+
+def test_constantes_de_la_ventana():
+    assert ANCHO == 300 and ANCHO_MAX == 500
+
+
+def test_la_frase_completa_incluye_al_proveedor_del_inicio_de_la_frase():
+    assert LIBRILLO.index("Sonnedix Librillo BESS") - LIBRILLO.index("Sungrow") >= 180
+    texto = f"{RELLENO}. {LIBRILLO}. Otra frase. {RELLENO}"
+    res = fragmentos(texto, ["Sonnedix Librillo BESS"])
+    assert len(res) == 1
+    assert "Sungrow" in res[0] and "643,8 MWh" in res[0] and len(res[0]) <= 500
+    assert res[0].index("Sungrow y Sonnedix") <= 2 and "Librillo BESS" in res[0]
+
+
+def test_frase_de_300_a_500_caracteres_se_entrega_exacta():
+    frase = ("Sungrow y Sonnedix han firmado un acuerdo " + "para el suministro de equipos " * 10
+             + "destinado al proyecto Kimal BESS en Chile")
+    assert ANCHO <= len(frase) <= ANCHO_MAX
+    texto = f"{RELLENO}. {frase}. Otra frase. {RELLENO}"
+    assert fragmentos(texto, ["Kimal BESS"]) == [" ".join(frase.split()) + "."]
+
+
+def test_frase_corta_se_rellena_hasta_unos_300_caracteres_con_el_texto_vecino():
+    texto = f"{RELLENO} Primero. Kimal BESS usará Tesla. Después. {RELLENO}"
+    res = fragmentos(texto, ["Kimal BESS"])
+    assert len(res) == 1 and "Kimal BESS usará Tesla." in res[0]
+    assert 250 <= len(res[0]) <= ANCHO
+    assert "Primero." in res[0] and "Después." in res[0]  # relleno simétrico a ambos lados
+
+
+def test_frase_larga_se_limita_a_500_e_incluye_la_coincidencia():
+    larga = "palabra suelta " * 60  # ~900 caracteres sin punto
+    texto = f"Inicio de la nota. {larga}Kimal BESS usará Tesla {larga}. Fin."
+    res = fragmentos(texto, ["Kimal BESS"])
+    assert len(res) == 1 and "Kimal BESS" in res[0] and len(res[0]) <= ANCHO_MAX
+    assert not res[0].startswith("alabra") and not res[0].endswith("palabr")  # límites de palabra
+
+
+def test_frase_larga_prefiere_incluir_el_inicio_si_la_coincidencia_esta_a_menos_de_500():
+    relleno = "dato " * 70  # 350 caracteres
+    texto = f"Anterior. Sungrow suministrará {relleno}al proyecto Kimal BESS {relleno}. Fin."
+    res = fragmentos(texto, ["Kimal BESS"])
+    assert len(res[0]) <= ANCHO_MAX and "Kimal BESS" in res[0]
+    assert res[0].startswith("Sungrow suministrará") and "Anterior" not in res[0]
+
+
+@pytest.mark.parametrize("frase", [
+    "El sistema de 643,8 MWh usa Hithium",
+    "El sistema de 1.234 MWh usa Hithium",
+    "Colbún S.A. instalará 1.234 MWh de Hithium",
+    "Engie Energía SpA. anunció 5.000 MWh de Hithium",
+    "La empresa S.p.A. de Hithium",
+])
+def test_decimales_y_abreviaturas_no_son_limites_de_frase(frase):
+    texto = f"{RELLENO} {frase} en el proyecto Kimal BESS. {RELLENO}"
+    res = fragmentos(texto, ["Kimal BESS"])
+    assert len(res) == 1 and "Hithium" in res[0]
+    assert frase.split()[0] in res[0]
+
+
+def test_punto_final_de_frase_si_es_limite_aunque_siga_a_un_numero():
+    texto = f"{RELLENO} Se entregó en 2025. Kimal BESS usará Tesla. Siguiente frase. {RELLENO}"
+    assert fragmentos(texto, ["Kimal BESS"], ancho=10) == ["Kimal BESS usará Tesla."]
+
+
+def test_signos_de_cierre_y_saltos_de_linea_terminan_la_frase():
+    texto = "Hithium firmó el contrato\nKimal BESS usará Tesla!\nOtra línea"
+    assert fragmentos(texto, ["Kimal BESS"], ancho=10) == ["Kimal BESS usará Tesla!"]
+    texto = "Uno. ¿Kimal BESS usará Tesla? Sí. Fin"
+    assert fragmentos(texto, ["Kimal BESS"], ancho=10) == [
+        "¿Kimal BESS usará Tesla?"]
+
+
+def test_dos_coincidencias_en_la_misma_frase_dan_un_solo_fragmento():
+    texto = f"{RELLENO} Kimal BESS, también llamado Kimal BESS fase uno, usará Tesla. {RELLENO}"
+    assert len(fragmentos(texto, ["Kimal BESS"])) == 1
+    assert len(fragmentos(texto, ["Kimal BESS"], ancho=10)) == 1
+
+
+def test_coincidencia_en_la_primera_y_la_ultima_frase_del_texto():
+    assert fragmentos("Kimal BESS usará Tesla. Otra frase", ["Kimal BESS"], ancho=10) == [
+        "Kimal BESS usará Tesla."]
+    assert fragmentos("Otra frase. Tesla equipa Kimal BESS", ["Kimal BESS"], ancho=10) == [
+        "Tesla equipa Kimal BESS"]
+
+
+def test_tope_y_sin_traslape_con_frases_cortas_y_largas():
+    frases = "".join(f"{RELLENO} Kimal BESS recibe baterías {i}. " for i in range(8))
+    res = fragmentos_de_proyecto(Documento(frases), PENDIENTE, ALIAS)
+    assert len(res) == 5
+    assert all(len(r["fragmento"]) <= ANCHO_MAX and "Kimal BESS" in r["fragmento"] for r in res)
+    assert len({r["fragmento"] for r in res}) == 5  # ningún fragmento repetido
+    largas = "".join(f"{RELLENO}{RELLENO} Kimal BESS usa Tesla {i} {RELLENO}{RELLENO}"
+                     for i in range(8))
+    res = fragmentos_de_proyecto(Documento(largas), PENDIENTE, ALIAS)
+    assert len(res) == 5 and all(len(r["fragmento"]) <= ANCHO_MAX for r in res)
+
+
+def test_proveedor_al_inicio_de_la_frase_con_tildes_y_mayusculas():
+    texto = ("WÄRTSILÄ y Colbún han firmado el suministro del sistema de almacenamiento "
+             f"{'de largo alcance ' * 14}para el proyecto ÑUBLE BESS en Chile. {RELLENO}")
+    res = fragmentos(texto, ["ñuble bess"])
+    assert len(res) == 1 and "WÄRTSILÄ" in res[0] and len(res[0]) <= ANCHO_MAX
+
+
+def _tiempo_de_fragmentar(bytes_: int) -> tuple[float, int]:
+    """Mejor de 2 corridas (menos ruido) y número de fragmentos de un texto de `bytes_`."""
+    import time
+    bloque = "Una frase de relleno número 1.234 de S.A. con 643,8 MWh. Kimal BESS usará Tesla. "
+    texto = bloque * (bytes_ // len(bloque))
+    pendiente = {"id": "P1", "nombre": "Kimal BESS", "titular": "x"}
+    mejor, n = float("inf"), 0
+    for _ in range(2):
+        inicio = time.perf_counter()
+        n = len(fragmentos(texto, ["Kimal BESS"]))
+        assert len(fragmentos_de_proyecto(Documento(texto), pendiente, Alias({}))) == 5
+        mejor = min(mejor, time.perf_counter() - inicio)
+    return mejor, n
+
+
+def test_rendimiento_lineal_en_un_texto_de_2_mb_con_miles_de_coincidencias():
+    """Duplicar el texto (y las coincidencias) no debe cuadruplicar el tiempo: la comprobación
+    de "ya cubierta" cuadrática tardaba ~15 s con 2 MB (4x al duplicar); la lineal, ~1 s (2x)."""
+    t1, n1 = _tiempo_de_fragmentar(1_000_000)
+    t2, n2 = _tiempo_de_fragmentar(2_000_000)
+    assert n1 > 5000 and n2 > 1.9 * n1
+    assert t2 < 3.2 * t1 + 0.3, (t1, t2)  # lineal ~2x; cuadrático ~4x
+    assert t2 < 8, t2  # cota absoluta holgada para un CI lento
 
 
 # --- Alias.equivalentes ----------------------------------------------------------------------
@@ -170,7 +310,7 @@ def test_cli_fragmentos_forma_de_la_salida(raiz, capsys):
     assert set(datos[0]) == {"url", "id", "por", "fragmento"}
     assert datos[0]["url"] == srv.url("/nota") and datos[0]["id"] == "P0001"
     assert datos[0]["por"] == "nombre" and "Hithium" in datos[0]["fragmento"]
-    assert len(datos[0]["fragmento"]) <= 300
+    assert len(datos[0]["fragmento"]) <= 500
     assert srv.url("/nota") in err  # el avance va a stderr
 
 

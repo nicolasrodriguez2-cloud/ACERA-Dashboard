@@ -1,4 +1,5 @@
 """pendientes.json: lo único que Claude ve para investigar proveedores de batería."""
+from collections.abc import Sequence
 from datetime import date
 
 from acera.datos import Dato, vencidos
@@ -18,8 +19,14 @@ def _renombre_pendiente(r: Registro, por_id: dict[str, Registro]) -> bool:
 
 
 def generar_pendientes(regs: list[Registro], datos_publicos: list[Dato], cmp: dict, hoy: date,
-                       umbral_mwh: float = 100) -> list[dict]:
-    """Proyectos con almacenamiento a investigar este mes, uno por id, `mwh` descendente.
+                       umbral_mwh: float = 100, *,
+                       orden_estados: Sequence[str] = ()) -> list[dict]:
+    """Proyectos con almacenamiento a investigar este mes, uno por id.
+
+    Orden: primero la etapa del proyecto según `orden_estados` (los que existen, como En
+    Operación, antes que los tempranos; un estado que no está en la lista va al final), luego
+    `mwh` descendente y luego id. Con `orden_estados` vacío todos tienen la misma etapa y solo
+    cuentan `mwh` e id.
 
     `datos_publicos` son SOLO los datos públicos de `proveedores.csv`: un dato interno de BYD no
     cubre un proyecto (nunca recibiría proveedor público y `pendientes.json`, que es público,
@@ -41,7 +48,8 @@ def generar_pendientes(regs: list[Registro], datos_publicos: list[Dato], cmp: di
     nuevos = set(cmp["nuevos"])
     cambiaron = {c["id"] for c in cmp["cambios_estado"]}
 
-    items = []
+    rango = {e: k for k, e in enumerate(orden_estados)}
+    items, claves = [], []
     for r in regs:
         if (r.retirado or not _tiene_almacenamiento(r) or _renombre_pendiente(r, por_id)
                 or r.id in confirmados or r.id in vigentes):
@@ -56,7 +64,8 @@ def generar_pendientes(regs: list[Registro], datos_publicos: list[Dato], cmp: di
             motivo = "sin_proveedor_grande"
         else:
             continue
+        etapa = rango.get(r.estado, len(rango))
+        claves.append((etapa, -(r.mwh or 0), r.id))
         items.append({"id": r.id, "nombre": r.nombre, "titular": r.titular, "mwh": r.mwh,
                       "region": r.region, "motivo": motivo})
-    items.sort(key=lambda i: (-(i["mwh"] or 0), i["id"]))
-    return items
+    return [i for _, i in sorted(zip(claves, items), key=lambda par: par[0])]
