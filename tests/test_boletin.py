@@ -213,3 +213,50 @@ def test_pdftotext_real_con_pdf_minimo(tmp_path):
     csv_ = tmp_path / "m.csv"
     assert actualizar_matriz(carpeta, csv_) == []
     assert ultimo_valor(csv_) == {"periodo": "2026-08", "gwh_bess": 562.0, "pct_electricidad": 7.2}
+
+
+# --- B4: periodos repetidos o corregidos ---
+
+AGOSTO_V2 = texto_boletin("Tabla 1: Generación de energía eléctrica SEN Ago-26", "BESS  570  7,4 %")
+
+
+def test_dos_pdf_con_el_mismo_periodo_avisan_y_gana_el_ultimo_por_nombre(tmp_path, monkeypatch):
+    carpeta = pdfs_falsos(tmp_path, monkeypatch, {"boletin_v2.pdf": AGOSTO_V2,
+                                                  "boletin.pdf": AGOSTO_TXT})
+    csv_ = tmp_path / "m.csv"
+    avisos = actualizar_matriz(carpeta, csv_)
+    assert csv_.read_text(encoding="utf-8") == CABECERA + "2026-08,570.0,7.4\n"
+    assert len(avisos) == 1
+    assert "boletin.pdf y boletin_v2.pdf" in avisos[0] and "2026-08" in avisos[0]
+    assert "valores distintos" in avisos[0] and "se usa boletin_v2.pdf" in avisos[0]
+
+
+def test_el_resultado_no_depende_del_orden_en_que_el_sistema_lista_los_archivos(tmp_path, monkeypatch):
+    carpeta = pdfs_falsos(tmp_path, monkeypatch, {"b.pdf": AGOSTO_TXT, "a.pdf": AGOSTO_V2})
+    csv_ = tmp_path / "m.csv"
+    actualizar_matriz(carpeta, csv_)
+    assert csv_.read_text(encoding="utf-8") == CABECERA + "2026-08,562.0,7.2\n"  # b.pdf > a.pdf
+
+
+def test_dos_pdf_con_el_mismo_periodo_y_valor_avisan_sin_cambiar_nada(tmp_path, monkeypatch):
+    carpeta = pdfs_falsos(tmp_path, monkeypatch, {"a.pdf": AGOSTO_TXT, "a_copia.pdf": AGOSTO_TXT})
+    avisos = actualizar_matriz(carpeta, tmp_path / "m.csv")
+    assert len(avisos) == 1 and "con el mismo valor" in avisos[0]
+    assert (tmp_path / "m.csv").read_text(encoding="utf-8") == CABECERA + "2026-08,562.0,7.2\n"
+
+
+def test_un_pdf_con_valor_distinto_de_un_periodo_guardado_avisa_y_lo_reemplaza(tmp_path, monkeypatch):
+    csv_ = tmp_path / "m.csv"
+    csv_.write_text(CABECERA + "2026-08,562.0,7.2\n", encoding="utf-8")
+    carpeta = pdfs_falsos(tmp_path, monkeypatch, {"ago_corregido.pdf": AGOSTO_V2})
+    avisos = actualizar_matriz(carpeta, csv_)
+    assert csv_.read_text(encoding="utf-8") == CABECERA + "2026-08,570.0,7.4\n"
+    assert len(avisos) == 1 and "ago_corregido.pdf" in avisos[0] and "distinto de lo guardado" in avisos[0]
+    assert actualizar_matriz(carpeta, csv_) == []  # ya está guardado: sin aviso la vez siguiente
+
+
+def test_un_pdf_con_el_mismo_valor_guardado_no_avisa(tmp_path, monkeypatch):
+    csv_ = tmp_path / "m.csv"
+    csv_.write_text(CABECERA + "2026-08,562.0,7.2\n", encoding="utf-8")
+    carpeta = pdfs_falsos(tmp_path, monkeypatch, {"ago.pdf": AGOSTO_TXT})
+    assert actualizar_matriz(carpeta, csv_) == []

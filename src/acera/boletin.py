@@ -113,12 +113,19 @@ def _escribir_csv(ruta: Path, filas: dict[str, tuple[float, float]]) -> None:
 
 
 def actualizar_matriz(dir_boletines: Path, csv_salida: Path) -> list[str]:
-    """Agrega a csv_salida los periodos nuevos de los PDF de dir_boletines; devuelve avisos."""
+    """Agrega a csv_salida los periodos de los PDF de dir_boletines; devuelve avisos.
+
+    Regla de los duplicados: los PDF se leen en orden alfabético por nombre de archivo y, si dos
+    dan el mismo periodo, gana el último (`boletin_v2.pdf` gana a `boletin.pdf`); además, un PDF
+    que trae un valor distinto del ya guardado en el CSV para su periodo lo reemplaza. En ambos
+    casos se avisa (lista de avisos), porque suele ser una corrección del boletín.
+    """
     avisos: list[str] = []
     filas = _leer_csv(csv_salida)
-    nuevos = False
+    cambios = False
     carpeta = Path(dir_boletines)
     pdfs = sorted(p for p in carpeta.iterdir() if p.suffix.lower() == ".pdf") if carpeta.is_dir() else []
+    por_periodo: dict[str, list[tuple[str, float, float]]] = {}
     for pdf in pdfs:
         texto = _pdf_a_texto(pdf)
         if texto is None:
@@ -129,10 +136,23 @@ def actualizar_matriz(dir_boletines: Path, csv_salida: Path) -> list[str]:
             avisos.append(f"{pdf.name}: no se encontró la fila BESS de la Tabla 1 o el periodo")
             continue
         periodo, gwh, pct = fila
-        if periodo not in filas:
+        por_periodo.setdefault(periodo, []).append((pdf.name, gwh, pct))
+    for periodo, lecturas in sorted(por_periodo.items()):
+        if len(lecturas) > 1:
+            nombres = " y ".join(n for n, _, _ in lecturas)
+            igual = len({(g, p) for _, g, p in lecturas}) == 1
+            avisos.append(f"{nombres} dan el mismo periodo {periodo}"
+                          f"{' con el mismo valor' if igual else ' con valores distintos'}: "
+                          f"se usa {lecturas[-1][0]} (el último por nombre de archivo)")
+        nombre, gwh, pct = lecturas[-1]
+        previo = filas.get(periodo)
+        if previo is not None and previo != (gwh, pct):
+            avisos.append(f"{nombre} trae para {periodo} {gwh:g} GWh y {pct:g} %, distinto de lo "
+                          f"guardado ({previo[0]:g} GWh y {previo[1]:g} %): gana el PDF")
+        if previo != (gwh, pct):
             filas[periodo] = (gwh, pct)
-            nuevos = True
-    if nuevos or not Path(csv_salida).exists():
+            cambios = True
+    if cambios or not Path(csv_salida).exists():
         _escribir_csv(csv_salida, filas)
     return avisos
 
