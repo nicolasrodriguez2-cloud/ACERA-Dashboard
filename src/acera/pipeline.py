@@ -211,9 +211,12 @@ def _pendientes_y_resumen(ent: Entradas, ens: Ensamble, regs: list[Registro], cm
     """`pendientes.json` y `docs/resumen-pr.md`; los comparten `procesar` y `render` para que
     lo que lee Claude y lo que ve la dueña salgan siempre de los mismos datos.
 
+    Los pendientes se calculan SOLO con datos públicos (`ent.publicos`): los internos entran a
+    `resolver` y `construir_datos`, pero no deciden qué se investiga.
+
     """
     umbral = ent.config["umbral_mwh"]
-    pendientes = generar_pendientes(regs, ent.publicos + ens.internos, cmp, hoy, umbral)
+    pendientes = generar_pendientes(regs, ent.publicos, cmp, hoy, umbral)
     texto = resumen_pr(
         hoy, regs=regs, cmp=cmp, revividos=revividos, sin_asociar=ens.sin_asociar,
         discrepancias=ens.discrepancias, pendientes=pendientes, avisos=avisos,

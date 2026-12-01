@@ -668,6 +668,31 @@ def test_render_reconstruye_si_falta_pendientes_o_resumen(raiz, correr):
     assert correr(raiz, "render")[0] == 0 and (raiz / "docs" / "resumen-pr.md").is_file()
 
 
+def test_dato_interno_no_cubre_un_proyecto_en_pendientes(raiz, correr):
+    """R45: un proyecto que BYD lista internamente sigue pendiente de investigación pública."""
+    with open(raiz / "datos" / "byd_interno.csv", "a", encoding="utf-8") as f:
+        f.write(f"Epsilon Almacenamiento,,proveedor_baterias,100,confirmado,{MARCADOR} Epsilon\n")
+    codigo, out, err = correr(raiz, "procesar")
+    assert codigo == 0, out + err
+    assert "P0005" in {p["id"] for p in pendientes(raiz)}
+    assert MARCADOR not in leer(raiz, "pendientes.json")
+    assert datos_html(raiz)["proyectos"][4]["bateria"]["interno"] is True  # el HTML interno sí
+
+
+def test_pendientes_y_html_publico_identicos_con_y_sin_filas_internas(raiz, correr, tmp_path):
+    otra = tmp_path / "sin_interno"
+    shutil.copytree(FIXTURE, otra)
+    (otra / "datos" / "byd_interno.csv").write_text(
+        "proyecto,titular,rol,MWh_BYD,estado,nota\n", encoding="utf-8")
+    with open(raiz / "datos" / "byd_interno.csv", "a", encoding="utf-8") as f:
+        f.write("Epsilon Almacenamiento,,proveedor_baterias,100,confirmado,n\n"
+                "Iota BESS Aprobado,,epc,,confirmado,n\n")
+    assert correr(raiz, "procesar")[0] == 0 and correr(otra, "procesar")[0] == 0
+    assert leer(raiz, "pendientes.json") == leer(otra, "pendientes.json")
+    assert leer(raiz, "dashboard_sin_interno.html") == leer(otra, "dashboard_sin_interno.html")
+    assert leer(raiz, "dashboard.html") != leer(otra, "dashboard.html")
+
+
 # --- CSV real ---------------------------------------------------------------
 
 

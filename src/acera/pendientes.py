@@ -17,17 +17,22 @@ def _renombre_pendiente(r: Registro, por_id: dict[str, Registro]) -> bool:
     return bool(r.posible_renombre_de) and previo is not None and previo.retirado
 
 
-def generar_pendientes(regs: list[Registro], datos: list[Dato], cmp: dict, hoy: date,
+def generar_pendientes(regs: list[Registro], datos_publicos: list[Dato], cmp: dict, hoy: date,
                        umbral_mwh: float = 100) -> list[dict]:
     """Proyectos con almacenamiento a investigar este mes, uno por id, `mwh` descendente.
 
+    `datos_publicos` son SOLO los datos públicos de `proveedores.csv`: un dato interno de BYD no
+    cubre un proyecto (nunca recibiría proveedor público y `pendientes.json`, que es público,
+    delataría con los proyectos que desaparecen el contenido de la lista interna). Si llega una
+    fila interna, se ignora.
+
     Un id con varios motivos conserva el primero en el orden
     nuevo, cambio_estado, sin_dato_vencido, sin_proveedor_grande. Quedan fuera los retirados, los
-    posibles renombres aún sin resolver (según `regs`), los que ya tienen batería confirmada
-    (pública o interna) y los `sin_dato` de batería con revisión futura.
+    posibles renombres aún sin resolver (según `regs`), los que ya tienen batería pública
+    confirmada y los `sin_dato` de batería con revisión futura.
     """
     por_id = {r.id: r for r in regs}
-    bateria = [d for d in datos if d.campo == CAMPO_PREGUNTA]
+    bateria = [d for d in datos_publicos if d.campo == CAMPO_PREGUNTA and not d.interno]
     por_revisar = vencidos(bateria, hoy)
     confirmados = {d.id_proyecto for d in bateria if d.estado == "confirmado"}
     sin_dato = {d.id_proyecto for d in bateria if d.estado == "sin_dato"}

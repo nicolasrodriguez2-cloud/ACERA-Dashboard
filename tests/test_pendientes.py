@@ -49,11 +49,23 @@ def test_umbral_configurable_y_mwh_cero_o_none_nunca_grande():
         "P0001": "sin_proveedor_grande"}
 
 
-def test_confirmado_no_se_reinvestiga():
+def test_confirmado_publico_no_se_reinvestiga():
+    regs = [reg("P0001", mwh=300), reg("P0002", mwh=300)]
+    items = generar_pendientes(regs, [dato("P0001")], cmp(nuevos=["P0001"]), HOY)
+    assert motivos(items) == {"P0002": "sin_proveedor_grande"}
+
+
+def test_un_dato_interno_nunca_cubre_un_proyecto_aunque_llegue_a_la_funcion():
+    """R45: `pendientes.json` es público; lo que BYD lista internamente no decide qué se
+    investiga (si no, qué proyectos desaparecen delataría la lista interna)."""
     regs = [reg("P0001", mwh=300), reg("P0002", mwh=300), reg("P0003", mwh=300)]
-    datos = [dato("P0001"), dato("P0002", interno=True)]
+    datos = [dato("P0001"), dato("P0002", interno=True),
+             dato("P0003", "sin_dato", revisar_desde="2026-12-01", interno=True)]
     items = generar_pendientes(regs, datos, cmp(nuevos=["P0001", "P0002"]), HOY)
-    assert motivos(items) == {"P0003": "sin_proveedor_grande"}
+    assert motivos(items) == {"P0002": "nuevo", "P0003": "sin_proveedor_grande"}
+    assert generar_pendientes(regs, [dato("P0001")], cmp(nuevos=["P0001", "P0002"]), HOY) \
+        == generar_pendientes(regs, [dato("P0001"), dato("P0002", interno=True)],
+                              cmp(nuevos=["P0001", "P0002"]), HOY)
 
 
 def test_confirmado_de_epc_no_cubre_la_pregunta_de_bateria():
