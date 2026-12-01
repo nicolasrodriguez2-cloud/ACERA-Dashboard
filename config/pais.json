@@ -4,5 +4,6 @@
   "estados_por_defecto": ["En Operación", "En Pruebas"],
   "umbral_mwh": 100,
   "tolerancia": 0.15,
-  "dias_revision": 90
+  "dias_revision": 90,
+  "tope_busquedas": 60
 }
