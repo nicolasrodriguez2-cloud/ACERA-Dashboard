@@ -57,6 +57,11 @@ Los 20 pendientes de mayor capacidad que llegan al umbral de MWh de config/pais.
 
 - Pxxxx Nombre · Titular · Región · N MWh
 
+## Avisos de los datos (N)
+
+- Estado desconocido «X» en N proyecto(s) del CSV (no está en `estados` de config/pais.json)
+- datos/proveedores.csv: N fila(s) con id_proyecto `Pxxxx`, que no existe en el mapa
+
 ## Avisos del boletín (N)
 
 - boletin.pdf: lo que no se pudo leer
@@ -72,6 +77,10 @@ N pendientes por investigar
 ```
 
 Notas:
+
+- El texto completo no pasa de 60.000 caracteres (el cuerpo de un PR admite 65.536): si hace
+  falta, las listas se acortan con "… y N más". Las URL y el texto de las celdas de la muestra
+  van con `|` escapado.
 
 - "Discrepancias entre fuentes": gana la fuente de mayor clase (interno, oficial, empresa,
   prensa). Un dato interno no tiene URL.

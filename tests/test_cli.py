@@ -756,6 +756,33 @@ def test_pendientes_y_html_publico_identicos_con_y_sin_filas_internas(raiz, corr
     assert leer(raiz, "dashboard.html") != leer(otra, "dashboard.html")
 
 
+def test_resumen_avisa_estados_desconocidos_con_su_conteo(raiz, correr):
+    editar(raiz, CSV, '"Alfa BESS","En Operación"', '"Alfa BESS","Cerrado"')
+    editar(raiz, CSV, '"Beta BESS","En Operación"', '"Beta BESS","Cerrado"')
+    codigo, out, err = correr(raiz, "procesar")
+    assert codigo == 0, out + err
+    md = leer(raiz, "docs/resumen-pr.md")
+    seccion = md.split("## Avisos de los datos")[1].split("## Avisos del boletín")[0]
+    assert "(1)" in md.split("## Avisos de los datos")[1].splitlines()[0]
+    assert "Estado desconocido «Cerrado» en 2 proyecto(s)" in seccion and "estados" in seccion
+
+
+def test_resumen_lista_los_ids_de_proveedores_que_no_existen_en_el_mapa(raiz, correr):
+    agregar_fila(raiz, "P0099,bateria,Huawei,https://ejemplo.cl/x,oficial,2026-12-01,confirmado,,"
+                       "Huawei suministra las baterías,2026-11-20")
+    agregar_fila(raiz, "P0099,epc,Acciona,https://ejemplo.cl/y,oficial,2026-12-01,confirmado,,"
+                       "Acciona construirá el proyecto,2026-11-20")
+    assert correr(raiz, "procesar")[0] == 0
+    md = leer(raiz, "docs/resumen-pr.md")
+    seccion = md.split("## Avisos de los datos")[1].split("## Avisos del boletín")[0]
+    assert "2 fila(s) con id_proyecto `P0099`" in seccion and "no existe en el mapa" in seccion
+
+
+def test_resumen_sin_problemas_de_datos_no_trae_avisos(raiz, correr):
+    correr(raiz, "procesar")
+    assert "## Avisos de los datos (0)\n\n_Ninguno._" in leer(raiz, "docs/resumen-pr.md")
+
+
 # --- CSV real ---------------------------------------------------------------
 
 

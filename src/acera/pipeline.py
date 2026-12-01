@@ -9,6 +9,7 @@ import hashlib
 import json
 import shutil
 import tempfile
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -21,7 +22,7 @@ from acera.entradas import (NOMBRE_CSV, Entradas, ErrorDatos, o_error, preparar,
 from acera.identidad import Registro, asignar_ids, escribir_estado, leer_estado
 from acera.pendientes import generar_pendientes
 from acera.render import canonizar_datos, construir_datos, hash_entradas, render_html
-from acera.resumen import resumen_pr
+from acera.resumen import md, resumen_pr
 
 __all__ = ["ErrorDatos", "Resultado", "procesar", "renderizar", "validar_entrada"]
 
@@ -205,6 +206,25 @@ def _comparacion(ent: Entradas, previos_diff: list[Registro],
     return regs, pares, cmp, revividos
 
 
+def _avisos_datos(ent: Entradas, regs: list[Registro]) -> list[str]:
+    """Problemas que no detienen la corrida pero que la dueña debe ver en el PR: proyectos
+    con un `Estado` que `config/pais.json` no conoce (no aparecen en el filtro del dashboard) y
+    filas de `datos/proveedores.csv` cuyo `id_proyecto` no existe en el mapa."""
+    avisos = []
+    conocidos = set(ent.config["estados"])
+    desconocidos = Counter(f.estado for f in ent.filas if f.estado not in conocidos)
+    for estado, n in sorted(desconocidos.items()):
+        avisos.append(f"Estado desconocido «{md(estado)}» en {n} proyecto(s) del CSV: no está en "
+                      "`estados` de config/pais.json y esos proyectos no salen en el filtro "
+                      "del dashboard.")
+    ids = {r.id for r in regs}
+    huerfanos = Counter(d.id_proyecto for d in ent.publicos if d.id_proyecto not in ids)
+    for id_, n in sorted(huerfanos.items()):
+        avisos.append(f"datos/proveedores.csv: {n} fila(s) con id_proyecto `{md(id_)}`, que no "
+                      "existe en el mapa (ids mal escritos o proyecto desaparecido).")
+    return avisos
+
+
 def _pendientes_y_resumen(ent: Entradas, ens: Ensamble, regs: list[Registro], cmp: dict,
                           revividos: list[str], avisos: list[str], hoy: date) -> tuple[list[dict], str]:
     """`pendientes.json` y `docs/resumen-pr.md`; los comparten `procesar` y `render` para que
@@ -219,7 +239,8 @@ def _pendientes_y_resumen(ent: Entradas, ens: Ensamble, regs: list[Registro], cm
     texto = resumen_pr(
         hoy, regs=regs, cmp=cmp, revividos=revividos, sin_asociar=ens.sin_asociar,
         discrepancias=ens.discrepancias, pendientes=pendientes, avisos=avisos,
-        publicos=ent.publicos, totales=totales(ent.filas), umbral_mwh=umbral)
+        publicos=ent.publicos, totales=totales(ent.filas), umbral_mwh=umbral,
+        avisos_datos=_avisos_datos(ent, regs))
     return pendientes, texto
 
 

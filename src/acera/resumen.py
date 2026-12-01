@@ -20,6 +20,7 @@ TITULOS = (
     "Filas de BYD sin asociar",
     "Discrepancias entre fuentes",
     "Proyectos grandes sin proveedor",
+    "Avisos de los datos",
     "Avisos del boletín",
     "Muestra para auditar",
 )
@@ -27,6 +28,8 @@ TITULOS_ALERTA = ("Errores", "Qué hacer")
 TAMANO_MUESTRA = 10
 MAX_GRANDES = 20
 MAX_LISTA = 200
+MAX_CARACTERES = 60000  # el cuerpo de un PR admite 65 536; este tope deja margen
+MAX_CITA = 500
 MOTIVOS_SIN_ASOCIAR = {
     "sin_coincidencia": "ningún proyecto del mapa tiene ese nombre",
     "ambiguo": "más de un proyecto del mapa coincide",
@@ -35,7 +38,7 @@ MOTIVOS_SIN_ASOCIAR = {
 NINGUNO = "_Ninguno._"
 
 
-def _md(texto) -> str:
+def md(texto) -> str:
     """Texto de una sola línea y sin marcado: los nombres vienen del CSV."""
     una_linea = " ".join(str(texto).split())
     return re.sub(r"([\\`*_\[\]<>|])", r"\\\1", una_linea)
@@ -55,18 +58,29 @@ def muestra(publicos: list[Dato], hoy: date, n: int = TAMANO_MUESTRA) -> list[Da
 
 def _proyecto(id_: str, por_id: dict[str, Registro]) -> str:
     r = por_id.get(id_)
-    return f"{id_} {_md(r.nombre)}" if r else id_
+    return f"{id_} {md(r.nombre)}" if r else id_
 
 
-def _lista(items: list[str]) -> str:
-    """Viñetas; pasadas MAX_LISTA se resume el resto (el cuerpo de un PR admite 65 536 caracteres
+def _lista(items: list[str], tope: int = MAX_LISTA) -> str:
+    """Viñetas; pasado `tope` se resume el resto (el cuerpo de un PR admite 65 536 caracteres
     y el primer mes todos los proyectos son nuevos)."""
     if not items:
         return NINGUNO
-    visibles = [f"- {i}" for i in items[:MAX_LISTA]]
-    if len(items) > MAX_LISTA:
-        visibles.append(f"- … y {len(items) - MAX_LISTA} más (están en estado/proyectos.csv)")
+    visibles = [f"- {i}" for i in items[:tope]]
+    if len(items) > tope:
+        visibles.append(f"- … y {len(items) - tope} más (están en estado/proyectos.csv)")
     return "\n".join(visibles)
+
+
+def _url(texto: str) -> str:
+    """URL para una celda de tabla: una `|` partiría la fila (no se escapa nada más: un
+    backslash dentro de una URL la rompería)."""
+    return " ".join(str(texto).split()).replace("|", "\\|")
+
+
+def _corto(texto: str, tope: int = MAX_CITA) -> str:
+    una_linea = " ".join(str(texto).split())
+    return una_linea if len(una_linea) <= tope else una_linea[:tope - 1] + "…"
 
 
 def _seccion(titulo: str, cuerpo: str, n: int | None = None) -> str:
@@ -75,7 +89,7 @@ def _seccion(titulo: str, cuerpo: str, n: int | None = None) -> str:
 
 def _fuente(d: Dato) -> str:
     url = "sin URL (dato interno)" if d.interno else (d.fuente_url or "sin URL")
-    return f"«{_md(d.valor)}» ({d.tipo_fuente}, {url})"
+    return f"«{md(d.valor)}» ({d.tipo_fuente}, {url})"
 
 
 def _discrepancia(disc: dict, por_id: dict[str, Registro]) -> str:
@@ -85,61 +99,80 @@ def _discrepancia(disc: dict, por_id: dict[str, Registro]) -> str:
 
 
 def _sin_asociar(fila: dict) -> str:
-    quien = _md(fila["proyecto"]) + (f" ({_md(fila['titular'])})" if fila["titular"] else "")
+    quien = md(fila["proyecto"]) + (f" ({md(fila['titular'])})" if fila["titular"] else "")
     candidatos = f"; candidatos: {', '.join(fila['candidatos'])}" if fila["candidatos"] else ""
     return (f"fila {fila['fila']} de byd_interno.csv: {quien}, {fila['rol']} · "
             f"`{fila['motivo']}` ({MOTIVOS_SIN_ASOCIAR.get(fila['motivo'], fila['motivo'])})"
             f"{candidatos}")
 
 
-def _tabla_muestra(filas: list[Dato], por_id: dict[str, Registro]) -> str:
+def _tabla_muestra(filas: list[Dato], por_id: dict[str, Registro],
+                   max_filas: int = TAMANO_MUESTRA) -> str:
     if not filas:
         return NINGUNO
     lineas = ["| Proyecto | Campo | Valor | Tipo de fuente | URL | Cita |",
               "|---|---|---|---|---|---|"]
-    for d in filas:
-        lineas.append(f"| {_proyecto(d.id_proyecto, por_id)} | {d.campo} | {_md(d.valor)} | "
-                      f"{d.tipo_fuente} | {d.fuente_url} | {_md(d.cita)} |")
+    for d in filas[:max_filas]:
+        lineas.append(f"| {_proyecto(d.id_proyecto, por_id)} | {md(d.campo)} | {md(d.valor)} | "
+                      f"{md(d.tipo_fuente)} | {_url(d.fuente_url)} | {md(_corto(d.cita))} |")
+    if len(filas) > max_filas:
+        lineas.append(f"\n… y {len(filas) - max_filas} fila(s) más de la muestra")
     return "\n".join(lineas)
 
 
 def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[str],
                sin_asociar: list[dict], discrepancias: list[dict], pendientes: list[dict],
                avisos: list[str], publicos: list[Dato], totales: dict,
-               umbral_mwh: float) -> str:
+               umbral_mwh: float, avisos_datos: list[str] | None = None) -> str:
     """Texto del PR. `cmp` y `revividos` ya vienen con los ids definitivos de `regs`.
 
     "Proyectos grandes sin proveedor": los pendientes de al menos `umbral_mwh` sea cual sea su
-    motivo (uno nuevo y grande también es un lugar donde un link ayudaría)."""
+    motivo (uno nuevo y grande también es un lugar donde un link ayudaría). El texto total no
+    pasa de MAX_CARACTERES: si hace falta se acortan las listas ("… y N más") hasta que quepa."""
+    for tope in (MAX_LISTA, 100, 50, 25, 10, 5, 2, 1, 0):
+        texto = _resumen(hoy, regs, cmp, revividos, sin_asociar, discrepancias, pendientes,
+                         avisos, publicos, totales, umbral_mwh, avisos_datos or [], tope)
+        if len(texto) < MAX_CARACTERES:
+            return texto
+    corte = texto[:MAX_CARACTERES - 200].rsplit("\n", 1)[0]
+    return corte + f"\n\n… resumen recortado por tamaño\n\n{len(pendientes)} pendientes por investigar\n"
+
+
+def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
+             sin_asociar: list[dict], discrepancias: list[dict], pendientes: list[dict],
+             avisos: list[str], publicos: list[Dato], totales: dict, umbral_mwh: float,
+             avisos_datos: list[str], tope: int) -> str:
     por_id = {r.id: r for r in regs}
-    nuevos = [f"{_proyecto(i, por_id)} · {_md(por_id[i].titular)} · {_md(por_id[i].region)} · "
+    nuevos = [f"{_proyecto(i, por_id)} · {md(por_id[i].titular)} · {md(por_id[i].region)} · "
               f"{_num(por_id[i].mwh)}" for i in cmp["nuevos"] if i in por_id]
     retirados = [_proyecto(i, por_id) for i in cmp["retirados"]]
-    cambios = [f"{_proyecto(c['id'], por_id)}: {_md(c['de'])} → {_md(c['a'])}"
+    cambios = [f"{_proyecto(c['id'], por_id)}: {md(c['de'])} → {md(c['a'])}"
                for c in cmp["cambios_estado"]]
     renombres = [f"{_proyecto(r['retirado'], por_id)} (retirado) → "
                  f"{_proyecto(r['nuevo'], por_id)} (nuevo)" for r in cmp["posibles_renombres"]]
     reactivados = [_proyecto(i, por_id) for i in revividos]
     grandes = [p for p in pendientes if (p["mwh"] or 0) >= umbral_mwh]
-    lineas_grandes = [f"{p['id']} {_md(p['nombre'])} · {_md(p['titular'])} · {_md(p['region'])}"
-                      f" · {_num(p['mwh'])}" for p in grandes[:MAX_GRANDES]]
-    if len(grandes) > MAX_GRANDES:
-        lineas_grandes.append(f"… y {len(grandes) - MAX_GRANDES} más en pendientes.json")
+    max_grandes = min(MAX_GRANDES, tope)
+    lineas_grandes = [f"{p['id']} {md(p['nombre'])} · {md(p['titular'])} · {md(p['region'])}"
+                      f" · {_num(p['mwh'])}" for p in grandes[:max_grandes]]
+    if len(grandes) > max_grandes:
+        lineas_grandes.append(f"… y {len(grandes) - max_grandes} más en pendientes.json")
 
     cuerpos = (
         (_lista([f"Proyectos: {totales['proyectos']}",
                  f"Capacidad de almacenamiento: {_num(totales['mwh_alm'])}"]), None),
-        (_lista(nuevos), len(nuevos)),
-        (_lista(retirados), len(retirados)),
-        (_lista(cambios), len(cambios)),
-        ("Mientras no se confirmen no se reinvestigan.\n\n" + _lista(renombres)
+        (_lista(nuevos, tope), len(nuevos)),
+        (_lista(retirados, tope), len(retirados)),
+        (_lista(cambios, tope), len(cambios)),
+        ("Mientras no se confirmen no se reinvestigan.\n\n" + _lista(renombres, tope)
          if renombres else NINGUNO, len(renombres)),
-        (_lista(reactivados), len(reactivados)),
-        (_lista([_sin_asociar(f) for f in sin_asociar]), len(sin_asociar)),
-        (_lista([_discrepancia(d, por_id) for d in discrepancias]), len(discrepancias)),
-        (_lista(lineas_grandes), len(grandes)),
-        (_lista(avisos), len(avisos)),
-        (_tabla_muestra(muestra(publicos, hoy), por_id), None),
+        (_lista(reactivados, tope), len(reactivados)),
+        (_lista([_sin_asociar(f) for f in sin_asociar], tope), len(sin_asociar)),
+        (_lista([_discrepancia(d, por_id) for d in discrepancias], tope), len(discrepancias)),
+        (_lista(lineas_grandes, MAX_GRANDES + 1), len(grandes)),
+        (_lista(avisos_datos, tope), len(avisos_datos)),
+        (_lista(avisos, tope), len(avisos)),
+        (_tabla_muestra(muestra(publicos, hoy), por_id, min(TAMANO_MUESTRA, max(tope, 1))), None),
     )
     secciones = [_seccion(t, c, n) for t, (c, n) in zip(TITULOS, cuerpos, strict=True)]
     return (f"# Resumen de la corrida {hoy.isoformat()}\n\n" + "\n".join(secciones)
