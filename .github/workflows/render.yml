@@ -28,35 +28,51 @@ jobs:
     env:
       RAMA: ${{ github.ref_name }}
     steps:
+      - id: rama
+        name: Validar el nombre de la rama (solo datos/AAAA-MM)
+        run: |
+          if printf '%s\n' "$RAMA" | grep -Eq '^datos/[0-9]{4}-[0-9]{2}$'; then
+            echo "valida=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "valida=false" >> "$GITHUB_OUTPUT"
+            echo "La rama no tiene la forma datos/AAAA-MM: no se hace nada."
+          fi
       - uses: actions/checkout@v4
+        if: steps.rama.outputs.valida == 'true'
         with:
           persist-credentials: true
       - name: Descargar main en base/ (referencia de la comparación)
+        if: steps.rama.outputs.valida == 'true'
         uses: actions/checkout@v4
         with:
           path: base
           ref: main
           persist-credentials: false
       - uses: actions/setup-python@v5
+        if: steps.rama.outputs.valida == 'true'
         with:
           python-version: '3.13'
       - name: Instalar poppler-utils
+        if: steps.rama.outputs.valida == 'true'
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q poppler-utils
       - name: Configurar git
+        if: steps.rama.outputs.valida == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           echo "base/" >> .git/info/exclude
       - name: Rehacer HTML, pendientes y resumen si cambiaron las entradas
+        if: steps.rama.outputs.valida == 'true'
         run: |
-          if ! PYTHONPATH=src python3 -m acera.cli render --fecha "$(date -u +%F)" --base-diff base/estado --base-ids estado > "$RUNNER_TEMP/render.txt"; then
+          if ! PYTHONPATH=src python3 -m acera.cli render --fecha "$(TZ=America/Santiago date +%F)" --base-diff base/estado --base-ids estado > "$RUNNER_TEMP/render.txt"; then
             sed 's/::/: :/g' "$RUNNER_TEMP/render.txt"
             exit 1
           fi
           sed 's/::/: :/g' "$RUNNER_TEMP/render.txt"
       - name: Commit y push a la misma rama (sin force)
+        if: steps.rama.outputs.valida == 'true'
         run: |
           git add -A -- dashboard.html dashboard_sin_interno.html estado datos/matriz_energia.csv pendientes.json historial docs/resumen-pr.md
           if git diff --cached --quiet; then
@@ -66,6 +82,7 @@ jobs:
             git push origin "HEAD:refs/heads/$RAMA"
           fi
       - name: Actualizar el PR (cuerpo y comentario de pendientes) si ya existe
+        if: steps.rama.outputs.valida == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

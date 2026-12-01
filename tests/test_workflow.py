@@ -446,9 +446,56 @@ def guarda_red(nombre: str, t: str) -> list[str]:
     return [f"{p}: {b}" for b in bloques_run(t) for p in RED if re.search(p, b, flags=re.I)]
 
 
+# R47/R50: de dónde sale `RAMA`. Es lo único que llega a `git push`/`gh`: en render viene de
+# `github.ref_name` (una rama que ya existe) y en mensual se deriva del PR abierto o de
+# `datos/$MES`; en ambos casos se valida contra datos/AAAA-MM antes de usarla.
+RAMA_VALIDA = "grep -Eq '^datos/[0-9]{4}-[0-9]{2}$'"
+RAMA_ASIGNACIONES = {
+    "mensual.yml": {'RAMA="datos/$MES"', 'RAMA="$ABIERTA"', 'echo "RAMA=$RAMA"'},
+    "render.yml": set(),
+    "pruebas.yml": set(),
+}
+CONDICION_RAMA = "steps.rama.outputs.valida == 'true'"
+
+
+def guarda_rama(nombre: str, t: str) -> list[str]:
+    malas = []
+    permitidas = RAMA_ASIGNACIONES[nombre]
+    for b in bloques_run(t):
+        for linea in b.splitlines():
+            ln = linea.strip()
+            if (re.search(r"\bRAMA=", ln) or re.search(r"\bprintf\s+-v\s+RAMA\b", ln)
+                    or re.search(r"\b(read|mapfile|readarray)\b[^\n]*\bRAMA\b", ln)
+                    or re.search(r"\bfor\s+RAMA\b", ln)) and ln not in permitidas:
+                malas.append(f"asignación de RAMA no permitida: {ln}")
+    claves = re.findall(r"^\s*(?:-\s+)?RAMA:\s*(.*?)\s*$", sin_comentarios(t), flags=re.M)
+    esperadas = ["${{ github.ref_name }}"] if nombre == "render.yml" else []
+    if claves != esperadas:
+        malas.append(f"claves RAMA: {claves} != {esperadas}")
+    if nombre == "pruebas.yml":
+        return malas
+    validaciones = [b for b in bloques_run(t) if RAMA_VALIDA in b]
+    if len(validaciones) != 1:
+        malas.append("falta la validación de RAMA contra datos/AAAA-MM (o está repetida)")
+    elif nombre == "mensual.yml":
+        b = validaciones[0]
+        usos = [m.start() for m in re.finditer(r'echo "RAMA=\$RAMA"|git checkout', b)]
+        if not usos or b.index(RAMA_VALIDA) > min(usos):
+            malas.append("RAMA se exporta o usa en git antes de validarla")
+    for job, cuerpo in jobs(t).items():
+        for paso in pasos(cuerpo):
+            es_validacion = re.search(r"^\s*id:\s*rama\b", paso, flags=re.M) is not None
+            usa = "$RAMA" in paso or (nombre == "render.yml"
+                                      and "uses: actions/checkout@" in paso)
+            if usa and not es_validacion and CONDICION_RAMA not in paso:
+                malas.append(f"{job}: paso que usa RAMA sin la condición de rama válida: "
+                             f"{paso.splitlines()[0]}")
+    return malas
+
+
 GUARDAS = [guarda_push, guarda_git, guarda_gh, guarda_expresiones_en_run, guarda_contexto,
            guarda_disparadores, guarda_acciones, guarda_permisos, guarda_credenciales,
-           guarda_concurrencia, guarda_cli, guarda_envoltorios, guarda_red]
+           guarda_concurrencia, guarda_cli, guarda_envoltorios, guarda_red, guarda_rama]
 
 
 # --- los archivos reales ------------------------------------------------------------------------
@@ -966,3 +1013,220 @@ def test_curl_de_la_finding_en_el_paso_del_pr_es_rechazado():
               '          curl -X PUT -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/$GH_REPO/pulls/$PR/merge\n')
     assert guarda_red("mensual.yml", t)
     assert any(g("mensual.yml", t) for g in GUARDAS)
+
+
+# --- R47/R50: la rama y el mes (hora de Chile), validados -----------------------------------------
+
+
+def test_el_mes_y_la_fecha_de_la_corrida_son_de_hora_de_chile():
+    for nombre in ("mensual.yml", "render.yml"):
+        t = sin_comentarios(leer_todos()[nombre])
+        assert "TZ=America/Santiago date +%F" in t, nombre
+        assert "date -u" not in t, nombre
+    m = sin_comentarios(leer_todos()["mensual.yml"])
+    assert 'MES="$(TZ=America/Santiago date +%Y-%m)"' in m
+    for comando in comandos(m):
+        if "-m acera.cli" in comando:
+            assert '--fecha "$(TZ=America/Santiago date +%F)"' in comando or "--fecha \"$HOY\"" in comando, comando
+
+
+def test_mensual_reutiliza_la_rama_del_pr_abierto_y_solo_si_es_del_mismo_repo():
+    m = sin_comentarios(leer_todos()["mensual.yml"])
+    assert "gh pr list --state open --base main" in m and "headRefName" in m
+    assert "isCrossRepository | not" in m  # un PR desde un fork no elige la rama
+    assert "^datos/[0-9]{4}-[0-9]{2}$" in m and "sort | last" in m
+    assert guarda_rama("mensual.yml", leer_todos()["mensual.yml"]) == []
+
+
+def test_render_valida_el_nombre_de_la_rama_antes_de_todo():
+    r = leer_todos()["render.yml"]
+    primero = pasos(jobs(r)["render"])[0]
+    assert RAMA_VALIDA in primero and "id: rama" in primero
+    assert sin_comentarios(r).count("RAMA: ${{ github.ref_name }}") == 1
+    assert guarda_rama("render.yml", r) == []
+
+
+RAMA_MALAS = [
+    'RAMA=main',
+    'RAMA="$GITHUB_HEAD_REF"',
+    'export RAMA=main',
+    'echo "RAMA=main" >> "$GITHUB_ENV"',
+    'echo RAMA=main >> $GITHUB_ENV',
+    "printf 'RAMA=%s\\n' x >> \"$GITHUB_ENV\"",
+    'RAMA="datos/$MES" git push origin "$RAMA"',
+    'read RAMA',
+    'printf -v RAMA "%s" x',
+    'for RAMA in main x; do true; done',
+    'RAMA=$(git branch --show-current)',
+]
+
+
+@pytest.mark.parametrize("linea", RAMA_MALAS)
+@pytest.mark.parametrize("nombre", ["mensual.yml", "render.yml"])
+def test_mutacion_asignacion_de_rama_rechazada(nombre, linea):
+    assert guarda_rama(nombre, inyectar(leer_todos()[nombre], linea))
+
+
+def test_mutaciones_de_la_clave_rama_y_de_la_validacion_rechazadas():
+    for antes, despues in [
+        ("RAMA: ${{ github.ref_name }}", "RAMA: ${{ github.head_ref }}"),
+        ("RAMA: ${{ github.ref_name }}", "RAMA: main"),
+        ("RAMA: ${{ github.ref_name }}", "RAMA: ${{ github.ref_name }}\n      RAMA: ${{ github.ref_name }}"),
+    ]:
+        assert guarda_rama("render.yml", mutar("render.yml", antes, despues)), despues
+    assert guarda_rama("mensual.yml", mutar(
+        "mensual.yml", "    env:\n      GH_TOKEN:", "    env:\n      RAMA: main\n      GH_TOKEN:"))
+    # sin la validación, o con la validación después de exportar la rama
+    assert guarda_rama("mensual.yml", mutar("mensual.yml", RAMA_VALIDA, "grep -q x"))
+    assert guarda_rama("render.yml", mutar("render.yml", RAMA_VALIDA, "grep -q x"))
+    m = leer_todos()["mensual.yml"]
+    validacion = re.search(r"          if ! printf .*?\n          fi\n", m, flags=re.S).group(0)
+    tarde = m.replace(validacion, "", 1).replace(
+        "      - name: Procesar\n", "          " + validacion.strip() + "\n      - name: Procesar\n", 1)
+    assert tarde != m and guarda_rama("mensual.yml", tarde)  # validar después de usarla no vale
+    sin_condicion = m.replace(
+        "        if: steps.previo.outputs.cambio == 'true' && steps.rama.outputs.valida == 'true'\n"
+        "        run: |\n          git add", "        if: steps.previo.outputs.cambio == 'true'\n        run: |\n          git add", 1)
+    assert sin_condicion != m and guarda_rama("mensual.yml", sin_condicion)
+    r = leer_todos()["render.yml"]
+    sin_condicion = r.replace("        if: steps.rama.outputs.valida == 'true'\n        run: |\n          git config",
+                              "        run: |\n          git config", 1)
+    assert sin_condicion != r
+    # configurar git no usa RAMA: la guarda exige la condición solo donde se usa la rama
+    sin_push = r.replace("      - name: Commit y push a la misma rama (sin force)\n        if: steps.rama.outputs.valida == 'true'\n",
+                         "      - name: Commit y push a la misma rama (sin force)\n", 1)
+    assert sin_push != r and guarda_rama("render.yml", sin_push)
+
+
+# --- simulación del paso "Elegir la rama" con un repo bare y un `gh` de pega ----------------------
+
+FAKE_GH = """#!/usr/bin/env bash
+# `gh pr list ... --jq FILTRO`: devuelve $PRS_JSON filtrado con jq, como haría gh
+while [ $# -gt 0 ]; do
+  if [ "$1" = "--jq" ]; then filtro="$2"; fi
+  shift
+done
+jq -r "$filtro" "$PRS_JSON"
+"""
+FAKE_DATE = """#!/usr/bin/env bash
+echo "TZ=$TZ" >> "$FECHAS_LOG"
+case "$*" in
+  "+%Y-%m") echo "$MES_SIMULADO" ;;
+  "+%F") echo "$HOY_SIMULADO" ;;
+  *) exec /bin/date "$@" ;;
+esac
+"""
+
+
+def _git(cwd, *args):
+    import subprocess
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True,
+                          text=True, env={"GIT_CONFIG_GLOBAL": "/dev/null", "HOME": str(cwd),
+                                          "PATH": "/usr/bin:/bin:/usr/local/bin",
+                                          "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@x",
+                                          "GIT_COMMITTER_NAME": "t",
+                                          "GIT_COMMITTER_EMAIL": "t@x"}).stdout
+
+
+def _script_elegir_rama() -> str:
+    bloques = [b for b in bloques_run(leer_todos()["mensual.yml"]) if "TZ=America/Santiago date +%Y-%m" in b]
+    assert len(bloques) == 1
+    return bloques[0] + "\n"
+
+
+def _simular(tmp_path, prs: list[dict], mes: str, hoy: str, ramas_remotas: dict[str, str]):
+    """Repo bare con main (entrada/ nueva) y las ramas remotas dadas; ejecuta el paso real."""
+    import json
+    import os
+    import shutil
+    import subprocess
+    if shutil.which("jq") is None:
+        pytest.skip("jq no está instalado")
+    bare, trabajo, bin_ = tmp_path / "origin.git", tmp_path / "trabajo", tmp_path / "bin"
+    _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(bare))
+    semilla = tmp_path / "semilla"
+    _git(tmp_path, "init", "-q", "-b", "main", str(semilla))
+    (semilla / "entrada").mkdir()
+    (semilla / "entrada" / "mapa.csv").write_text("viejo\n", encoding="utf-8")
+    _git(semilla, "add", "-A")
+    _git(semilla, "commit", "-q", "-m", "base")
+    for rama, archivo in ramas_remotas.items():
+        _git(semilla, "switch", "-q", "-c", rama, "main")
+        (semilla / archivo).write_text("investigación\n", encoding="utf-8")
+        _git(semilla, "add", "-A")
+        _git(semilla, "commit", "-q", "-m", "investigación")
+        _git(semilla, "switch", "-q", "main")
+    (semilla / "entrada" / "mapa.csv").write_text("nuevo\n", encoding="utf-8")
+    _git(semilla, "commit", "-q", "-am", "csv nuevo")
+    _git(semilla, "remote", "add", "origin", str(bare))
+    _git(semilla, "push", "-q", "origin", "--all")
+    _git(tmp_path, "clone", "-q", str(bare), str(trabajo))
+    bin_.mkdir()
+    for nombre, texto in (("gh", FAKE_GH), ("date", FAKE_DATE)):
+        (bin_ / nombre).write_text(texto, encoding="utf-8")
+        (bin_ / nombre).chmod(0o755)
+    (tmp_path / "prs.json").write_text(json.dumps(prs), encoding="utf-8")
+    entorno = {"PATH": f"{bin_}:/usr/bin:/bin", "HOME": str(tmp_path),
+               "GIT_CONFIG_GLOBAL": "/dev/null",
+               "PRS_JSON": str(tmp_path / "prs.json"), "FECHAS_LOG": str(tmp_path / "fechas.log"),
+               "MES_SIMULADO": mes, "HOY_SIMULADO": hoy,
+               "GITHUB_ENV": str(tmp_path / "env.txt"), "GITHUB_OUTPUT": str(tmp_path / "out.txt")}
+    (tmp_path / "env.txt").write_text("")
+    (tmp_path / "out.txt").write_text("")
+    script = tmp_path / "paso.sh"
+    script.write_text(_script_elegir_rama(), encoding="utf-8")
+    r = subprocess.run(["bash", "-e", str(script)], cwd=trabajo, env=entorno,
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    salida = dict(linea.split("=", 1) for linea in (tmp_path / "out.txt").read_text().splitlines())
+    ambiente = dict(linea.split("=", 1) for linea in (tmp_path / "env.txt").read_text().splitlines())
+    return trabajo, salida, ambiente
+
+
+def pr(rama, cruzado=False):
+    return {"headRefName": rama, "isCrossRepository": cruzado}
+
+
+def test_simulacion_pr_de_diciembre_abierto_y_resubida_de_enero_reutiliza_la_rama(tmp_path):
+    trabajo, salida, ambiente = _simular(
+        tmp_path, [pr("datos/2026-12")], "2027-01", "2027-01-05",
+        {"datos/2026-12": "investigacion-dic.txt"})
+    assert salida == {"valida": "true"}
+    assert ambiente == {"MES": "2026-12", "RAMA": "datos/2026-12", "HOY": "2027-01-05"}
+    assert _git(trabajo, "branch", "--show-current").strip() == "datos/2026-12"
+    assert (trabajo / "investigacion-dic.txt").is_file()  # la investigación de diciembre sigue
+    assert (trabajo / "entrada" / "mapa.csv").read_text() == "nuevo\n"  # y trae el CSV de main
+    assert "datos/2027-01" not in _git(trabajo, "branch", "-a")
+    log = (tmp_path / "fechas.log").read_text()
+    assert log.count("TZ=America/Santiago") == log.count("TZ=") >= 2
+
+
+def test_simulacion_sin_pr_abierto_crea_la_rama_del_mes_desde_main(tmp_path):
+    trabajo, salida, ambiente = _simular(tmp_path, [], "2027-01", "2027-01-05", {})
+    assert salida == {"valida": "true"}
+    assert ambiente == {"MES": "2027-01", "RAMA": "datos/2027-01", "HOY": "2027-01-05"}
+    assert _git(trabajo, "branch", "--show-current").strip() == "datos/2027-01"
+    assert (trabajo / "entrada" / "mapa.csv").read_text() == "nuevo\n"
+
+
+def test_simulacion_rama_del_mes_que_ya_existe_se_reutiliza_sin_recrearla(tmp_path):
+    trabajo, salida, ambiente = _simular(
+        tmp_path, [], "2027-01", "2027-01-05", {"datos/2027-01": "ya-investigado.txt"})
+    assert ambiente["RAMA"] == "datos/2027-01"
+    assert (trabajo / "ya-investigado.txt").is_file()
+    assert (trabajo / "entrada" / "mapa.csv").read_text() == "nuevo\n"
+
+
+def test_simulacion_ignora_prs_de_forks_o_con_otro_nombre_y_elige_el_mas_reciente(tmp_path):
+    prs = [pr("datos/2099-12", cruzado=True), pr("feature/x"), pr("datos/2026-11"),
+           pr("datos/2026-12"), pr("datos/2026-12-extra"), pr("datos/26-12")]
+    _, salida, ambiente = _simular(
+        tmp_path, prs, "2027-01", "2027-01-05",
+        {"datos/2026-11": "a.txt", "datos/2026-12": "b.txt"})
+    assert ambiente["RAMA"] == "datos/2026-12" and salida == {"valida": "true"}
+
+
+def test_simulacion_nombre_de_rama_invalido_termina_sin_hacer_nada_y_sin_error(tmp_path):
+    trabajo, salida, ambiente = _simular(tmp_path, [], "mal;nombre", "2027-01-05", {})
+    assert salida == {"valida": "false"} and ambiente == {}
+    assert _git(trabajo, "branch", "--show-current").strip() == "main"
