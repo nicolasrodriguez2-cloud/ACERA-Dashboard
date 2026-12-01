@@ -1,13 +1,5 @@
 [
   {
-    "id": "P0089",
-    "nombre": "BESS Coya",
-    "titular": "ENGIE Energía Chile S.A.",
-    "mwh": 630.56,
-    "region": "Antofagasta",
-    "motivo": "nuevo"
-  },
-  {
     "id": "P0083",
     "nombre": "BESS Bolero",
     "titular": "Bolero SpA",
@@ -524,14 +516,6 @@
     "nombre": "BESS Valle del Sol",
     "titular": "Enel Green Power Chile",
     "mwh": 600.0,
-    "region": "Antofagasta",
-    "motivo": "nuevo"
-  },
-  {
-    "id": "P0471",
-    "nombre": "Librillo BESS",
-    "titular": "Sonnedix Librillo Solar SpA",
-    "mwh": 585.0,
     "region": "Antofagasta",
     "motivo": "nuevo"
   },

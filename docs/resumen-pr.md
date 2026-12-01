@@ -233,9 +233,8 @@ _Ninguno._
 
 _Ninguno._
 
-## Proyectos grandes sin proveedor (166)
+## Proyectos grandes sin proveedor (164)
 
-- P0089 BESS Coya · ENGIE Energía Chile S.A. · Antofagasta · 630,6 MWh
 - P0083 BESS Bolero · Bolero SpA · Antofagasta · 446,6 MWh
 - P0131 BESS - Tamaya · ENGIE Energía Chile S.A. · Antofagasta · 418,0 MWh
 - P0054 Andes Solar IIA Baterías · Andes Solar II SpA · Antofagasta · 268,8 MWh
@@ -255,7 +254,8 @@ _Ninguno._
 - P0078 BESS Arenales · Punta del Sol SpA · Antofagasta · 900,0 MWh
 - P0110 BESS Lile · ENGIE Energía Chile S.A. · Antofagasta · 798,0 MWh
 - P0128 BESS Taira · PS Tocopilla SpA · Antofagasta · 618,8 MWh
-- … y 146 más en pendientes.json
+- P0130 BESS Tamarico 33kV · Tamarico Solar Dos SpA · Atacama · 449,5 MWh
+- … y 144 más en pendientes.json
 
 ## Avisos de los datos (0)
 
@@ -267,6 +267,9 @@ _Ninguno._
 
 ## Muestra para auditar
 
-_Ninguno._
+| Proyecto | Campo | Valor | Tipo de fuente | URL | Cita |
+|---|---|---|---|---|---|
+| P0471 Librillo BESS | bateria | Sungrow | prensa | https://www.energias-renovables.com/almacenamiento/sungrow-y-sonnedix-impulsan-uno-de-los-20260528 | Las compañías Sungrow y Sonnedix han firmado un acuerdo para el suministro de un sistema de almacenamiento energético de 643,8 MWh destinado al proyecto Sonnedix Librillo BESS, en Chile, una de las mayores iniciativas standalone de baterías anunciadas recientemente en el país. |
+| P0089 BESS Coya | bateria | Sungrow | empresa | https://www.aap.com.au/aapreleases/cision20221213ae63678/ | DC-Coupled with the Coya solar plant, the BESS Coya will also be installed with 232 units of Sungrow liquid cooled ESS containers. |
 
-386 pendientes por investigar
+384 pendientes por investigar
