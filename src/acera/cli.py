@@ -62,7 +62,6 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--url", required=True, help="URL https de la fuente, tal cual la escribe la fila")
     p.add_argument("--texto", required=True,
                    help="archivo con el texto principal del artículo (UTF-8), o - para stdin")
-    p.add_argument("--fecha", type=_fecha, help="fecha de la descarga AAAA-MM-DD (hoy)")
     return parser
 
 
@@ -76,7 +75,7 @@ def main(argv: list[str] | None = None, sesion: Sesion | None = None) -> int:
     if args.cmd == "verificar-datos":
         return verificar.ejecutar(raiz, args.desde, sesion or Sesion(), sys.stdout, sys.stderr)
     if args.cmd == "archivar-fuente":
-        return fuentes.ejecutar(raiz, args.url, args.texto, args.fecha or date.today(),
+        return fuentes.ejecutar(raiz, args.url, args.texto, date.today(),  # sin --fecha: el tope mensual no se salta
                                 sesion or Sesion(), sys.stdin, sys.stdout, sys.stderr)
     hoy = args.fecha or date.today()
     plantilla = Path(os.environ.get("ACERA_PLANTILLA") or raiz / "plantilla")

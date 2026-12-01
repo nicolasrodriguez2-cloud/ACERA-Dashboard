@@ -12,9 +12,12 @@ el texto tal cual con `archivar-fuente`. Cada copia es un texto plano con cabece
     <línea en blanco>
     <cuerpo: texto principal del artículo, UTF-8, sin editar>
 
-`verificar-datos` solo usa una copia si la descarga en vivo falló y el cuerpo aún coincide con
-`sha256_texto`. Como la copia la transcribe Claude, el resumen del PR lista las filas que
-dependen de ella para que la persona dueña las compare a mano con la página real.
+`verificar-datos` solo usa una copia si la descarga en vivo falló porque robots.txt bloquea al
+descargador (`Descarga.por_robots`) y la copia es válida: url https, via firecrawl, fecha ISO,
+cuerpo no vacío de a lo más 200 KB y sha256_texto correcto. Como la copia la transcribe Claude, el
+resumen del PR lista las filas que dependen de ella (y las que tienen una copia inválida) para que
+la persona dueña las compare a mano con la página real, y `validar` falla ante una copia inválida
+o ante más copias en un mes que `tope_copias_mes`.
 """
 import hashlib
 import os
@@ -33,6 +36,8 @@ from acera.render import leer_config
 
 CARPETA = Path("datos") / "fuentes"
 VIA = "firecrawl"
+ESQUEMAS = ("https",)  # esquemas válidos de la url de la cabecera (las pruebas con servidor local
+#                       los amplían: `archivar-fuente` exige https siempre)
 MAX_BYTES = 200 * 1024  # tope del cuerpo de una copia
 CLAVES = ("url", "via", "fecha_descarga", "sha256_texto")
 PREFIJO_TMP = ".tmp-"  # sin extensión .txt: nunca se confunde con una copia
@@ -85,6 +90,27 @@ def _parsear(contenido: bytes, nombre: str) -> Copia:
     if not separador or set(campos) != set(CLAVES) or len(cabecera.split("\n")) != len(CLAVES):
         raise CopiaAlterada(f"{nombre}: la cabecera no tiene {', '.join(CLAVES)} y una línea "
                             "en blanco antes del texto")
+    if campos["via"] != VIA:
+        raise CopiaAlterada(f"{nombre}: via debe ser {VIA} (dice {campos['via']!r})")
+    try:
+        https = urlsplit(campos["url"]).scheme in ESQUEMAS
+    except ValueError:
+        https = False
+    if not https or _ESPACIOS.search(campos["url"]):
+        raise CopiaAlterada(f"{nombre}: la url de la cabecera debe ser https y sin espacios "
+                            f"(dice {campos['url']!r})")
+    try:
+        fecha_ok = date.fromisoformat(campos["fecha_descarga"]).isoformat() == campos[
+            "fecha_descarga"]
+    except ValueError:
+        fecha_ok = False
+    if not fecha_ok:
+        raise CopiaAlterada(f"{nombre}: fecha_descarga debe ser AAAA-MM-DD "
+                            f"(dice {campos['fecha_descarga']!r})")
+    if not cuerpo.strip():
+        raise CopiaAlterada(f"{nombre}: copia vacía (no hay texto después de la cabecera)")
+    if len(cuerpo.encode("utf-8")) > MAX_BYTES:
+        raise CopiaAlterada(f"{nombre}: el texto pasa de {MAX_BYTES // 1024} KB")
     if _sha256(cuerpo) != campos["sha256_texto"]:
         raise CopiaAlterada(f"{nombre}: el texto no coincide con sha256_texto de la cabecera "
                             "(la copia se editó a mano o se dañó)")
@@ -92,10 +118,15 @@ def _parsear(contenido: bytes, nombre: str) -> Copia:
 
 
 def _leer(ruta: Path) -> Copia:
+    """La copia del archivo `ruta`, que debe llamarse como el sha256 de la url de su cabecera."""
     try:
-        return _parsear(ruta.read_bytes(), ruta.name)
+        copia = _parsear(ruta.read_bytes(), ruta.name)
     except OSError as e:
         raise CopiaAlterada(f"{ruta.name}: no se pudo leer ({e.strerror or e})") from None
+    if nombre_copia(copia.url) != ruta.name:
+        raise CopiaAlterada(f"{ruta.name}: el nombre no corresponde a la url de la cabecera "
+                            f"({copia.url})")
+    return copia
 
 
 def leer_copia(raiz: Path, url: str) -> Copia | None:
@@ -120,9 +151,36 @@ def copias_validas(raiz: Path) -> dict[str, Copia]:
             copia = _leer(ruta)
         except CopiaAlterada:
             continue
-        if nombre_copia(copia.url) == ruta.name:
-            validas[copia.url] = copia
+        validas[copia.url] = copia
     return validas
+
+
+def errores_copias(raiz: Path) -> list[str]:
+    """Problemas de `datos/fuentes/` para `validar`: cada copia inválida (cabecera, https, via,
+    fecha, texto vacío o grande, sha256 o nombre que no corresponde) y cada mes con más copias
+    válidas que `tope_copias_mes` (si la config lo define y se puede leer)."""
+    carpeta = Path(raiz) / CARPETA
+    if not carpeta.is_dir():
+        return []
+    errores: list[str] = []
+    por_mes: dict[str, int] = {}
+    for ruta in sorted(carpeta.glob("*.txt")):
+        try:
+            copia = _leer(ruta)
+        except CopiaAlterada as e:
+            errores.append(f"datos/fuentes/{e}")
+            continue
+        por_mes[copia.fecha_descarga[:7]] = por_mes.get(copia.fecha_descarga[:7], 0) + 1
+    try:
+        tope = leer_config(Path(raiz) / "config" / "pais.json").get("tope_copias_mes")
+    except (OSError, ValueError, AttributeError):
+        tope = None
+    if isinstance(tope, int) and not isinstance(tope, bool) and tope >= 1:
+        for mes, n in sorted(por_mes.items()):
+            if n > tope:
+                errores.append(f"datos/fuentes/: {n} copias con fecha_descarga de {mes}, más que "
+                               f"tope_copias_mes ({tope}) de config/pais.json")
+    return errores
 
 
 def guardar(raiz: Path, url: str, cuerpo: str, hoy: date) -> Path:
@@ -183,12 +241,13 @@ def archivar(raiz: Path, url: str, cuerpo: str, hoy: date, sesion: Sesion) -> st
         try:
             previa = leer_copia(raiz, url)
         except CopiaAlterada as e:
-            raise ErrorDatos([f"ya hay una copia alterada ({e}); revísala o bórrala a mano: "
-                              "no se sobrescribe"]) from None
+            raise ErrorDatos([f"ya hay una copia inválida ({e}); no se sobrescribe: avisa a la "
+                              "persona dueña, que es la única que la revisa o la borra"]) from None
         if previa.cuerpo == cuerpo:
             return f"ya existe una copia idéntica ({destino.name}); no se cambió nada"
-        raise ErrorDatos([f"ya hay una copia de esa URL con otro texto ({destino.name}); "
-                          "no se sobrescribe (si es un error, bórrala a mano y vuelve a archivar)"])
+        raise ErrorDatos([f"ya hay una copia de esa URL con otro texto ({destino.name}); no se "
+                          "sobrescribe ni la borras tú: dilo en el informe, solo la persona dueña "
+                          "puede borrarla"])
     tope = _tope_mensual(raiz)
     mes = f"{hoy:%Y-%m}"
     este_mes = sum(1 for c in copias_validas(raiz).values() if c.fecha_descarga[:7] == mes)
@@ -204,12 +263,17 @@ def archivar(raiz: Path, url: str, cuerpo: str, hoy: date, sesion: Sesion) -> st
 
 
 def _leer_texto(raiz: Path, origen: str, entrada: TextIO) -> str:
-    if origen == "-":
-        return entrada.read()
+    """El texto, leído como bytes (de stdin con `.buffer`) y decodificado en UTF-8 estricto."""
     try:
-        return (raiz / origen).read_bytes().decode("utf-8")
+        if origen == "-":
+            crudo = getattr(entrada, "buffer", None)
+            datos = crudo.read() if crudo is not None else entrada.read().encode("utf-8")
+        else:
+            datos = (raiz / origen).read_bytes()
+        return datos.decode("utf-8")
     except UnicodeDecodeError:
-        raise ErrorDatos([f"{origen}: el texto debe estar en UTF-8"]) from None
+        raise ErrorDatos([f"{'stdin' if origen == '-' else origen}: el texto debe estar en "
+                          "UTF-8"]) from None
     except OSError as e:
         raise ErrorDatos([f"no se pudo leer {origen}: {e.strerror or e}"]) from None
 
@@ -227,18 +291,24 @@ def ejecutar(raiz: Path, url: str, texto: str, hoy: date, sesion: Sesion,
     return 0
 
 
-def filas_con_copia(raiz: Path, publicos: list[Dato]) -> dict[str, list[Dato]]:
-    """url -> filas públicas confirmadas cuya fuente tiene una copia válida en `datos/fuentes/`.
+def filas_con_copia(raiz: Path, publicos: list[Dato]) -> tuple[
+        dict[str, list[Dato]], dict[str, tuple[list[Dato], str]]]:
+    """(con_copia, alteradas) de las filas públicas confirmadas cuya fuente tiene un archivo de
+    copia en `datos/fuentes/`: url -> filas si la copia es válida; url -> (filas, motivo) si no.
 
-    Es lo que el resumen del PR da a revisar a mano. Se calcula sin red: una copia solo existe
-    porque la descarga en vivo de esa URL falló cuando se archivó.
+    Es lo que el resumen del PR da a revisar a mano. Se calcula sin red: solo dice que la fila
+    tiene copia archivada, no que se haya verificado contra ella.
     """
-    validas = copias_validas(raiz)
-    if not validas:
-        return {}
-    filas: dict[str, list[Dato]] = {}
+    por_url: dict[str, list[Dato]] = {}
     for d in publicos:
-        if (d.estado == "confirmado" and not d.interno and d.tipo_fuente != "inferencia"
-                and d.fuente_url in validas):
-            filas.setdefault(d.fuente_url, []).append(d)
-    return filas
+        if d.estado == "confirmado" and not d.interno and d.tipo_fuente != "inferencia":
+            por_url.setdefault(d.fuente_url, []).append(d)
+    con_copia: dict[str, list[Dato]] = {}
+    alteradas: dict[str, tuple[list[Dato], str]] = {}
+    for url, filas in por_url.items():
+        try:
+            if leer_copia(raiz, url) is not None:
+                con_copia[url] = filas
+        except CopiaAlterada as e:
+            alteradas[url] = (filas, str(e))
+    return con_copia, alteradas

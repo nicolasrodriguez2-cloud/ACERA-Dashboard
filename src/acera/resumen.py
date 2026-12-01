@@ -107,18 +107,23 @@ def _sin_asociar(fila: dict) -> str:
             f"{candidatos}")
 
 
-def _seccion_copias(copiadas: dict[str, list[Dato]], por_id: dict[str, Registro],
-                    tope: int) -> str:
-    """Filas cuya fuente solo se pudo verificar contra la copia que transcribió Claude."""
-    filas = sum(len(ds) for ds in copiadas.values())
-    items = []
-    for url, ds in copiadas.items():
-        quienes = ", ".join(f"{_proyecto(d.id_proyecto, por_id)} ({md(d.campo)})" for d in ds)
-        items.append(f"{_url(url)} · {quienes}")
-    return (f"{filas} fila(s) en {len(copiadas)} fuente(s) que no se pueden descargar "
-            "(robots.txt o bloqueo): el texto lo transcribió Claude a `datos/fuentes/` y "
-            "`verificar-datos` comparó la cita contra esa copia, no contra la página. "
-            "Abre cada URL y compara la cita a mano.\n\n" + _lista(items, tope))
+def _seccion_copias(copiadas: dict[str, list[Dato]],
+                    alteradas: dict[str, tuple[list[Dato], str]],
+                    por_id: dict[str, Registro]) -> str:
+    """Filas cuya fuente tiene copia archivada (la transcribió Claude), más las que tienen una
+    copia inválida. Se listan TODAS las URL: es el control de la persona dueña."""
+    def quienes(ds: list[Dato]) -> str:
+        return ", ".join(f"{_proyecto(d.id_proyecto, por_id)} ({md(d.campo)})" for d in ds)
+
+    items = [f"{_url(url)} · {quienes(ds)}" for url, ds in copiadas.items()]
+    items += [f"{_url(url)} · {quienes(ds)} · **copia alterada: no verificable** "
+              f"({md(motivo)})" for url, (ds, motivo) in alteradas.items()]
+    filas = sum(len(ds) for ds in copiadas.values()) + sum(len(v[0]) for v in alteradas.values())
+    return (f"{filas} fila(s) en {len(items)} fuente(s) tienen copia archivada en "
+            "`datos/fuentes/`: el texto lo transcribió Claude porque robots.txt bloquea la "
+            "descarga, y `verificar-datos` compara la cita contra esa copia solo cuando eso "
+            "ocurre. Abre cada URL y compara la cita a mano.\n\n"
+            + _lista(items, len(items)))
 
 
 def _tabla_muestra(filas: list[Dato], por_id: dict[str, Registro],
@@ -139,19 +144,21 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
                sin_asociar: list[dict], discrepancias: list[dict], pendientes: list[dict],
                avisos: list[str], publicos: list[Dato], totales: dict,
                umbral_mwh: float, avisos_datos: list[str] | None = None,
-               copiadas: dict[str, list[Dato]] | None = None) -> str:
+               copiadas: dict[str, list[Dato]] | None = None,
+               copias_alteradas: dict[str, tuple[list[Dato], str]] | None = None) -> str:
     """Texto del PR. `cmp` y `revividos` ya vienen con los ids definitivos de `regs`.
 
     "Proyectos grandes sin proveedor": los pendientes de al menos `umbral_mwh` sea cual sea su
     motivo (uno nuevo y grande también es un lugar donde un link ayudaría). El texto total no
     pasa de MAX_CARACTERES: si hace falta se acortan las listas ("… y N más") hasta que quepa.
 
-    `copiadas` (url -> filas públicas confirmadas cuya fuente tiene una copia archivada) añade la
-    sección "Fuentes archivadas (revisar a mano)" antes de la muestra; sin copias no se imprime."""
+    `copiadas` (url -> filas públicas confirmadas cuya fuente tiene una copia archivada válida) y
+    `copias_alteradas` (url -> (filas, motivo) si la copia es inválida) añaden la sección
+    "Fuentes archivadas (revisar a mano)" antes de la muestra; sin ninguna no se imprime."""
     for tope in (MAX_LISTA, 100, 50, 25, 10, 5, 2, 1, 0):
         texto = _resumen(hoy, regs, cmp, revividos, sin_asociar, discrepancias, pendientes,
                          avisos, publicos, totales, umbral_mwh, avisos_datos or [], tope,
-                         copiadas or {})
+                         copiadas or {}, copias_alteradas or {})
         if len(texto) < MAX_CARACTERES:
             return texto
     corte = texto[:MAX_CARACTERES - 200].rsplit("\n", 1)[0]
@@ -161,7 +168,8 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
 def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
              sin_asociar: list[dict], discrepancias: list[dict], pendientes: list[dict],
              avisos: list[str], publicos: list[Dato], totales: dict, umbral_mwh: float,
-             avisos_datos: list[str], tope: int, copiadas: dict[str, list[Dato]]) -> str:
+             avisos_datos: list[str], tope: int, copiadas: dict[str, list[Dato]],
+             alteradas: dict[str, tuple[list[Dato], str]]) -> str:
     por_id = {r.id: r for r in regs}
     nuevos = [f"{_proyecto(i, por_id)} · {md(por_id[i].titular)} · {md(por_id[i].region)} · "
               f"{_num(por_id[i].mwh)}" for i in cmp["nuevos"] if i in por_id]
@@ -195,8 +203,8 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
         (_tabla_muestra(muestra(publicos, hoy), por_id, min(TAMANO_MUESTRA, max(tope, 1))), None),
     )
     secciones = [_seccion(t, c, n) for t, (c, n) in zip(TITULOS, cuerpos, strict=True)]
-    if copiadas:  # entre "Avisos del boletín" y "Muestra para auditar"
-        secciones.insert(-1, _seccion(TITULO_COPIAS, _seccion_copias(copiadas, por_id, tope)))
+    if copiadas or alteradas:  # entre "Avisos del boletín" y "Muestra para auditar"
+        secciones.insert(-1, _seccion(TITULO_COPIAS, _seccion_copias(copiadas, alteradas, por_id)))
     return (f"# Resumen de la corrida {hoy.isoformat()}\n\n" + "\n".join(secciones)
             + f"\n{len(pendientes)} pendientes por investigar\n")
 

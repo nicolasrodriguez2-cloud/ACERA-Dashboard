@@ -41,10 +41,20 @@ def archivo(tmp_path):
     return ruta
 
 
-def archivar(capsys, raiz: Path, url: str, texto: str | Path, *args: str):
+def archivar(capsys, raiz: Path, url: str, texto: str | Path, hoy: date = HOY,
+             sesion: Sesion | None = None):
+    """Llama a `fuentes.ejecutar` con la fecha dada: el CLI no acepta --fecha (usa la de hoy)."""
+    capsys.readouterr()
+    codigo = fuentes.ejecutar(raiz, url, str(texto), hoy, sesion or sesion_publica(),
+                              io.StringIO(), sys.stdout, sys.stderr)
+    salida = capsys.readouterr()
+    return codigo, salida.out, salida.err
+
+
+def cli(capsys, raiz: Path, url: str, texto: str | Path, *args: str):
     capsys.readouterr()
     codigo = main(["archivar-fuente", "--raiz", str(raiz), "--url", url, "--texto", str(texto),
-                   "--fecha", "2026-12-01", *args], sesion=sesion_publica())
+                   *args], sesion=sesion_publica())
     salida = capsys.readouterr()
     return codigo, salida.out, salida.err
 
@@ -90,19 +100,59 @@ def test_el_cuerpo_se_guarda_sin_tocar_saltos_ni_lineas_en_blanco(raiz, tmp_path
     assert fuentes.leer_copia(raiz, URL).cuerpo == cuerpo
 
 
+def stdin_de(monkeypatch, datos: bytes) -> None:
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(datos), encoding="utf-8"))
+
+
 def test_texto_por_stdin(raiz, capsys, monkeypatch):
-    monkeypatch.setattr(sys, "stdin", io.StringIO(TEXTO))
-    codigo, _, err = archivar(capsys, raiz, URL, "-")
+    stdin_de(monkeypatch, TEXTO.encode("utf-8"))
+    codigo, _, err = cli(capsys, raiz, URL, "-")
     assert codigo == 0, err
     assert fuentes.leer_copia(raiz, URL).cuerpo == TEXTO
 
 
-def test_la_fecha_por_defecto_es_la_de_hoy(raiz, archivo, capsys):
-    capsys.readouterr()
-    codigo = main(["archivar-fuente", "--raiz", str(raiz), "--url", URL, "--texto", str(archivo)],
-                  sesion=sesion_publica())
+def test_stdin_que_no_es_utf8_da_el_mismo_error_claro_que_un_archivo(raiz, capsys, monkeypatch):
+    stdin_de(monkeypatch, "año".encode("latin-1"))
+    codigo, _, err = cli(capsys, raiz, URL, "-")
+    assert codigo == 1 and "UTF-8" in err and "stdin" in err and "Traceback" not in err
+    assert copias(raiz) == []
+
+
+def test_stdin_conserva_los_saltos_de_linea_exactos(raiz, capsys, monkeypatch):
+    cuerpo = "Línea uno\r\nLínea dos\r\n\r\nfin"
+    stdin_de(monkeypatch, cuerpo.encode("utf-8"))
+    assert cli(capsys, raiz, URL, "-")[0] == 0
+    assert fuentes.leer_copia(raiz, URL).cuerpo == cuerpo
+
+
+def test_la_fecha_es_la_de_hoy(raiz, archivo, capsys):
+    codigo, _, _ = cli(capsys, raiz, URL, archivo)
     assert codigo == 0
     assert fuentes.leer_copia(raiz, URL).fecha_descarga == date.today().isoformat()
+
+
+def test_el_cli_no_acepta_fecha(raiz, archivo, capsys):
+    with pytest.raises(SystemExit):
+        cli(capsys, raiz, URL, archivo, "--fecha", "2026-11-30")
+    assert copias(raiz) == []
+    assert "--fecha" not in " ".join(
+        a for sub in _subparsers()["archivar-fuente"]._actions for a in sub.option_strings)
+
+
+def _subparsers():
+    from acera.cli import _parser
+    return _parser()._subparsers._group_actions[0].choices
+
+
+def test_el_tope_mensual_no_se_salta_por_el_cli(raiz, archivo, capsys):
+    (raiz / "config" / "pais.json").write_text(json.dumps({"tope_copias_mes": 1}),
+                                               encoding="utf-8")
+    fuentes.guardar(raiz, URL + "-previa", TEXTO, date.today())
+    codigo, _, err = cli(capsys, raiz, URL, archivo)
+    assert codigo == 1 and "tope_copias_mes" in err
+    with pytest.raises(SystemExit):  # y no hay manera de pasar otra fecha para esquivarlo
+        cli(capsys, raiz, URL, archivo, "--fecha", "2026-01-15")
+    assert len(copias(raiz)) == 1
 
 
 def test_no_quedan_temporales_ni_se_toca_nada_mas(raiz, archivo, capsys):
@@ -127,7 +177,7 @@ def test_copia_identica_es_un_no_op(raiz, archivo, capsys):
     archivar(capsys, raiz, URL, archivo)
     ruta = copias(raiz)[0]
     antes = (ruta.read_bytes(), ruta.stat().st_mtime_ns)
-    codigo, out, _ = archivar(capsys, raiz, URL, archivo, "--fecha", "2026-12-20")
+    codigo, out, _ = archivar(capsys, raiz, URL, archivo, date(2026, 12, 20))
     assert codigo == 0 and "ya existe" in out
     assert (ruta.read_bytes(), ruta.stat().st_mtime_ns) == antes  # ni la fecha cambia
 
@@ -138,6 +188,8 @@ def test_otro_texto_para_la_misma_url_es_error_y_no_sobrescribe(raiz, archivo, t
     otro = escribir(tmp_path / "otro.txt", TEXTO + "Se agregó una línea.\n")
     codigo, out, err = archivar(capsys, raiz, URL, otro)
     assert codigo == 1 and "otro texto" in err and "no se sobrescribe" in err
+    assert "solo la persona dueña puede borrarla" in err  # Claude no la borra ni enseña a hacerlo
+    assert "bórrala a mano" not in err
     assert copias(raiz)[0].read_bytes() == antes
 
 
@@ -146,7 +198,8 @@ def test_una_copia_existente_alterada_tampoco_se_sobrescribe(raiz, archivo, caps
     ruta = copias(raiz)[0]
     ruta.write_text(ruta.read_text(encoding="utf-8").replace("BYD", "Tesla"), encoding="utf-8")
     codigo, _, err = archivar(capsys, raiz, URL, archivo)
-    assert codigo == 1 and "alterada" in err
+    assert codigo == 1 and "inválida" in err and "no se sobrescribe" in err
+    assert "la persona dueña" in err and "bórrala" not in err
     assert "Tesla" in ruta.read_text(encoding="utf-8")
 
 
@@ -176,10 +229,8 @@ def test_url_que_no_es_https_publica_se_rechaza_sin_escribir(raiz, archivo, caps
 def test_un_host_que_resuelve_a_privada_se_rechaza(raiz, archivo, capsys):
     s = Sesion()
     s._resolver = lambda host, puerto: ["192.168.1.10"]
-    capsys.readouterr()
-    codigo = main(["archivar-fuente", "--raiz", str(raiz), "--url", URL, "--texto", str(archivo),
-                   "--fecha", "2026-12-01"], sesion=s)
-    assert codigo == 1 and "no pública" in capsys.readouterr().err
+    codigo, _, err = archivar(capsys, raiz, URL, archivo, sesion=s)
+    assert codigo == 1 and "no pública" in err
     assert copias(raiz) == []
 
 
@@ -233,7 +284,7 @@ def test_tope_mensual_de_copias(raiz, archivo, capsys):
 
 def test_el_tope_cuenta_solo_las_copias_del_mismo_mes(raiz, archivo, capsys):
     for n in range(3):
-        assert archivar(capsys, raiz, f"{URL}-{n}", archivo, "--fecha", "2026-11-30")[0] == 0
+        assert archivar(capsys, raiz, f"{URL}-{n}", archivo, date(2026, 11, 30))[0] == 0
     assert archivar(capsys, raiz, f"{URL}-nueva", archivo)[0] == 0  # diciembre: mes nuevo
     assert len(copias(raiz)) == 4
 
@@ -279,3 +330,107 @@ def test_gitattributes_evita_que_git_cambie_los_saltos_de_linea_de_las_copias():
     """Un cambio LF/CRLF al clonar alteraría el cuerpo y rompería `sha256_texto`."""
     texto = (Path(__file__).resolve().parent.parent / ".gitattributes").read_text(encoding="utf-8")
     assert "datos/fuentes/*.txt -text" in texto.splitlines()
+
+
+# --- validez de la copia: una mutación por comprobación ----------------------------------------
+
+
+def cabecera(url=URL, via="firecrawl", fecha="2026-12-01", cuerpo=TEXTO, sha=None) -> str:
+    sha = fuentes._sha256(cuerpo) if sha is None else sha
+    return f"url: {url}\nvia: {via}\nfecha_descarga: {fecha}\nsha256_texto: {sha}\n\n"
+
+
+def cruda(raiz: Path, contenido: str, url: str = URL, nombre: str | None = None) -> Path:
+    ruta = raiz / "datos" / "fuentes" / (nombre or fuentes.nombre_copia(url))
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_bytes(contenido.encode("utf-8"))
+    return ruta
+
+
+MUTACIONES = [
+    ("sin_linea_en_blanco", f"url: {URL}\nvia: firecrawl\nfecha_descarga: 2026-12-01\n"
+                            f"sha256_texto: {'0' * 64}\n{TEXTO}", "cabecera"),
+    ("falta_una_clave", f"url: {URL}\nvia: firecrawl\nsha256_texto: {'0' * 64}\n\n{TEXTO}",
+     "cabecera"),
+    ("url_http", cabecera(url="http://energy-storage.example/articulo-1") + TEXTO, "https"),
+    ("url_sin_esquema", cabecera(url="energy-storage.example/a") + TEXTO, "https"),
+    ("via_distinta", cabecera(via="manual") + TEXTO, "via debe ser firecrawl"),
+    ("fecha_mal_escrita", cabecera(fecha="2026-12-1") + TEXTO, "fecha_descarga"),
+    ("fecha_imposible", cabecera(fecha="2026-13-01") + TEXTO, "fecha_descarga"),
+    ("fecha_vacia", cabecera(fecha="") + TEXTO, "fecha_descarga"),
+    ("cuerpo_vacio", cabecera(cuerpo="") , "copia vacía"),
+    ("cuerpo_solo_espacios", cabecera(cuerpo=" \n\t") + " \n\t", "copia vacía"),
+    ("cuerpo_demasiado_grande", cabecera(cuerpo="a" * (200 * 1024 + 1)) + "a" * (200 * 1024 + 1),
+     "200 KB"),
+    ("sha_que_no_coincide", cabecera(sha="0" * 64) + TEXTO, "sha256_texto"),
+    ("texto_editado", cabecera() + TEXTO.replace("BYD", "Tesla"), "sha256_texto"),
+    ("no_utf8", "", "UTF-8"),  # se escribe aparte: bytes latin-1 sueltos
+]
+
+
+@pytest.mark.parametrize("contenido, motivo", [(c, m) for _, c, m in MUTACIONES],
+                         ids=[n for n, _, _ in MUTACIONES])
+def test_toda_mutacion_de_la_copia_se_detecta_en_lectura_y_en_validar(raiz, contenido, motivo):
+    ruta = raiz / "datos" / "fuentes" / fuentes.nombre_copia(URL)
+    ruta.parent.mkdir(parents=True)
+    if motivo == "UTF-8":
+        ruta.write_bytes(b"url: x\n\n\xe1\xf1o")
+    else:
+        ruta.write_bytes(contenido.encode("utf-8"))
+    with pytest.raises(fuentes.CopiaAlterada, match=motivo):
+        fuentes.leer_copia(raiz, URL)
+    assert fuentes.copias_validas(raiz) == {}
+    errores = fuentes.errores_copias(raiz)
+    assert len(errores) == 1 and ruta.name in errores[0] and motivo in errores[0]
+
+
+def test_la_copia_buena_no_da_errores(raiz):
+    cruda(raiz, cabecera() + TEXTO)
+    assert fuentes.errores_copias(raiz) == []
+    assert fuentes.leer_copia(raiz, URL).cuerpo == TEXTO
+
+
+def test_un_archivo_con_nombre_que_no_corresponde_a_su_url_es_invalido(raiz):
+    cruda(raiz, cabecera() + TEXTO, nombre="0123456789abcdef.txt")
+    errores = fuentes.errores_copias(raiz)
+    assert len(errores) == 1 and "el nombre no corresponde" in errores[0]
+    assert fuentes.copias_validas(raiz) == {}
+
+
+def test_la_cabecera_con_otra_url_que_el_nombre_es_invalida(raiz):
+    cruda(raiz, cabecera(url="https://otro.example/x") + TEXTO,
+          nombre=fuentes.nombre_copia(URL))
+    with pytest.raises(fuentes.CopiaAlterada, match="el nombre no corresponde"):
+        fuentes.leer_copia(raiz, URL)
+
+
+def test_errores_copias_ignora_lo_que_no_es_una_copia(raiz):
+    carpeta = raiz / "datos" / "fuentes"
+    carpeta.mkdir(parents=True)
+    (carpeta / "README.md").write_text("nota", encoding="utf-8")
+    (carpeta / ".tmp-abc").write_text("a medias", encoding="utf-8")
+    assert fuentes.errores_copias(raiz) == []
+    assert fuentes.errores_copias(raiz / "no_existe") == []
+
+
+def test_errores_copias_falla_si_un_mes_pasa_el_tope(raiz):
+    for n in range(3):
+        fuentes.guardar(raiz, f"{URL}-{n}", TEXTO, date(2026, 12, 1))
+    assert fuentes.errores_copias(raiz) == []  # tope 3: justo
+    fuentes.guardar(raiz, f"{URL}-3", TEXTO, date(2026, 12, 15))
+    errores = fuentes.errores_copias(raiz)
+    assert len(errores) == 1 and "4 copias" in errores[0] and "2026-12" in errores[0]
+    assert "tope_copias_mes (3)" in errores[0]
+
+
+def test_el_tope_se_cuenta_por_mes_y_no_en_total(raiz):
+    for n in range(6):
+        fuentes.guardar(raiz, f"{URL}-{n}", TEXTO, date(2026, 10 + n % 2, 1 + n))
+    assert fuentes.errores_copias(raiz) == []  # 3 en octubre y 3 en noviembre
+
+
+def test_sin_tope_en_la_config_solo_se_comprueba_la_validez(raiz):
+    (raiz / "config" / "pais.json").write_text("{}", encoding="utf-8")
+    for n in range(5):
+        fuentes.guardar(raiz, f"{URL}-{n}", TEXTO, date(2026, 12, 1))
+    assert fuentes.errores_copias(raiz) == []

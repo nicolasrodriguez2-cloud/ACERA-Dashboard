@@ -44,6 +44,10 @@ class Descarga:
     detenido: bool  # True: bloqueo (401/403/429) o robots ilegible; no se insiste en ese host
     motivo: str  # por qué no hay texto, o "truncado a 2 MB"; "" si todo bien
     url_final: str  # la última URL pedida (o rechazada)
+    # True solo si no hay texto porque robots.txt prohíbe la URL o no se pudo leer por un HTTP 4xx
+    # del host. Es la única causa que habilita una copia archivada (`fuentes.py`): un 401/403/429
+    # de la página, un error de red, un 404 o 5xx, o un tipo no soportado nunca la activan.
+    por_robots: bool = False
 
 
 def permitido(url: str, agente: str, robots_txt: str) -> bool:
@@ -151,6 +155,7 @@ class Sesion:
         self._reloj = reloj
         self._robots: dict[tuple, str | None] = {}  # (esquema, host, puerto) -> robots.txt
         self._detenidos: dict[tuple[str, int], str] = {}  # clave_host -> motivo
+        self._robots_vetados: set[tuple[str, int]] = set()  # detenidos por culpa de robots.txt
         self._ultimo: dict[tuple[str, int], float] = {}  # clave_host -> última petición
         self._demora: dict[tuple[str, int], float] = {}  # clave_host -> pausa (Crawl-delay)
         manejadores: list = [_SinRedireccion]
@@ -240,9 +245,11 @@ class Sesion:
         """Texto de robots.txt ("" si no existe); None si no se pudo leer y el host queda detenido."""
         host = clave_host(origen)
 
-        def falla(motivo: str) -> None:
+        def falla(motivo: str, por_http_4xx: bool = False) -> None:
             self._detenidos[host] = (f"robots.txt no se pudo leer ({motivo}); "
                                      "no se descarga nada de este host")
+            if por_http_4xx:
+                self._robots_vetados.add(host)
 
         url, vistas = f"{origen}/robots.txt", []
         for _ in range(MAX_REDIRECCIONES + 1):
@@ -263,7 +270,7 @@ class Sesion:
             if estado in REDIRECCIONES and cab.get("location"):
                 url = urljoin(url, cab["location"])
                 continue
-            return falla(f"HTTP {estado}")
+            return falla(f"HTTP {estado}", por_http_4xx=400 <= estado < 500)
         return falla("demasiadas redirecciones")
 
     def _bloqueo_previo(self, url: str) -> Descarga | None:
@@ -280,9 +287,11 @@ class Sesion:
             if self._robots[clave_robots] is not None:
                 self._demora[host] = pausa_robots(self._robots[clave_robots])
         if host in self._detenidos:
-            return Descarga(None, None, True, self._detenidos[host], url)
+            return Descarga(None, None, True, self._detenidos[host], url,
+                            por_robots=host in self._robots_vetados)
         if not permitido(url, AGENTE, self._robots[clave_robots] or ""):
-            return Descarga(None, None, False, "robots.txt prohíbe esta URL", url)
+            return Descarga(None, None, False, "robots.txt prohíbe esta URL", url,
+                            por_robots=True)
         return None
 
     # --- descarga ---------------------------------------------------------------------------------

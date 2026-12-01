@@ -8,9 +8,11 @@ otro proyecto más largo no cuenta, y una cita que nombra a otro proyecto sin no
 objetivo falla); las cifras de MW/MWh de la ventana no pueden contradecir al CSV. El titular
 junto a la región solo cuenta con cifras coherentes y si no hay otro proyecto activo suyo en esa
 región. Una fuente que no se puede descargar no se da por buena: queda "no verificable" y la
-mira una persona. Única excepción: si existe una copia archivada válida (`datos/fuentes/`, ver
-`fuentes.py`), se verifica la cita contra la copia con la misma lógica; nunca si la descarga en
-vivo funcionó, y una copia cuyo texto ya no coincide con su `sha256_texto` es un fallo.
+mira una persona. Única excepción: si la descarga falló porque robots.txt bloquea al descargador
+(`Descarga.por_robots`) y existe una copia archivada válida (`datos/fuentes/`, ver `fuentes.py`),
+se verifica la cita contra la copia con la misma lógica. Un 401/403/429 de la página, un error de
+red o DNS, un 404 o 5xx, un tipo no soportado o un bucle nunca activan la copia; tampoco si la
+descarga en vivo funcionó, y una copia inválida o con el texto alterado es un fallo.
 """
 import re
 from collections import Counter
@@ -22,10 +24,10 @@ from typing import TextIO
 from acera.datos import Dato, cargar_proveedores
 from acera.entradas import ErrorDatos, o_error
 from acera.fragmentos import Documento
-from acera.fuentes import CopiaAlterada, leer_copia
+from acera.fuentes import CopiaAlterada, leer_copia, ruta_copia
 from acera.identidad import Registro, leer_estado
 from acera.normalizar import Alias, clave_titular, normalizar
-from acera.red import Sesion
+from acera.red import Descarga, Sesion
 
 TOLERANCIA = 0.15
 CONTEXTO_CIFRAS = 300  # caracteres a cada lado de la cita que forman su ventana
@@ -243,11 +245,18 @@ def _etiqueta(d: Dato) -> str:
     return f"{d.id_proyecto} {d.campo} {d.valor}"
 
 
-def _con_copia(raiz: Path, url: str, motivo: str,
+def _con_copia(raiz: Path, url: str, descarga: Descarga,
                err: TextIO) -> tuple[str | None, str, bool]:
-    """(texto, motivo, es_copia) cuando la descarga en vivo falló con `motivo`: el cuerpo de la
-    copia archivada si es válida; si no hay copia, el motivo de la descarga; si está alterada,
-    un motivo que empieza con "copia alterada"."""
+    """(texto, motivo, es_copia) cuando la descarga en vivo no dio texto: el cuerpo de la copia
+    archivada solo si robots.txt bloquea al descargador y la copia es válida. Con otra causa
+    (403 de la página, red, 404, 5xx, tipo...) no se usa la copia y el motivo dice por qué; si
+    la copia está alterada, el motivo empieza con "copia alterada"."""
+    motivo = descarga.motivo
+    if not descarga.por_robots:
+        if ruta_copia(raiz, url).is_file():
+            motivo += ("; hay una copia archivada, pero solo se usa si robots.txt bloquea la "
+                       "descarga (no por este motivo)")
+        return None, motivo, False
     try:
         copia = leer_copia(raiz, url)
     except CopiaAlterada as e:
@@ -256,7 +265,7 @@ def _con_copia(raiz: Path, url: str, motivo: str,
     if copia is None:
         return None, motivo, False
     print(f"se usa la copia archivada de {url} (descargada el {copia.fecha_descarga}, "
-          f"vía {copia.via})", file=err)
+          f"vía {copia.via}): robots.txt bloquea la descarga", file=err)
     return copia.cuerpo, "", True
 
 
@@ -304,7 +313,7 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion,
                   f"{d.fuente_url}" + ("" if descarga.texto is not None
                                        else f": {descarga.motivo}"), file=err)
             if descarga.texto is None:  # solo entonces se mira si hay una copia archivada
-                textos[d.fuente_url] = _con_copia(raiz, d.fuente_url, descarga.motivo, err)
+                textos[d.fuente_url] = _con_copia(raiz, d.fuente_url, descarga, err)
         texto, motivo, es_copia = textos[d.fuente_url]
         if texto is None:
             if motivo.startswith("copia alterada"):

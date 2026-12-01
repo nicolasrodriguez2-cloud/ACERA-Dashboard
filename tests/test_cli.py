@@ -698,12 +698,37 @@ def test_resumen_pr_lista_las_filas_cuya_fuente_solo_existe_como_copia(raiz, cor
         < md.index("## Muestra para auditar")
 
 
-def test_resumen_pr_ignora_las_copias_alteradas(raiz, correr):
+def test_resumen_pr_lista_las_copias_alteradas_con_alerta(raiz, correr):
     copiar(raiz, "https://ejemplo.cl/alfa")
     ruta = fuentes.ruta_copia(raiz, "https://ejemplo.cl/alfa")
     ruta.write_text(ruta.read_text(encoding="utf-8") + "!", encoding="utf-8")
-    correr(raiz, "procesar")
-    assert TITULO_COPIAS not in leer(raiz, "docs/resumen-pr.md")
+    codigo, out, err = correr(raiz, "procesar")  # procesar sigue: el aviso va en el PR
+    assert codigo == 0, out + err
+    cuerpo = seccion(leer(raiz, "docs/resumen-pr.md"), TITULO_COPIAS)
+    assert "https://ejemplo.cl/alfa" in cuerpo and "P0001 Alfa BESS" in cuerpo
+    assert "copia alterada: no verificable" in cuerpo and "sha256\\_texto" in cuerpo  # md() escapa el guion bajo
+
+
+def test_validar_falla_con_una_copia_invalida(raiz, correr):
+    copiar(raiz, "https://ejemplo.cl/alfa")
+    assert correr(raiz, "validar")[0] == 0
+    ruta = fuentes.ruta_copia(raiz, "https://ejemplo.cl/alfa")
+    ruta.write_text(ruta.read_text(encoding="utf-8").replace("via: firecrawl", "via: otro"),
+                    encoding="utf-8")
+    codigo, out, err = correr(raiz, "validar")
+    assert codigo == 1 and "datos/fuentes/" in out and "via debe ser firecrawl" in out
+    assert "Traceback" not in out + err
+
+
+def test_validar_falla_si_un_mes_tiene_mas_copias_que_el_tope(raiz, correr):
+    editar(raiz, "config/pais.json", '"dias_revision": 90',
+           '"dias_revision": 90,\n  "tope_copias_mes": 2')
+    for n in range(2):
+        fuentes.guardar(raiz, f"https://ejemplo.cl/c{n}", "texto", date(2026, 11, 3))
+    assert correr(raiz, "validar")[0] == 0
+    fuentes.guardar(raiz, "https://ejemplo.cl/c2", "texto", date(2026, 11, 20))
+    codigo, out, _ = correr(raiz, "validar")
+    assert codigo == 1 and "3 copias" in out and "tope_copias_mes (2)" in out
 
 
 def test_render_agrega_la_seccion_cuando_aparece_una_copia(raiz, correr, tmp_path):
