@@ -36,7 +36,7 @@ def armar(filas, datos=(), con_interno=False, matriz=None, alias=None, **kw):
     regs, pares = asignar_ids(filas, [], alias)
     resueltos, disc = resolver(list(datos), con_interno)
     return construir_datos(filas, regs, pares, resueltos, matriz, HOY, con_interno,
-                           config=CONFIG, alias=alias, discrepancias=disc, **kw)
+                           config=CONFIG, alias=alias, **kw)
 
 
 # --- construir_datos: forma ---
@@ -56,7 +56,7 @@ def test_forma_general_y_json_roundtrip():
     assert d["proyectos"][1]["epc"]["valor"] == "Acme"
     assert set(d["proyectos"][0]) == {"id", "nombre", "estado", "tecnologia", "mw", "mw_alm",
                                       "mwh", "titular", "region", "bateria", "epc", "bop"}
-    assert d["discrepancias"] == [] and d["sin_asociar"] == []
+    assert "discrepancias" not in d and "sin_asociar" not in d
     assert json.loads(json.dumps(d, ensure_ascii=False)) == d
 
 
@@ -145,54 +145,37 @@ def test_interno_sin_dato_vacio():
 
 def test_sin_interno_no_trae_datos_internos():
     i = dato(valor=MARCADOR, url="", tipo="interno", interno=True, mwh_byd=77.0, cita=MARCADOR)
-    pub = dato(valor="CATL", tipo="prensa")
-    sa = [{"proyecto": MARCADOR, "motivo": "sin_coincidencia"}]
-    disc_int = {"id_proyecto": "P0001", "campo": "bateria", "ganador": i, "otros": [pub],
-                "urls": []}
 
     def con(flag):
         regs, pares = asignar_ids([fila()], [], Alias({}))
         # resueltos incluye al interno: aunque se cuele, no debe salir sin con_interno
         resueltos = {("P0001", "bateria"): i}
-        return construir_datos([fila()], regs, pares, resueltos, None, HOY, flag, config=CONFIG,
-                               discrepancias=[disc_int], sin_asociar=sa)
+        return construir_datos([fila()], regs, pares, resueltos, None, HOY, flag, config=CONFIG)
 
     sin = con(False)
     texto = json.dumps(sin, ensure_ascii=False)
     assert MARCADOR not in texto
     assert '"tipo": "interno"' not in texto and '"interno": true' not in texto
-    assert sin["sin_asociar"] == [] and sin["discrepancias"] == []
     assert sin["proyectos"][0]["bateria"] is None
     assert sin["con_interno"] is False
 
     con_i = con(True)
     texto = json.dumps(con_i, ensure_ascii=False)
     assert MARCADOR in texto and '"tipo": "interno"' in texto
-    assert con_i["sin_asociar"] == sa and con_i["con_interno"] is True
-    assert len(con_i["discrepancias"]) == 1
+    assert con_i["con_interno"] is True
 
 
-def test_discrepancias_publicas_se_conservan_serializadas():
+def test_el_json_de_la_pagina_no_lleva_discrepancias_ni_filas_sin_asociar():
+    """B3: la página no los usa y las filas sin asociar traen texto de la lista interna; ambos
+    viven solo en el resumen del PR."""
     a = dato(valor="CATL", tipo="oficial", url="https://x/1")
     b = dato(valor="BYD", tipo="prensa", url="https://x/2")
-    d = armar([fila()], [a, b])
-    assert d["discrepancias"] == [{
-        "id_proyecto": "P0001", "campo": "bateria",
-        "ganador": {"valor": "CATL", "url": "https://x/1", "tipo": "oficial", "interno": False},
-        "otros": [{"valor": "BYD", "url": "https://x/2", "tipo": "prensa", "interno": False}],
-        "urls": ["https://x/1", "https://x/2"]}]
-    assert json.loads(json.dumps(d, ensure_ascii=False)) == d
-
-
-def test_discrepancia_con_otro_interno_se_descarta_sin_interno():
-    pub = dato(valor="CATL", tipo="oficial")
-    i = dato(valor="BYD", url="", tipo="interno", interno=True)
-    disc = {"id_proyecto": "P0001", "campo": "bateria", "ganador": pub, "otros": [i], "urls": []}
-    regs, pares = asignar_ids([fila()], [], Alias({}))
-    kw = dict(config=CONFIG, discrepancias=[disc])
-    assert construir_datos([fila()], regs, pares, {}, None, HOY, False, **kw)["discrepancias"] == []
-    assert len(construir_datos([fila()], regs, pares, {}, None, HOY, True,
-                               **kw)["discrepancias"]) == 1
+    for con_interno in (False, True):
+        d = armar([fila()], [a, b], con_interno=con_interno)
+        assert "discrepancias" not in d and "sin_asociar" not in d
+        assert set(d) == {"generado", "con_interno", "estados", "estados_por_defecto",
+                          "proyectos", "matriz"}
+        assert json.loads(json.dumps(d, ensure_ascii=False)) == d
 
 
 # --- canonizar_datos ---

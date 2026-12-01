@@ -427,9 +427,12 @@ def test_con_interno_solo_en_dashboard_con_interno(raiz, correr):
     assert con["con_interno"] is True and sin["con_interno"] is False
     html_con, html_sin = leer(raiz, "dashboard.html"), leer(raiz, "dashboard_sin_interno.html")
     assert BANNER in html_con and BANNER not in html_sin
-    assert MARCADOR in html_con and MARCADOR not in html_sin
-    assert "Proyecto Inexistente" in html_con and "Proyecto Inexistente" not in html_sin
-    assert sin["sin_asociar"] == [] and len(con["sin_asociar"]) == 1
+    assert MARCADOR not in html_con and MARCADOR not in html_sin  # las notas internas no van al HTML
+    # la fila sin asociar y las discrepancias viven solo en el resumen del PR, no en la página
+    assert "Proyecto Inexistente" not in html_con + html_sin
+    assert "sin_asociar" not in con and "discrepancias" not in con
+    assert "sin_asociar" not in sin and "discrepancias" not in sin
+    assert "Proyecto Inexistente" in leer(raiz, "docs/resumen-pr.md")
     internos_sin = [p[c] for p in sin["proyectos"] for c in ("bateria", "epc", "bop")
                     if p[c] and p[c]["interno"]]
     assert internos_sin == []
@@ -437,7 +440,7 @@ def test_con_interno_solo_en_dashboard_con_interno(raiz, correr):
     assert por_id["P0006"]["bateria"]["valor"] == "BYD" and por_id["P0006"]["bateria"]["interno"]
     sin_por_id = {p["id"]: p for p in sin["proyectos"]}
     assert sin_por_id["P0006"]["bateria"]["valor"] == "Sungrow"
-    assert len(con["discrepancias"]) == 1 and sin["discrepancias"] == []
+    assert "## Discrepancias entre fuentes (1)" in leer(raiz, "docs/resumen-pr.md")
 
 
 def test_sin_filas_internas_asociadas_no_hay_banner(raiz, correr):
@@ -468,14 +471,18 @@ def test_canonizacion_tambien_de_las_filas_internas(raiz, correr):
     por_id = {p["id"]: p for p in con["proyectos"]}
     assert por_id["P0002"]["bateria"]["valor"] == "BYD Company"
     assert por_id["P0006"]["bateria"]["valor"] == "BYD Company"
-    assert {d["id_proyecto"] for d in con["discrepancias"]} == {"P0006"}
+    seccion_disc = leer(raiz, "docs/resumen-pr.md").split("## Discrepancias entre fuentes")[1] \
+        .split("## Proyectos grandes")[0]
+    assert "P0006" in seccion_disc and "P0002" not in seccion_disc
 
 
 def test_canonizacion_antes_de_resolver(raiz, correr):
     # P0002: prensa "BYD Energy Storage" (alias de BYD) y el interno "BYD": no es discrepancia
     correr(raiz, "procesar")
     con = datos_html(raiz)
-    assert {d["id_proyecto"] for d in con["discrepancias"]} == {"P0006"}
+    seccion_disc = leer(raiz, "docs/resumen-pr.md").split("## Discrepancias entre fuentes")[1] \
+        .split("## Proyectos grandes")[0]
+    assert "P0006" in seccion_disc and "P0002" not in seccion_disc
     por_id = {p["id"]: p for p in con["proyectos"]}
     assert por_id["P0002"]["bateria"]["valor"] == "BYD"
     sin = datos_html(raiz, "dashboard_sin_interno.html")

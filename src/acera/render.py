@@ -62,27 +62,16 @@ def _proveedor(d: Dato | None, con_interno: bool) -> dict | None:
     }
 
 
-def _fuente(d: Dato) -> dict:
-    return {"valor": d.valor, "url": d.fuente_url, "tipo": d.tipo_fuente, "interno": d.interno}
-
-
-def _discrepancia(disc: dict) -> dict:
-    return {"id_proyecto": disc["id_proyecto"], "campo": disc["campo"],
-            "ganador": _fuente(disc["ganador"]),
-            "otros": [_fuente(d) for d in disc["otros"]],
-            "urls": list(disc["urls"])}
-
-
 def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, str],
                     resueltos: dict[tuple[str, str], Dato], matriz: dict | None, hoy: date,
-                    con_interno: bool, *, config: dict, alias: Alias | None = None,
-                    discrepancias: list[dict] | None = None,
-                    sin_asociar: list[dict] | None = None) -> dict:
+                    con_interno: bool, *, config: dict, alias: Alias | None = None) -> dict:
     """Estructura JSON-segura que consume el dashboard; una entrada por fila del CSV.
 
     `pares` es fila -> id (de `asignar_ids`); `regs` se acepta por simetría con esa llamada y
     no se usa: el dashboard muestra lo que dice el CSV. Sin `con_interno` el resultado no
-    contiene ningún dato interno, aunque `resueltos`, `discrepancias` o `sin_asociar` lo traigan.
+    contiene ningún dato interno, aunque `resueltos` lo traiga. Las discrepancias entre fuentes y
+    las filas de BYD sin asociar NO van en el JSON de la página (no las usa): viven solo en el
+    resumen del PR.
     """
     proyectos = []
     titulares = _titulares_a_mostrar(filas, alias)
@@ -96,8 +85,6 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
             p[campo] = _proveedor(resueltos.get((id_, campo)), con_interno)
         proyectos.append(p)
 
-    discs = [d for d in (discrepancias or [])
-             if con_interno or not any(x.interno for x in (d["ganador"], *d["otros"]))]
     return {
         "generado": hoy.isoformat(),
         "con_interno": con_interno,
@@ -106,8 +93,6 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
         "proyectos": proyectos,
         "matriz": ({"periodo": matriz["periodo"], "gwh": matriz["gwh_bess"],
                     "pct": matriz["pct_electricidad"]} if matriz else None),
-        "discrepancias": [_discrepancia(d) for d in discs],
-        "sin_asociar": list(sin_asociar or []) if con_interno else [],
     }
 
 

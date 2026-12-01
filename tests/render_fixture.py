@@ -87,8 +87,6 @@ def datos_fixture(con_interno: bool = True) -> dict:
         "estados_por_defecto": ["En Operación", "En Pruebas"],
         "proyectos": proyectos,
         "matriz": {"periodo": "2026-08", "gwh": 562.0, "pct": 7.2},
-        "discrepancias": [],
-        "sin_asociar": [],
     }
 
 

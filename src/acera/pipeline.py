@@ -96,8 +96,7 @@ def _ensamblar(raiz: Path, ent: Entradas, regs: list[Registro], pares: dict[int,
         resueltos, discrepancias = resolver(todos, flag)
         datos = construir_datos(
             ent.filas, regs, pares, resueltos, matriz, hoy, flag, config=ent.config,
-            alias=ent.alias, discrepancias=discrepancias,
-            sin_asociar=sin_asociar if flag else [])
+            alias=ent.alias)
         return render_html(datos, plantilla), discrepancias
 
     try:
