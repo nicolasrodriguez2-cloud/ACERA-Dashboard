@@ -343,6 +343,74 @@ def test_el_estado_en_construccion_y_el_nombre_del_proyecto_no_son_pistas_de_rol
     assert "la cita no habla del rol bateria" in fallos  # ni "BESS" ni "Storage" lo son
 
 
+CITA_COYA = ("DC-Coupled with the Coya solar plant, the BESS Coya will also be installed with "
+             "232 units of Sungrow liquid cooled ESS containers.")
+
+
+def test_caso_real_coya_ess_containers_pasa_de_punta_a_punta():
+    reg = registro(id="P0089", nombre="BESS Coya", titular="ENGIE Energía Chile S.A.",
+                   nombre_norm="bess coya", titular_norm="engie energia chile",
+                   region="Antofagasta", mw_alm=None, mwh=630.56)
+    texto = f"Engie Chile avanza en Coya. {CITA_COYA} The system totals 638 MWh of energy."
+    fila = dato(id_proyecto="P0089", campo="bateria", valor="Sungrow", tipo_fuente="empresa",
+                cita=CITA_COYA)
+    conocidos = ["BESS Kimal", "Domeyko BESS", "BESS Arica"]
+    assert verificar_fila(fila, texto, reg, ALIAS, conocidos=conocidos) == []
+
+
+@pytest.mark.parametrize("cita", [
+    "Sungrow suministrará los ESS del proyecto Kimal BESS",
+    "Sungrow suministrará ESS containers para el proyecto Kimal BESS",
+    "Sungrow will supply the ess units of the Kimal BESS project",
+    "Sungrow suministrará el sistema de almacenamiento de energía del proyecto Kimal BESS",
+    "Sungrow will deliver the energy storage system of the Kimal BESS project",
+    "Sungrow suministrará el sistema de almacenamiento del proyecto Kimal BESS",
+])
+def test_ess_y_sistema_de_almacenamiento_son_pistas_del_rol_bateria(cita):
+    fallos = verificar_fila(dato(valor="Sungrow", cita=cita), f"{cita}.", registro(), ALIAS)
+    assert fallos == []
+
+
+@pytest.mark.parametrize("cita", [
+    "Sungrow supplies the process engineers of the Kimal BESS project",
+    "Sungrow supplies the sessions and less of the Kimal BESS project",
+    "Sungrow supplies the Kimal BESS project, a harmless and fearless process",
+])
+def test_ess_no_coincide_dentro_de_otras_palabras(cita):
+    fallos = verificar_fila(dato(valor="Sungrow", cita=cita), f"{cita}.", registro(), ALIAS)
+    assert "la cita no habla del rol bateria" in fallos, fallos
+
+
+def test_proyecto_con_ess_en_el_nombre_no_se_satisface_a_si_mismo():
+    reg = registro(nombre="ESS Norte", nombre_norm="ess norte")
+    cita = "Sungrow suministrará a ESS Norte"
+    fallos = verificar_fila(dato(valor="Sungrow", cita=cita), f"{cita}.", reg, ALIAS)
+    assert "la cita no habla del rol bateria" in fallos, fallos
+    cita = "Sungrow suministrará los ESS containers de ESS Norte"
+    assert verificar_fila(dato(valor="Sungrow", cita=cita), f"{cita}.", reg, ALIAS) == []
+
+
+def test_nombre_del_proyecto_y_proveedor_solos_no_son_evidencia_de_rol():
+    reg = registro(nombre="BESS Coya", nombre_norm="bess coya")
+    cita = "Sungrow suministrará a BESS Coya"
+    fallos = verificar_fila(dato(valor="Sungrow", cita=cita), f"{cita}.", reg, ALIAS)
+    assert "la cita no habla del rol bateria" in fallos, fallos
+
+
+@pytest.mark.parametrize("campo", ["epc", "bop"])
+def test_ess_no_satisface_los_roles_epc_ni_bop(campo):
+    cita = "Sacyr supplies the ESS containers of the Kimal BESS project"
+    fallos = verificar_fila(dato(campo=campo, valor="Sacyr", cita=cita), f"{cita}.",
+                            registro(), ALIAS)
+    assert f"la cita no habla del rol {campo}" in fallos, fallos
+
+
+def test_bateria_con_solo_pistas_de_epc_sigue_fallando():
+    cita = "Sacyr será el contratista EPC del proyecto Kimal BESS"
+    fallos = verificar_fila(dato(valor="Sacyr", cita=cita), f"{cita}.", registro(), ALIAS)
+    assert "la cita no habla del rol bateria" in fallos, fallos
+
+
 def test_titular_con_region_se_desactiva_con_hermanos_en_la_region():
     cita = "BYD suministrará las baterías del nuevo sistema"
     texto = f"Colbún, en Antofagasta: {cita}, de 100 MW y 400 MWh."

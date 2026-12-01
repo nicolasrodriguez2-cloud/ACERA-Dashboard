@@ -86,7 +86,8 @@ def cifras_coinciden(texto: str, mw: float | None, mwh: float | None,
 
 ROLES = {
     "bateria": ("bateria", "baterias", "battery", "batteries", "bess", "almacenamiento",
-                "storage", "celdas", "cells"),
+                "storage", "celdas", "cells", "ess", "energy storage system",
+                "sistema de almacenamiento", "sistema de almacenamiento de energia"),
     "epc": ("epc", "ingenieria", "procura", "procurement", "construccion", "constructora",
             "contratista", "contractor", "construction", "construira", "construye"),
     "bop": ("bop", "balance of plant", "balance de planta", "obras civiles", "civil works",
