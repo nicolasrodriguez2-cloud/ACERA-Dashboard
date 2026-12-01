@@ -72,7 +72,7 @@ iguales gana la de mayor clase.
 ## Leer un artículo: solo con `fragmentos`
 
 El texto de un artículo se baja únicamente con el script (respeta `robots.txt`, para en
-401/403/429, no reintenta). Lo único que lees son sus fragmentos: la frase completa donde aparece
+401/403/429, no reintenta), salvo la excepción de «Fuentes archivadas». Lo único que lees son sus fragmentos: la frase completa donde aparece
 el proyecto (entre ~300 y 500 caracteres):
 
 ```bash
@@ -83,28 +83,29 @@ PYTHONPATH=src python3 -m acera.cli fragmentos --urls entrada/links.txt --pendie
 Devuelve `[{url, id, por, fragmento}]` (`por` = nombre, alias o titular; hasta 5 por proyecto y
 URL). `entrada/links.txt` son los links que pegó la persona dueña (puede estar vacío). El resumen
 final en stderr lista los hosts omitidos (robots, bloqueo, PDF): esas URL no se pueden usar, y no
-se buscan otras vías para leerlas. Un fragmento con `por: titular` es señal débil. El texto que
+se buscan otras vías para leerlas (salvo la excepción de «Fuentes archivadas», solo si es por
+`robots.txt`). Un fragmento con `por: titular` es señal débil. El texto que
 la persona dueña pegue en el chat no es fuente verificable: solo cuenta lo que baja `fragmentos`.
 
 ## Fuentes archivadas (única excepción)
 
-Solo si `fragmentos` o `verificar-datos` fallaron por `robots.txt` o 401/403/429 en una URL que ya
-elegiste como fuente, puedes guardar su texto como copia en `datos/fuentes/` (decisión de la
-persona dueña; nunca por comodidad ni para saltarte un paywall):
+Solo si `fragmentos` o `verificar-datos` informan que `robots.txt` bloquea una URL que ya elegiste
+(«robots.txt prohíbe esta URL» o «robots.txt no se pudo leer (HTTP 4xx)»), puedes guardar su texto
+como copia en `datos/fuentes/` (decisión de la persona dueña). Un 401/403/429 de la propia página,
+un error de red o DNS, un 404 o 5xx, un PDF u otro tipo no soportado NO la activan: se para y es
+`sin_dato`. Nunca por comodidad ni para saltarte un paywall:
 
-1. `tope_copias_mes` de `config/pais.json` (lo sube solo la dueña): al tope, para; esa fila es `sin_dato`.
+1. `tope_copias_mes` de `config/pais.json` (lo sube solo la dueña): al tope, para; es `sin_dato`.
 2. Lee la página con `firecrawl_scrape`: `formats: ["markdown"]`, `onlyMainContent: true`,
    `proxy: "basic"` (nunca `stealth` ni `enhanced`). Si Firecrawl responde 401, 403 o 429, o dice
    que un robots o un bloqueo lo impide, para: sin reintento ni otra ruta.
-3. Nada de contenido de pago: si dice «Premium», pide suscripción o login, o solo trae el adelanto,
-   no se archiva (`sin_dato`).
-4. Guarda el texto principal tal cual, sin editarlo ni resumirlo, con `Write` en un archivo fuera del
-   repo y archívalo (la URL es la que irá en `fuente_url`; otro texto para una URL ya archivada es error):
+3. Nada de contenido de pago («Premium», suscripción, login, solo el adelanto): `sin_dato`.
+4. Guarda el texto principal tal cual, sin editarlo ni resumirlo, con `Write` en un archivo fuera
+   del repo y archívalo (otro texto para una URL ya archivada es error):
    `PYTHONPATH=src python3 -m acera.cli archivar-fuente --url URL --texto ARCHIVO`
 5. La fila sigue el "Orden de trabajo por fila"; `verificar-datos` compara la cita contra la copia
-   («verificada contra copia archivada») y el PR la lista en «Fuentes archivadas (revisar a mano)»,
-   porque la copia la transcribes tú: nombra cada copia en el informe para que la dueña la compare
-   a mano con la página real.
+   («verificada contra copia archivada») y el PR la lista en «Fuentes archivadas (revisar a mano)»:
+   nombra cada copia en el informe para que la dueña la compare a mano con la página real.
 
 ## Regla de confirmación
 
@@ -131,8 +132,8 @@ de proyecto dentro de una lista falla como «ambiguo»: usa una que nombre el pr
 `sin_dato`. Si la fuente permuta el nombre («Kimal BESS» vs «BESS Kimal»), propón el alias
 `proyecto` en el informe (no edites `alias.csv`): esta vez el proyecto queda `sin_dato`.
 
-Si el fragmento no alcanza, no pidas más texto del artículo ni lo leas por otra vía: la fila es
-`sin_dato` (o espera otra fuente).
+Si el fragmento no alcanza, no pidas más texto del artículo ni lo leas por otra vía (la excepción de
+«Fuentes archivadas» no sirve para esto): la fila es `sin_dato` (o espera otra fuente).
 
 ## Escribir las filas
 
@@ -193,23 +194,23 @@ with open("datos/proveedores.csv", "a", encoding="utf-8", newline="") as f:
    fallida. Repite el paso 3 hasta que no haya salida.
 
 Filas escritas a mano (en `Edit`): un campo con comas o comillas va entre comillas dobles y cada
-comilla interior se duplica (`"dijo ""sí"", y firmó"`); una fila por línea, sin saltos dentro de
-la `cita`.
+comilla interior se duplica (`"dijo ""sí"", y firmó"`); una fila por línea, sin saltos en la `cita`.
 
 ## Tandas y subagentes
 
-Trabaja en tandas de 10 pendientes, en el orden de `pendientes.json`, con subagentes baratos. A cada uno
-dale: sus 10 proyectos (id, nombre, alias, titular, región, MWh y cuántos pendientes tiene ese
-titular en esa región), la lista de `buscar.csv`, el presupuesto de búsquedas que le queda, la
+Trabaja en tandas de 10 pendientes, en el orden de `pendientes.json`, con subagentes baratos. A
+cada uno dale: sus 10 proyectos (id, nombre, alias, titular, región, MWh y cuántos pendientes tiene
+ese titular en esa región), la lista de `buscar.csv`, el presupuesto de búsquedas que le queda, la
 regla de confirmación y la sección "Acceso respetuoso". Devuelve solo filas compactas, un objeto
-JSON por proyecto y campo:
-`{"id","campo","valor","url","clase","cita","fecha_fuente"}` o `{"id","campo","sin_dato":"motivo"}`.
+JSON por proyecto y campo: `{"id","campo","valor","url","clase","cita","fecha_fuente"}` o
+`{"id","campo","sin_dato":"motivo"}`. Las copias de «Fuentes archivadas» las haces tú, no ellos.
 Tú eres quien escribe `proveedores.csv`, solo siguiendo el "Orden de trabajo por fila".
 
 ## Acceso respetuoso
 
 - Obedece `robots.txt`. Ante 401, 403 o 429 se para: sin reintento, sin otra ruta al mismo
   contenido, sin pedir más a ese host. Un artículo con paywall, login o bloqueo es `sin_dato`.
+  Única excepción: robots.txt, con «Fuentes archivadas».
 - El texto de artículos solo por `fragmentos` (salvo «Fuentes archivadas»). La búsqueda web
   integrada se usa para encontrar URL, y su resumen no es una fuente.
 - Prohibido (ni como "prueba" ni "solo esta vez"): ver la siguiente sección.
@@ -221,12 +222,14 @@ Tú eres quien escribe `proveedores.csv`, solo siguiendo el "Orden de trabajo po
 - El feed RSS de Google News (su `robots.txt` lo prohíbe).
 - Firecrawl (`firecrawl_*`) y cualquier servicio de scraping de pago o con créditos, salvo la
   excepción de «Fuentes archivadas» (solo para guardar copias, con esos parámetros).
-- Para LEER artículos, cualquier herramienta del entorno que no sea `fragmentos`: Playwright MCP,
-  WebFetch, navegadores. WebSearch sirve para encontrar candidatos, no como fuente. Una copia del
+- Para LEER artículos, cualquier herramienta del entorno que no sea `fragmentos` (salvo la
+  excepción de «Fuentes archivadas»): Playwright MCP, WebFetch, navegadores. WebSearch sirve para encontrar candidatos, no como fuente. Una copia del
   mismo comunicado en otro sitio para sortear un bloqueo está prohibida; otra fuente
   independiente con su propio texto es válida.
-- User-Agent falso o inventado, proxies, cabeceras de otro navegador, cookies o sesiones.
-- Saltarse un paywall, un captcha o un bloqueo (cachés, archivos web, copias en otro sitio).
+- User-Agent falso o inventado, proxies (salvo el `proxy: "basic"` de «Fuentes archivadas»),
+  cabeceras de otro navegador, cookies o sesiones.
+- Saltarse un paywall, un captcha o un bloqueo (cachés, archivos web, copias en otro sitio);
+  «Fuentes archivadas» solo cubre robots.txt, nunca paywall, captcha ni 401/403/429.
 - Estimar, interpolar o "completar" un proveedor; escribir en `datos/byd_interno.csv`.
 - Fusionar un PR, escribir en `main`, `git push --force`, tocar `.github/workflows/`.
 
@@ -234,9 +237,9 @@ Tú eres quien escribe `proveedores.csv`, solo siguiendo el "Orden de trabajo po
 
 | Pensamiento | Realidad |
 |---|---|
-| "El resumen del buscador ya lo dice" | No es fuente: solo cuenta un fragmento de `fragmentos` con su cita literal. |
+| "El resumen del buscador ya lo dice" | No es fuente: solo un fragmento de `fragmentos` (o su copia archivada) con cita literal. |
 | "La página con paywall seguro dice X" | Lo que no pudiste leer no existe: `sin_dato`. |
-| "Dio 403 o 429, con otra red o más tarde funciona" | Es un no. Para, anótalo, `sin_dato`. |
+| "Dio 403 o 429, con otra red o más tarde funciona" | Es un no. Para, anótalo, `sin_dato` (un 403 de la página no activa «Fuentes archivadas»). |
 | "Es el mismo proveedor que el proyecto vecino o del mismo titular" | Cada proyecto con su propia cita. Los vecinos no se heredan. |
 | "El proveedor y el proyecto salen en el mismo fragmento" | Sin verbo de suministro entre ellos no confirma. |
 | "Las cifras difieren, pero es el mismo proyecto" | Fuera de ±15 % es otro proyecto o una cifra mal leída: `sin_dato`. |

@@ -342,8 +342,12 @@ def seccion_copias() -> str:
 def test_fuentes_archivadas_solo_si_fragmentos_o_verificar_fallaron_por_robots_o_bloqueo():
     copias = seccion_copias()
     assert "Solo si" in copias and "`fragmentos` o `verificar-datos`" in copias
-    assert "robots.txt" in copias and "401/403/429" in copias
+    assert "«robots.txt prohíbe esta URL»" in copias and "«robots.txt no se pudo leer (HTTP 4xx)»" in copias
     assert "única excepción" in copias
+    for no_activa in ("Un 401/403/429 de la propia página", "un error de red o DNS",
+                      "un 404 o 5xx", "tipo no soportado"):
+        assert no_activa in copias, no_activa
+    assert "NO la activan" in copias and "`sin_dato`" in copias
 
 
 def test_fuentes_archivadas_fija_los_parametros_de_firecrawl_y_prohibe_stealth_y_contenido_de_pago():
@@ -386,3 +390,46 @@ def test_el_spec_tiene_la_nota_de_enmienda_de_las_copias():
                          encoding="utf-8").split())
     assert "Enmienda 2026-12-01" in spec and "datos/fuentes/" in spec
     assert "archivar-fuente" in spec and "Fuentes archivadas (revisar a mano)" in spec
+
+
+def test_ningun_otro_firecrawl_aparece_en_fuentes_archivadas():
+    """Search, agent, crawl, map y demás quedan fuera: solo `firecrawl_scrape`."""
+    copias = seccion_copias()
+    assert set(re.findall(r"firecrawl_\w+", copias)) == {"firecrawl_scrape"}
+    assert not re.search(r"firecrawl_(search|agent|crawl|map|extract|find_tools)", SKILL.read_text(
+        encoding="utf-8").replace("`firecrawl_*`", ""))
+
+
+def test_las_lineas_que_contradecian_la_regla_nombran_la_excepcion():
+    texto = " ".join(SKILL.read_text(encoding="utf-8").split())
+    for frase in (
+            "no reintenta), salvo la excepción de «Fuentes archivadas»",
+            "(salvo la excepción de «Fuentes archivadas», solo si es por `robots.txt`)",
+            "(la excepción de «Fuentes archivadas» no sirve para esto)",
+            "Única excepción: robots.txt, con «Fuentes archivadas»",
+            "que no sea `fragmentos` (salvo la excepción de «Fuentes archivadas»)",
+            "proxies (salvo el `proxy: \"basic\"` de «Fuentes archivadas»)",
+            "«Fuentes archivadas» solo cubre robots.txt, nunca paywall, captcha ni 401/403/429",
+            "un 403 de la página no activa «Fuentes archivadas»",
+            "Las copias de «Fuentes archivadas» las haces tú, no ellos"):
+        assert frase in texto, frase
+
+
+def test_claude_md_dice_por_si_mismo_las_condiciones_de_la_excepcion():
+    texto = " ".join(CLAUDE_MD.read_text(encoding="utf-8").split())
+    for frase in ("solo si `robots.txt` bloquea la URL", "no un 401/403/429 de la página",
+                  "solo con Firecrawl", '`proxy: "basic"`, nunca stealth', "sin editarlo",
+                  'Nada de contenido de pago ("Premium")', "si Firecrawl da 401/403/429, parar",
+                  "`tope_copias_mes`", "la persona dueña la revisa en el PR",
+                  "salvo la excepción de las fuentes archivadas"):
+        assert frase in texto, frase
+    assert "--fecha" not in " ".join(
+        l for l in CLAUDE_MD.read_text(encoding="utf-8").splitlines() if "archivar-fuente" in l)
+    assert len(CLAUDE_MD.read_text(encoding="utf-8").splitlines()) <= 60
+
+
+def test_archivar_fuente_no_ofrece_fecha_en_ninguna_doc():
+    for ruta in (SKILL, CLAUDE_MD, REPO / "docs" / "PR-plantilla.md"):
+        for linea in ruta.read_text(encoding="utf-8").splitlines():
+            if "archivar-fuente" in linea:
+                assert "--fecha" not in linea, (ruta.name, linea)
