@@ -282,3 +282,25 @@ def test_un_sin_dato_por_bloqueo_se_explica_en_el_informe_de_cierre():
 def test_la_skill_sigue_corta_con_frontmatter_valido():
     assert len(SKILL.read_text(encoding="utf-8").splitlines()) <= 250
     frontmatter()
+
+
+def test_el_readme_cubre_los_pasos_de_la_dueña_no_desarrolladora():
+    """B2: lo que la dueña necesita saber sin leer el código."""
+    texto = (REPO / "README.md").read_text(encoding="utf-8")
+    readme = " ".join(texto.split())
+    assert len(texto.splitlines()) <= 125
+    for frase in (
+            "Download raw file", "autocontenido",                            # abrir el HTML
+            "`proyecto,titular,rol,MWh_BYD,estado,nota`", "proveedor_baterias",  # byd_interno
+            "en la rama `datos/AAAA-MM` del PR",
+            "el cuerpo del PR, `docs/resumen-pr.md` y `historial/*/dashboard.html` también "
+            "contienen datos internos",
+            "sube `tolerancia` en `config/pais.json`",                       # salto real de ±15 %
+            "usan la hora de Chile",
+            "Automatically delete head branches",
+            "un push de la Action es rechazado, la corrida queda en rojo y no abre Issue",
+            "espera a subir el CSV antes de fusionarlo",
+            "El nombre del archivo debe ser EXACTO", "un `.xlsx`",
+            "posible renombre", "`datos/alias.csv`", "recupera su id anterior"):
+        assert frase in readme, frase
+    assert "Nicolás" not in readme and "@" not in readme

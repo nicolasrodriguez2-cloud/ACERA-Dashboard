@@ -10,7 +10,9 @@ mecánico sin gastar tokens; Claude solo investiga lo nuevo, y tú revisas y fus
    boletín en `entrada/boletines/`. Se hace desde la web: **Add file → Upload files**, a la rama
    `main`. El orden da igual y pueden ser dos subidas separadas: cada vez que cambia el CSV o un
    boletín, la Action vuelve a correr y actualiza el mismo PR (sin perder lo que Claude ya
-   haya hecho en la rama).
+   haya hecho en la rama). El nombre del archivo debe ser EXACTO, con mayúsculas y espacios
+   (`Mapa de Proyectos ACERA.csv`); un `.xlsx` o un nombre distinto no dispara nada. Exporta el
+   CSV desde el botón del mapa como CSV UTF-8 separado por comas.
 2. Espera unos minutos. La Action valida el CSV y abre un PR llamado `Datos AAAA-MM` con el
    resumen de cambios y un comentario "N pendientes por investigar".
    - Si algo está mal en los datos, en vez del PR abre un Issue `alerta-dashboard` que dice qué
@@ -19,6 +21,14 @@ mecánico sin gastar tokens; Claude solo investiga lo nuevo, y tú revisas y fus
      agregó o quitó muchos proyectos), sube `tolerancia` en `config/pais.json` (por ejemplo
      `0.3`) y vuelve a subir el CSV.
    - Si no hay nada nuevo (mismo CSV y mismos boletines que lo ya aprobado), no hace nada.
+   - Si el PR nació solo de un boletín, espera a subir el CSV antes de fusionarlo.
+   - Si un push de la Action es rechazado, la corrida queda en rojo y no abre Issue: vuelve a
+     ejecutarla (**Actions → la corrida → Re-run all jobs**).
+   - Los nombres de rama y carpeta (`datos/AAAA-MM`, `historial/AAAA-MM`) usan la hora de Chile.
+   - Si el PR menciona un "posible renombre" (un proyecto retirado y uno nuevo que parecen el
+     mismo), ese proyecto no se investiga hasta que lo resuelvas: añade una fila en
+     `datos/alias.csv` con `tipo` = `proyecto`, `variante` = nombre nuevo y `canonico` = nombre
+     viejo; así el proyecto recupera su id anterior.
 3. En Claude Code pide: **"investiga pendientes"**. La sesión de Claude debe estar trabajando en
    la rama `datos/AAAA-MM` del PR. Si tu sesión empezó en otra rama, Claude se detendrá y te lo
    dirá; en ese caso pídele que cree `datos/AAAA-MM` (confirmando tú) y que continúe allí, o
@@ -32,10 +42,22 @@ mecánico sin gastar tokens; Claude solo investiga lo nuevo, y tú revisas y fus
 
 Claude nunca fusiona un PR y la Action nunca escribe en `main`.
 
-## Qué archivo compartir
+## Qué archivo compartir y cómo abrirlo
 
 - `dashboard.html`: versión **interna**, con los datos de BYD. No salir de la empresa.
 - `dashboard_sin_interno.html`: versión sin datos internos, la que se puede compartir afuera.
+  Es la única que se comparte: el cuerpo del PR, `docs/resumen-pr.md` y
+  `historial/*/dashboard.html` también contienen datos internos.
+- Para abrirlo: en GitHub entra al archivo y usa **Download raw file** (o **Raw** y guardar la
+  página). Es un solo HTML autocontenido: se abre con doble clic en el navegador, sin internet.
+
+## Datos internos de BYD
+
+`datos/byd_interno.csv` lo editas tú, en la rama `datos/AAAA-MM` del PR (así corre el render y el
+dashboard se rehace). Columnas: `proyecto,titular,rol,MWh_BYD,estado,nota`; `rol` es
+`proveedor_baterias` o `epc`; `estado` es `confirmado` (si lo dejas vacío) o `sin_dato`; `titular`
+y `MWh_BYD` pueden ir vacíos. Cada fila se asocia al proyecto por su nombre (sin importar mayúsculas ni tildes); el resumen del PR lista las
+filas que no se pudieron asociar.
 
 ## Ajuste que se hace una sola vez
 
@@ -44,6 +66,9 @@ En el repo: **Settings → Actions → General → Workflow permissions**:
 - Deja marcado **Read repository contents and packages permissions** (el valor por defecto).
 - Marca **Allow GitHub Actions to create and approve pull requests**. Sin esto la Action no puede
   abrir el PR (el workflow nunca aprueba nada; es solo el permiso que GitHub exige para crear PRs).
+
+En **Settings → General → Pull Requests**, activa **Automatically delete head branches**: al
+fusionar cada PR se borra su rama `datos/AAAA-MM`.
 
 ## Las pruebas no corren solas en el PR de la Action
 
