@@ -102,6 +102,8 @@ def _validar_config(config: dict) -> list[str]:
         malo("dias_revision", "un entero mayor que 0")
     if "tope_busquedas" in config and not _entero(config["tope_busquedas"], 1):
         malo("tope_busquedas", "un entero de al menos 1")
+    if "tope_copias_mes" in config and not _entero(config["tope_copias_mes"], 1):
+        malo("tope_copias_mes", "un entero de al menos 1")
     return problemas
 
 

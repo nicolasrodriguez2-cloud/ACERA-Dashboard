@@ -9,8 +9,9 @@ REPO = Path(__file__).resolve().parent.parent
 CARPETA = REPO / ".claude" / "skills" / "investigar-pendientes-bess"
 SKILL = CARPETA / "SKILL.md"
 CLAUDE_MD = REPO / "CLAUDE.md"
-COMANDOS = ("validar", "procesar", "render", "fragmentos", "verificar-datos")
-PROHIBIDAS = ("Scrapling", "StealthyFetcher", "Agent-Reach", "Firecrawl", "Google News")
+COMANDOS = ("validar", "procesar", "render", "fragmentos", "verificar-datos", "archivar-fuente")
+PROHIBIDAS = ("Scrapling", "StealthyFetcher", "Agent-Reach", "Google News")
+SECCION_COPIAS = "## Fuentes archivadas"
 PROVEEDORES = ["BYD", "Tesla", "Sungrow", "Huawei", "CATL", "Hithium", "Fluence", "Wärtsilä",
                "Samsung SDI", "LG Energy Solution", "Trina Storage", "Jinko ESS",
                "Power Electronics", "SMA", "EVE Energy", "Envision"]
@@ -45,7 +46,7 @@ def test_la_descripcion_solo_dice_cuando_usarla():
 
 def test_la_skill_es_corta_y_trae_las_secciones_del_protocolo():
     texto = SKILL.read_text(encoding="utf-8")
-    assert len(texto.splitlines()) <= 250
+    assert len(texto.splitlines()) <= 270  # 250 + la sección de fuentes archivadas
     for seccion in ("## Regla de confirmación", "## Escribir las filas", "## Prohibido",
                     "## Red flags", "## Acceso respetuoso", "## Tandas y subagentes"):
         assert seccion in texto, seccion
@@ -152,7 +153,7 @@ def test_los_comandos_de_la_skill_existen_en_el_cli():
     ayuda = {nombre: sub for nombre, sub in
              _parser()._subparsers._group_actions[0].choices.items()}
     usados = set(re.findall(r"python3 -m acera\.cli ([\w-]+)", texto))
-    assert usados == {"fragmentos", "verificar-datos"} and usados <= set(ayuda)
+    assert usados == {"fragmentos", "verificar-datos", "archivar-fuente"} and usados <= set(ayuda)
     banderas = set(re.findall(r" (--[\w-]+)", " ".join(
         l for l in texto.splitlines() if "acera.cli" in l)))
     conocidas = {o for sub in ayuda.values() for a in sub._actions for o in a.option_strings}
@@ -260,6 +261,7 @@ def test_herramientas_de_lectura_prohibidas_y_frontera_de_las_copias():
     prohibido = texto[texto.index("## Prohibido"):texto.index("## Red flags")]
     for herramienta in ("`firecrawl_*`", "Playwright MCP", "WebFetch", "navegadores"):
         assert herramienta in prohibido, herramienta
+    assert "salvo la excepción de «Fuentes archivadas»" in " ".join(prohibido.split())
     assert "WebSearch sirve para encontrar candidatos, no como fuente" in " ".join(prohibido.split())
     assert "Una copia del mismo comunicado en otro sitio para sortear un bloqueo está prohibida" in \
         " ".join(prohibido.split())
@@ -280,7 +282,7 @@ def test_un_sin_dato_por_bloqueo_se_explica_en_el_informe_de_cierre():
 
 
 def test_la_skill_sigue_corta_con_frontmatter_valido():
-    assert len(SKILL.read_text(encoding="utf-8").splitlines()) <= 250
+    assert len(SKILL.read_text(encoding="utf-8").splitlines()) <= 270
     frontmatter()
 
 
@@ -329,3 +331,105 @@ def test_la_skill_describe_el_fragmento_como_la_frase_completa():
     texto = " ".join(SKILL.read_text(encoding="utf-8").split())
     assert "la frase completa donde aparece el proyecto (entre ~300 y 500 caracteres)" in texto
     assert "fragmentos de ~300 caracteres" not in texto
+
+
+def seccion_copias() -> str:
+    texto = SKILL.read_text(encoding="utf-8")
+    ini = texto.index(SECCION_COPIAS)
+    return " ".join(texto[ini:texto.index("\n## ", ini + 1)].split())
+
+
+def test_fuentes_archivadas_solo_si_fragmentos_o_verificar_fallaron_por_robots_o_bloqueo():
+    copias = seccion_copias()
+    assert "Solo si" in copias and "`fragmentos` o `verificar-datos`" in copias
+    assert "«robots.txt prohíbe esta URL»" in copias and "«robots.txt no se pudo leer (HTTP 4xx)»" in copias
+    assert "única excepción" in copias
+    for no_activa in ("Un 401/403/429 de la propia página", "un error de red o DNS",
+                      "un 404 o 5xx", "tipo no soportado"):
+        assert no_activa in copias, no_activa
+    assert "NO la activan" in copias and "`sin_dato`" in copias
+
+
+def test_fuentes_archivadas_fija_los_parametros_de_firecrawl_y_prohibe_stealth_y_contenido_de_pago():
+    copias = seccion_copias()
+    assert '`formats: ["markdown"]`' in copias and "`onlyMainContent: true`" in copias
+    assert '`proxy: "basic"`' in copias
+    assert "nunca `stealth` ni `enhanced`" in copias
+    assert "Premium" in copias and "de pago" in copias
+    assert "Si Firecrawl responde 401, 403 o 429" in copias and "para" in copias
+
+
+def test_fuentes_archivadas_exige_guardar_sin_editar_con_write_y_archivar_fuente_con_tope():
+    copias = seccion_copias()
+    assert "`Write`" in copias and "sin editarlo" in copias
+    assert "python3 -m acera.cli archivar-fuente --url" in copias
+    assert "`tope_copias_mes`" in copias
+    assert "datos/fuentes/" in copias
+    assert "verificada contra copia archivada" in copias
+    assert "informe" in copias and "a mano" in copias
+
+
+def test_firecrawl_solo_aparece_en_prohibido_y_en_fuentes_archivadas():
+    _, cuerpo = frontmatter()
+    secciones = re.split(r"(?m)^## ", cuerpo)
+    donde = [s.splitlines()[0] for s in secciones if "Firecrawl" in s or "firecrawl" in s]
+    assert donde == ["Fuentes archivadas (única excepción)", "Prohibido"], donde
+    assert "Firecrawl" not in frontmatter()[0]["description"]
+
+
+def test_claude_md_documenta_la_excepcion_de_las_copias_y_el_comando():
+    texto = " ".join(CLAUDE_MD.read_text(encoding="utf-8").split())
+    assert "archivar-fuente" in texto and "datos/fuentes/" in texto
+    assert "Excepción" in texto and "robots.txt" in texto and "403" in texto
+    assert "la persona dueña la revisa" in texto
+
+
+def test_el_spec_tiene_la_nota_de_enmienda_de_las_copias():
+    spec = " ".join((REPO / "docs" / "superpowers" / "specs"
+                     / "2026-11-30-dashboard-bess-chile-design.md").read_text(
+                         encoding="utf-8").split())
+    assert "Enmienda 2026-12-01" in spec and "datos/fuentes/" in spec
+    assert "archivar-fuente" in spec and "Fuentes archivadas (revisar a mano)" in spec
+
+
+def test_ningun_otro_firecrawl_aparece_en_fuentes_archivadas():
+    """Search, agent, crawl, map y demás quedan fuera: solo `firecrawl_scrape`."""
+    copias = seccion_copias()
+    assert set(re.findall(r"firecrawl_\w+", copias)) == {"firecrawl_scrape"}
+    assert not re.search(r"firecrawl_(search|agent|crawl|map|extract|find_tools)", SKILL.read_text(
+        encoding="utf-8").replace("`firecrawl_*`", ""))
+
+
+def test_las_lineas_que_contradecian_la_regla_nombran_la_excepcion():
+    texto = " ".join(SKILL.read_text(encoding="utf-8").split())
+    for frase in (
+            "no reintenta), salvo la excepción de «Fuentes archivadas»",
+            "(salvo la excepción de «Fuentes archivadas», solo si es por `robots.txt`)",
+            "(la excepción de «Fuentes archivadas» no sirve para esto)",
+            "Única excepción: robots.txt, con «Fuentes archivadas»",
+            "que no sea `fragmentos` (salvo la excepción de «Fuentes archivadas»)",
+            "proxies (salvo el `proxy: \"basic\"` de «Fuentes archivadas»)",
+            "«Fuentes archivadas» solo cubre robots.txt, nunca paywall, captcha ni 401/403/429",
+            "un 403 de la página no activa «Fuentes archivadas»",
+            "Las copias de «Fuentes archivadas» las haces tú, no ellos"):
+        assert frase in texto, frase
+
+
+def test_claude_md_dice_por_si_mismo_las_condiciones_de_la_excepcion():
+    texto = " ".join(CLAUDE_MD.read_text(encoding="utf-8").split())
+    for frase in ("solo si `robots.txt` bloquea la URL", "no un 401/403/429 de la página",
+                  "solo con Firecrawl", '`proxy: "basic"`, nunca stealth', "sin editarlo",
+                  'Nada de contenido de pago ("Premium")', "si Firecrawl da 401/403/429, parar",
+                  "`tope_copias_mes`", "la persona dueña la revisa en el PR",
+                  "salvo la excepción de las fuentes archivadas"):
+        assert frase in texto, frase
+    assert "--fecha" not in " ".join(
+        l for l in CLAUDE_MD.read_text(encoding="utf-8").splitlines() if "archivar-fuente" in l)
+    assert len(CLAUDE_MD.read_text(encoding="utf-8").splitlines()) <= 60
+
+
+def test_archivar_fuente_no_ofrece_fecha_en_ninguna_doc():
+    for ruta in (SKILL, CLAUDE_MD, REPO / "docs" / "PR-plantilla.md"):
+        for linea in ruta.read_text(encoding="utf-8").splitlines():
+            if "archivar-fuente" in linea:
+                assert "--fecha" not in linea, (ruta.name, linea)

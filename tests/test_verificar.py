@@ -1,10 +1,12 @@
 """Verificación de las filas confirmadas contra el texto de su fuente."""
 import csv
+from datetime import date
 from pathlib import Path
 
 import pytest
 from servidor_local import Servidor, html
 
+from acera import fuentes
 from acera.cli import main
 from acera.datos import COLUMNAS_PROVEEDORES, Dato
 from acera.identidad import Registro, escribir_estado
@@ -13,6 +15,12 @@ from acera.red import Sesion
 from acera.verificar import cifras_coinciden, cita_en_texto, verificar_fila
 
 ROBOTS_ABIERTO = (404, {}, b"")
+
+
+@pytest.fixture(autouse=True)
+def copias_de_servidores_locales(monkeypatch):
+    """Las copias reales son https; los servidores de prueba son http."""
+    monkeypatch.setattr(fuentes, "ESQUEMAS", ("http", "https"))
 CITA = "BYD suministrará las baterías del proyecto Kimal BESS"
 NOTA = ("Colbún informó que BYD suministrará las baterías del proyecto Kimal BESS, "
         "de 100 MW y 400 MWh, en la región de Antofagasta.")
@@ -693,3 +701,197 @@ def test_cli_verificar_datos_hermanos_cuentan_grafias_del_mismo_titular_juntas(r
                      titular="COLBÚN S.A.")])  # otra grafía del mismo titular: es hermano
         codigo, out, _ = verificar(capsys, raiz)
     assert codigo == 1 and "no menciona al proyecto" in out
+
+
+# --- copias archivadas (datos/fuentes/) --------------------------------------------------------------
+
+BLOQUEADO = {"/robots.txt": ROBOTS_ABIERTO, "/n": (403, {}, b"no")}  # 403 de la PÁGINA
+ROBOTS_PROHIBE = {"/robots.txt": html("User-agent: *\nDisallow: /n", "text/plain"),
+                  "/n": html(f"<p>{NOTA}</p>")}
+
+
+def copiar(raiz: Path, url: str, texto: str, fecha: str = "2026-12-01") -> None:
+    fuentes.guardar(raiz, url, texto, date.fromisoformat(fecha))
+
+
+def test_descarga_fallida_con_copia_valida_se_verifica_contra_la_copia(raiz, capsys):
+    with Servidor(ROBOTS_PROHIBE) as srv:
+        copiar(raiz, srv.url("/n"), NOTA)
+        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 0 and out == "", out + err
+    assert "verificada contra copia archivada" in err and "P0001 bateria BYD" in err
+    assert "1 fila(s) verificada(s) solo contra copia archivada" in err
+    assert srv.rutas_pedidas == ["/robots.txt"]  # el artículo prohibido nunca se pidió
+
+
+def test_copia_con_robots_que_prohibe_tambien_sirve_sin_saltarse_el_robots(raiz, capsys):
+    with Servidor({"/robots.txt": html("User-agent: *\nDisallow: /n", "text/plain"),
+                   "/n": html(f"<p>{NOTA}</p>")}) as srv:
+        copiar(raiz, srv.url("/n"), NOTA)
+        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 0 and "verificada contra copia archivada" in err
+    assert srv.rutas_pedidas == ["/robots.txt"]  # el artículo no se pidió
+
+
+def test_la_copia_se_compara_con_la_misma_logica_que_el_texto_web(raiz, capsys):
+    """Una copia con cifras que contradicen al CSV falla igual que lo haría la página."""
+    with Servidor(ROBOTS_PROHIBE) as srv:
+        copiar(raiz, srv.url("/n"), NOTA.replace("100 MW y 400 MWh", "500 MW y 900 MWh"))
+        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 1 and "no coinciden" in out
+    assert "verificada contra copia archivada" not in err
+    assert "0 fila(s) verificada(s) solo contra copia" in err
+
+
+def test_cita_ausente_en_la_copia_es_fallo(raiz, capsys):
+    with Servidor(ROBOTS_PROHIBE) as srv:
+        copiar(raiz, srv.url("/n"), "Colbún construirá Kimal BESS en Antofagasta.")
+        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 1 and "la cita no aparece en la fuente" in out
+    assert "verificada contra copia archivada" not in err
+
+
+def test_copia_alterada_a_mano_es_fallo_copia_alterada(raiz, capsys):
+    with Servidor(ROBOTS_PROHIBE) as srv:
+        copiar(raiz, srv.url("/n"), "Texto inicial sin nada que ver con el proyecto.")
+        ruta = fuentes.ruta_copia(raiz, srv.url("/n"))
+        ruta.write_text(ruta.read_text(encoding="utf-8").replace(
+            "Texto inicial sin nada que ver con el proyecto.", NOTA), encoding="utf-8")
+        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 1 and "copia alterada" in out and "P0001 bateria BYD" in out
+    assert "verificada contra copia archivada" not in err
+
+
+def test_sin_copia_sigue_siendo_no_verificable(raiz, capsys):
+    with Servidor(BLOQUEADO) as srv:
+        copiar(raiz, srv.url("/otra"), NOTA)  # copia de otra URL: no aplica
+        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 1 and "no verificable" in out and "403" in out
+    assert "copia archivada" not in err.split("Verificación:")[0]
+
+
+def test_si_la_descarga_en_vivo_funciona_nunca_se_usa_la_copia(raiz, capsys):
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{NOTA}</p>")}) as srv:
+        copiar(raiz, srv.url("/n"), "Una copia vieja que no dice nada del proyecto.")
+        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 0 and out == "", out
+    assert "verificada contra copia archivada" not in err
+    assert "0 fila(s) verificada(s) solo contra copia" in err
+
+
+def test_la_web_manda_aunque_la_copia_traiga_la_cita(raiz, capsys):
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO,
+                   "/n": html("<p>La página cambió y ya no dice nada de eso.</p>")}) as srv:
+        copiar(raiz, srv.url("/n"), NOTA)
+        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 1 and "la cita no aparece en la fuente" in out
+    assert "verificada contra copia archivada" not in err
+
+
+def test_el_resumen_cuenta_cuantas_filas_se_verificaron_solo_con_copia(raiz, capsys):
+    epc = "BYD será el EPC del proyecto Kimal BESS en la región de Antofagasta"
+    with Servidor(ROBOTS_PROHIBE) as bloqueado, \
+            Servidor({"/robots.txt": ROBOTS_ABIERTO, "/m": html(f"<p>{NOTA}</p>")}) as bueno:
+        copiar(raiz, bloqueado.url("/n"), f"{NOTA} {epc}.")
+        escribir_proveedores(raiz, [fila(bloqueado.url("/n")),
+                                    fila(bloqueado.url("/n"), campo="epc", cita=epc),
+                                    fila(bueno.url("/m"))])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 0 and out == "", out + err
+    assert "2 fila(s) verificada(s) solo contra copia archivada" in err
+    assert err.count("verificada contra copia archivada: ") == 2
+    assert bloqueado.rutas_pedidas == ["/robots.txt"]  # una sola lectura de robots por host
+
+
+# --- la copia solo se usa si robots.txt bloquea la descarga --------------------------------------------
+
+
+def verificar_con_copia(capsys, raiz: Path, url: str, sesion: Sesion | None = None):
+    copiar(raiz, url, NOTA)
+    escribir_proveedores(raiz, [fila(url)])
+    capsys.readouterr()
+    codigo = main(["verificar-datos", "--raiz", str(raiz)],
+                  sesion=sesion or Sesion(permitir_local=True, pausa=lambda s: None))
+    salida = capsys.readouterr()
+    return codigo, salida.out, salida.err
+
+
+@pytest.mark.parametrize("estado", [401, 403, 429])
+def test_robots_ilegible_por_http_4xx_si_usa_la_copia(raiz, capsys, estado):
+    with Servidor({"/robots.txt": (estado, {}, b"no"), "/n": html("<p>otra cosa</p>")}) as srv:
+        codigo, out, err = verificar_con_copia(capsys, raiz, srv.url("/n"))
+    assert codigo == 0 and out == "", out
+    assert "verificada contra copia archivada" in err
+    assert srv.rutas_pedidas == ["/robots.txt"]
+
+
+CASOS_SIN_COPIA = {
+    "403 de la página": ({"/robots.txt": ROBOTS_ABIERTO, "/n": (403, {}, b"no")}, "403"),
+    "401 de la página": ({"/robots.txt": ROBOTS_ABIERTO, "/n": (401, {}, b"no")}, "401"),
+    "429 de la página": ({"/robots.txt": ROBOTS_ABIERTO, "/n": (429, {}, b"no")}, "429"),
+    "404": ({"/robots.txt": ROBOTS_ABIERTO}, "404"),
+    "500": ({"/robots.txt": ROBOTS_ABIERTO, "/n": (500, {}, b"x")}, "500"),
+    "robots.txt con 5xx": ({"/robots.txt": (503, {}, b"x"), "/n": html(f"<p>{NOTA}</p>")}, "503"),
+    "tipo no soportado": ({"/robots.txt": ROBOTS_ABIERTO,
+                           "/n": (200, {"Content-Type": "application/pdf"}, b"%PDF")},
+                          "tipo no soportado"),
+    "bucle de redirecciones": ({"/robots.txt": ROBOTS_ABIERTO,
+                                "/n": (302, {"Location": "{base}/n"}, b"")},
+                               "bucle de redirecciones"),
+}
+
+
+@pytest.mark.parametrize("caso", CASOS_SIN_COPIA)
+def test_otras_causas_no_usan_la_copia_y_dicen_por_que(raiz, capsys, caso):
+    rutas, motivo = CASOS_SIN_COPIA[caso]
+    with Servidor(rutas) as srv:
+        codigo, out, err = verificar_con_copia(capsys, raiz, srv.url("/n"))
+    assert codigo == 1 and "no verificable" in out and motivo in out, out
+    assert "solo se usa si robots.txt bloquea" in out  # hay copia, y por qué no se usa
+    assert "verificada contra copia archivada" not in err
+    assert "0 fila(s) verificada(s) solo contra copia" in err
+
+
+def test_error_de_red_no_usa_la_copia_y_dice_por_que(raiz, capsys):
+    with Servidor({}) as srv:
+        url = srv.url("/n")  # el servidor se cierra: conexión rechazada
+    codigo, out, err = verificar_con_copia(capsys, raiz, url)
+    assert codigo == 1 and "no verificable" in out and "error de red" in out
+    assert "solo se usa si robots.txt bloquea" in out
+    assert "verificada contra copia archivada" not in err
+
+
+def test_dns_que_no_resuelve_no_usa_la_copia_y_dice_por_que(raiz, capsys):
+    s = Sesion(pausa=lambda s: None)
+    s._resolver = lambda host, puerto: []  # DNS sin respuesta
+    codigo, out, err = verificar_con_copia(capsys, raiz, "https://noticias.example/n", s)
+    assert codigo == 1 and "no verificable" in out and "no resuelve" in out
+    assert "solo se usa si robots.txt bloquea" in out
+    assert "verificada contra copia archivada" not in err
+
+
+def test_sin_copia_el_motivo_no_menciona_copias(raiz, capsys):
+    with Servidor(BLOQUEADO) as srv:
+        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 1 and "copia" not in out
+
+
+def test_copia_invalida_con_robots_que_bloquea_es_fallo_copia_alterada(raiz, capsys):
+    with Servidor(ROBOTS_PROHIBE) as srv:
+        copiar(raiz, srv.url("/n"), NOTA)
+        ruta = fuentes.ruta_copia(raiz, srv.url("/n"))
+        ruta.write_text(ruta.read_text(encoding="utf-8").replace("via: firecrawl", "via: otro"),
+                        encoding="utf-8")
+        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 1 and "copia alterada" in out and "via debe ser firecrawl" in out
+    assert "verificada contra copia archivada" not in err

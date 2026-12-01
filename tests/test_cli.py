@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from acera import resumen
+from acera import fuentes, resumen
 from acera.cli import main
 from acera.comparar import validar
 from acera.datos import Dato
@@ -431,6 +431,9 @@ CONFIG_MALA = [
     ('"dias_revision": 90', '"dias_revision": "90"', "dias_revision"),
     ('"dias_revision": 90', '"dias_revision": 90,\n  "tope_busquedas": 0', "tope_busquedas"),
     ('"dias_revision": 90', '"dias_revision": 90,\n  "tope_busquedas": "60"', "tope_busquedas"),
+    ('"dias_revision": 90', '"dias_revision": 90,\n  "tope_copias_mes": 0', "tope_copias_mes"),
+    ('"dias_revision": 90', '"dias_revision": 90,\n  "tope_copias_mes": "30"', "tope_copias_mes"),
+    ('"dias_revision": 90', '"dias_revision": 90,\n  "tope_copias_mes": 2.5', "tope_copias_mes"),
 ]
 
 
@@ -670,10 +673,81 @@ def test_resumen_muestra_cita_y_url(raiz, correr):
     assert MARCADOR not in muestra  # solo filas públicas
 
 
+TITULO_COPIAS = "Fuentes archivadas (revisar a mano)"
+
+
+def copiar(raiz: Path, url: str, texto: str = "texto de la fuente") -> None:
+    fuentes.guardar(raiz, url, texto, date(2026, 11, 30))
+
+
+def test_resumen_pr_sin_copias_no_tiene_la_seccion_de_fuentes_archivadas(raiz, correr):
+    correr(raiz, "procesar")
+    assert TITULO_COPIAS not in leer(raiz, "docs/resumen-pr.md")
+
+
+def test_resumen_pr_lista_las_filas_cuya_fuente_solo_existe_como_copia(raiz, correr):
+    copiar(raiz, "https://ejemplo.cl/alfa")  # fila de P0001 en proveedores.csv
+    copiar(raiz, "https://ejemplo.cl/no-es-de-ninguna-fila")
+    correr(raiz, "procesar")
+    md = leer(raiz, "docs/resumen-pr.md")
+    cuerpo = seccion(md, TITULO_COPIAS)
+    assert "https://ejemplo.cl/alfa" in cuerpo and "P0001 Alfa BESS" in cuerpo
+    assert "no-es-de-ninguna-fila" not in cuerpo and "ejemplo.cl/beta" not in cuerpo
+    assert "1 fila(s) en 1 fuente(s)" in cuerpo
+    assert md.index("## Avisos del boletín") < md.index(f"## {TITULO_COPIAS}") \
+        < md.index("## Muestra para auditar")
+
+
+def test_resumen_pr_lista_las_copias_alteradas_con_alerta(raiz, correr):
+    copiar(raiz, "https://ejemplo.cl/alfa")
+    ruta = fuentes.ruta_copia(raiz, "https://ejemplo.cl/alfa")
+    ruta.write_text(ruta.read_text(encoding="utf-8") + "!", encoding="utf-8")
+    codigo, out, err = correr(raiz, "procesar")  # procesar sigue: el aviso va en el PR
+    assert codigo == 0, out + err
+    cuerpo = seccion(leer(raiz, "docs/resumen-pr.md"), TITULO_COPIAS)
+    assert "https://ejemplo.cl/alfa" in cuerpo and "P0001 Alfa BESS" in cuerpo
+    assert "copia alterada: no verificable" in cuerpo and "sha256\\_texto" in cuerpo  # md() escapa el guion bajo
+
+
+def test_validar_falla_con_una_copia_invalida(raiz, correr):
+    copiar(raiz, "https://ejemplo.cl/alfa")
+    assert correr(raiz, "validar")[0] == 0
+    ruta = fuentes.ruta_copia(raiz, "https://ejemplo.cl/alfa")
+    ruta.write_text(ruta.read_text(encoding="utf-8").replace("via: firecrawl", "via: otro"),
+                    encoding="utf-8")
+    codigo, out, err = correr(raiz, "validar")
+    assert codigo == 1 and "datos/fuentes/" in out and "via debe ser firecrawl" in out
+    assert "Traceback" not in out + err
+
+
+def test_validar_falla_si_un_mes_tiene_mas_copias_que_el_tope(raiz, correr):
+    editar(raiz, "config/pais.json", '"dias_revision": 90',
+           '"dias_revision": 90,\n  "tope_copias_mes": 2')
+    for n in range(2):
+        fuentes.guardar(raiz, f"https://ejemplo.cl/c{n}", "texto", date(2026, 11, 3))
+    assert correr(raiz, "validar")[0] == 0
+    fuentes.guardar(raiz, "https://ejemplo.cl/c2", "texto", date(2026, 11, 20))
+    codigo, out, _ = correr(raiz, "validar")
+    assert codigo == 1 and "3 copias" in out and "tope_copias_mes (2)" in out
+
+
+def test_render_agrega_la_seccion_cuando_aparece_una_copia(raiz, correr, tmp_path):
+    correr(raiz, "procesar")
+    assert TITULO_COPIAS not in leer(raiz, "docs/resumen-pr.md")
+    copiar(raiz, "https://ejemplo.cl/beta")
+    vacio = tmp_path / "estado_de_main"
+    vacio.mkdir()
+    codigo, out, _ = correr(raiz, "render", "--base-diff", str(vacio))
+    assert codigo == 0 and "Sin cambios" not in out
+    assert "P0002 Beta" in seccion(leer(raiz, "docs/resumen-pr.md"), TITULO_COPIAS)
+    assert leer(raiz, "estado/entradas.sha256") == hash_entradas(raiz) + "\n"
+
+
 def test_plantilla_documenta_las_secciones_del_resumen():
     texto = (REPO / "docs" / "PR-plantilla.md").read_text(encoding="utf-8")
     for titulo in resumen.TITULOS:
         assert f"## {titulo}" in texto, titulo
+    assert f"## {TITULO_COPIAS}" in texto  # sección condicional: solo si hay copias
     assert "N pendientes por investigar" in texto
     assert "alerta-dashboard" in texto and "## Errores" in texto and "## Qué hacer" in texto
 

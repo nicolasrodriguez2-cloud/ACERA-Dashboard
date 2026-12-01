@@ -17,8 +17,9 @@ from pathlib import Path
 from acera.boletin import actualizar_matriz, ultimo_valor
 from acera.comparar import comparar
 from acera.datos import Dato, asociar_byd, resolver
-from acera.entradas import (NOMBRE_CSV, Entradas, ErrorDatos, o_error, preparar, totales,
-                            validar_entrada)
+from acera.entradas import (NOMBRE_CSV, Entradas, ErrorDatos, o_error, preparar, totales)
+from acera.entradas import validar_entrada as _validar_entradas
+from acera.fuentes import errores_copias, filas_con_copia
 from acera.identidad import Registro, asignar_ids, escribir_estado, leer_estado
 from acera.pendientes import generar_pendientes
 from acera.render import canonizar_datos, construir_datos, hash_entradas, render_html
@@ -29,6 +30,13 @@ __all__ = ["ErrorDatos", "Resultado", "procesar", "renderizar", "validar_entrada
 HTML = "dashboard.html"
 HTML_SIN_INTERNO = "dashboard_sin_interno.html"
 TMP_PREFIJO = ".acera-tmp-"
+
+
+def validar_entrada(raiz: Path, base_diff: Path | None = None) -> list[str]:
+    """Errores de las entradas y de `datos/fuentes/` (copias inválidas o sobre el tope mensual).
+    Lo de las copias se comprueba solo aquí (lo corre `validar`): `procesar` y `render` siguen
+    adelante y el resumen del PR avisa de la copia inválida."""
+    return _validar_entradas(raiz, base_diff) + errores_copias(Path(raiz))
 
 
 @dataclass
@@ -225,8 +233,9 @@ def _avisos_datos(ent: Entradas, regs: list[Registro]) -> list[str]:
     return avisos
 
 
-def _pendientes_y_resumen(ent: Entradas, ens: Ensamble, regs: list[Registro], cmp: dict,
-                          revividos: list[str], avisos: list[str], hoy: date) -> tuple[list[dict], str]:
+def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[Registro],
+                          cmp: dict, revividos: list[str], avisos: list[str],
+                          hoy: date) -> tuple[list[dict], str]:
     """`pendientes.json` y `docs/resumen-pr.md`; los comparten `procesar` y `render` para que
     lo que lee Claude y lo que ve la dueña salgan siempre de los mismos datos.
 
@@ -237,11 +246,13 @@ def _pendientes_y_resumen(ent: Entradas, ens: Ensamble, regs: list[Registro], cm
     umbral = ent.config["umbral_mwh"]
     pendientes = generar_pendientes(regs, ent.publicos, cmp, hoy, umbral,
                                     orden_estados=ent.config["estados"])
+    copiadas, alteradas = filas_con_copia(raiz, ent.publicos)
     texto = resumen_pr(
         hoy, regs=regs, cmp=cmp, revividos=revividos, sin_asociar=ens.sin_asociar,
         discrepancias=ens.discrepancias, pendientes=pendientes, avisos=avisos,
         publicos=ent.publicos, totales=totales(ent.filas), umbral_mwh=umbral,
-        avisos_datos=_avisos_datos(ent, regs))
+        avisos_datos=_avisos_datos(ent, regs), copiadas=copiadas,
+        copias_alteradas=alteradas)
     return pendientes, texto
 
 
@@ -252,7 +263,8 @@ def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
 
     matriz, avisos = _actualizar_matriz(raiz, tmp)
     ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
-    pendientes, texto_resumen = _pendientes_y_resumen(ent, ens, regs, cmp, revividos, avisos, hoy)
+    pendientes, texto_resumen = _pendientes_y_resumen(
+        raiz, ent, ens, regs, cmp, revividos, avisos, hoy)
     resumen = totales(filas)
 
     escribir_estado(tmp / "estado", regs)
@@ -317,7 +329,7 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None
         matriz, avisos = _actualizar_matriz(raiz, tmp)
         ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
         pendientes, texto_resumen = _pendientes_y_resumen(
-            ent, ens, regs, cmp, revividos, avisos, hoy)
+            raiz, ent, ens, regs, cmp, revividos, avisos, hoy)
         destinos = [tmp]
         carpeta = _historial_del_csv(raiz)
         if carpeta is not None:

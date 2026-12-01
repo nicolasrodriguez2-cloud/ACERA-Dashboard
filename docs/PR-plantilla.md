@@ -68,6 +68,16 @@ Calificación; dentro de cada etapa de mayor a menor MWh).
 
 - boletin.pdf: lo que no se pudo leer
 
+## Fuentes archivadas (revisar a mano)
+
+Solo aparece si alguna fila pública confirmada tiene su fuente en `datos/fuentes/` (hosts cuyo
+`robots.txt` bloquea al descargador: el texto lo transcribió Claude y `verificar-datos` compara la
+cita contra esa copia solo cuando la descarga falla por robots.txt). Es el control de la persona
+dueña: abrir cada URL y comparar la cita a mano. Se listan todas las URL, sin "… y N más".
+
+- URL · Pxxxx Nombre (campo), Pyyyy Nombre (campo)
+- URL · Pxxxx Nombre (campo) · **copia alterada: no verificable** (motivo)
+
 ## Muestra para auditar
 
 10 filas públicas confirmadas elegidas al azar (semilla = la fecha de la corrida).
@@ -87,6 +97,11 @@ Notas:
 - "Discrepancias entre fuentes": gana la fuente de mayor clase (interno, oficial, empresa,
   prensa). Un dato interno no tiene URL.
 - "Muestra para auditar" nunca incluye datos internos.
+- "Fuentes archivadas (revisar a mano)" no lleva número de elementos ni "_Ninguno._": si no hay
+  copias, la sección no se imprime. Son las filas confirmadas cuya URL tiene una copia en
+  `datos/fuentes/`; si la copia es inválida (cabecera, https, via, fecha, texto vacío o grande, o
+  `sha256_texto` que no coincide) la fila sale con "copia alterada: no verificable", y `validar`
+  falla además si hay una copia inválida o un mes con más copias que `tope_copias_mes`.
 - La última línea es siempre `N pendientes por investigar`; la Action la repite en un
   comentario del PR.
 

@@ -477,3 +477,97 @@ def test_la_pausa_se_cuenta_por_host_normalizado():
         n = len(esperas)
         s.descargar(f"http://LOCALHOST.:{puerto}/b")
     assert len(esperas) > n  # la segunda petición esperó: es el mismo host
+
+
+def test_comprobar_url_es_la_misma_validacion_que_usa_descargar(monkeypatch):
+    """`comprobar_url` (la usa `archivar-fuente`) da el motivo sin conectar; None si es válida."""
+    monkeypatch.setattr(red.socket, "getaddrinfo", lambda host, puerto, *a, **k: [
+        (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", puerto))])
+    s = Sesion(pausa=lambda s: None)
+    assert s.comprobar_url("https://x.cl/a") is None
+    assert "no pública" in s.comprobar_url("https://10.0.0.1/a")
+    assert "no permitido" in s.comprobar_url("https://localhost/a")
+    assert "credenciales" in s.comprobar_url("https://u:p@x.cl/a")
+    assert "esquema" in s.comprobar_url("ftp://x.cl/a")
+
+
+# --- Descarga.por_robots: la única causa que habilita una copia archivada ---------------------------
+
+
+def por_robots(rutas: dict, ruta: str = "/n", **kw):
+    with Servidor(rutas) as srv:
+        s = sesion(**kw)
+        d = s.descargar(srv.url(ruta))
+        return d, s, srv
+
+
+def test_robots_que_prohibe_la_url_es_por_robots():
+    d, _, srv = por_robots({"/robots.txt": html("User-agent: *\nDisallow: /n", "text/plain"),
+                            "/n": html("<p>x</p>")})
+    assert d.por_robots is True and d.texto is None and "robots.txt prohíbe" in d.motivo
+    assert srv.rutas_pedidas == ["/robots.txt"]
+
+
+@pytest.mark.parametrize("estado", [401, 403, 429, 400, 451])
+def test_robots_ilegible_por_http_4xx_es_por_robots_tambien_para_el_resto_del_host(estado):
+    with Servidor({"/robots.txt": (estado, {}, b"no"), "/n": html("<p>x</p>"),
+                   "/m": html("<p>y</p>")}) as srv:
+        s = sesion()
+        d1, d2 = s.descargar(srv.url("/n")), s.descargar(srv.url("/m"))
+    assert d1.por_robots is True and d1.detenido is True
+    assert d2.por_robots is True and d2.detenido is True  # host detenido: misma causa
+    assert srv.rutas_pedidas == ["/robots.txt"]
+
+
+@pytest.mark.parametrize("rutas", [
+    {"/robots.txt": (500, {}, b"x"), "/n": html("<p>x</p>")},  # 5xx del robots
+    {"/robots.txt": (503, {}, b"x"), "/n": html("<p>x</p>")},
+    {"/robots.txt": ROBOTS_ABIERTO, "/n": (403, {}, b"no")},  # 403 de la PÁGINA
+    {"/robots.txt": ROBOTS_ABIERTO, "/n": (401, {}, b"no")},
+    {"/robots.txt": ROBOTS_ABIERTO, "/n": (429, {}, b"no")},
+    {"/robots.txt": ROBOTS_ABIERTO},  # 404 de la página
+    {"/robots.txt": ROBOTS_ABIERTO, "/n": (500, {}, b"x")},
+    {"/robots.txt": ROBOTS_ABIERTO, "/n": (200, {"Content-Type": "application/pdf"}, b"%PDF")},
+    {"/robots.txt": ROBOTS_ABIERTO, "/n": (302, {"Location": "{base}/n"}, b"")},  # bucle
+    {"/robots.txt": ROBOTS_ABIERTO, "/n": (302, {}, b"")},  # redirección sin destino
+])
+def test_ninguna_otra_causa_es_por_robots(rutas):
+    d, _, _ = por_robots(rutas)
+    assert d.texto is None and d.por_robots is False
+
+
+def test_un_403_de_la_pagina_no_convierte_en_por_robots_al_resto_del_host():
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": (403, {}, b"no"),
+                   "/m": html("<p>y</p>")}) as srv:
+        s = sesion()
+        d1, d2 = s.descargar(srv.url("/n")), s.descargar(srv.url("/m"))
+    assert d1.detenido and d2.detenido  # se para en ese host...
+    assert d1.por_robots is False and d2.por_robots is False  # ...pero no por robots
+
+
+def test_error_de_red_y_robots_inalcanzable_no_son_por_robots():
+    with Servidor({}) as srv:
+        url = srv.url("/n")
+    d = sesion().descargar(url)  # el servidor ya no existe
+    assert d.texto is None and d.por_robots is False and d.detenido is True
+
+
+def test_dns_que_no_resuelve_no_es_por_robots(monkeypatch):
+    def getaddrinfo(*a, **k):
+        raise socket.gaierror("no resuelve")
+    monkeypatch.setattr(red.socket, "getaddrinfo", getaddrinfo)
+    d = Sesion(pausa=lambda s: None).descargar("https://noticias.example/n")
+    assert d.texto is None and d.por_robots is False and "no resuelve" in d.motivo
+
+
+def test_redireccion_a_una_url_que_robots_prohibe_es_por_robots():
+    with Servidor({"/robots.txt": html("User-agent: *\nDisallow: /privado", "text/plain"),
+                   "/n": (302, {"Location": "{base}/privado"}, b""),
+                   "/privado": html("<p>x</p>")}) as srv:
+        d = sesion().descargar(srv.url("/n"))
+    assert d.por_robots is True and "/privado" in d.url_final
+
+
+def test_descarga_buena_no_es_por_robots():
+    d, _, _ = por_robots({"/robots.txt": ROBOTS_ABIERTO, "/n": html("<p>hola</p>")})
+    assert d.texto == "hola" and d.por_robots is False

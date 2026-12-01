@@ -103,8 +103,8 @@ def hash_entradas(raiz: Path) -> str:
     """sha256 de lo que determina el dashboard (ruta relativa + contenido).
 
     CSV del mapa, boletines, links y `datos/*.csv` salvo la matriz (que se deriva de los
-    boletines), más `config/pais.json` y los archivos de `plantilla/` (`*.js`, `*.html`,
-    `*.css`, `regiones.json`; no sus pruebas): así `render` y `procesar --solo-si-cambio`
+    boletines), las copias `datos/fuentes/*.txt`, más `config/pais.json` y los archivos de
+    `plantilla/` (`*.js`, `*.html`, `*.css`, `regiones.json`; no sus pruebas): así `render` y `procesar --solo-si-cambio`
     reconstruyen también tras cambiar la configuración o la página. Los archivos ausentes se
     ignoran. Siempre se mira `<raiz>/plantilla`, aunque el CLI use otra con `ACERA_PLANTILLA`.
     """
@@ -118,6 +118,8 @@ def hash_entradas(raiz: Path) -> str:
     if datos.is_dir():
         rutas += [r for r in datos.glob("*.csv")
                   if r.is_file() and r.name != "matriz_energia.csv"]
+    if (datos / "fuentes").is_dir():  # copias archivadas: cambian la sección del resumen del PR
+        rutas += [r for r in (datos / "fuentes").glob("*.txt") if r.is_file()]
     plantilla = raiz / "plantilla"
     if plantilla.is_dir():
         for patron in PLANTILLA_HASH:

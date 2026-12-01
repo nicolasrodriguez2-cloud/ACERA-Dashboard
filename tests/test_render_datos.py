@@ -351,3 +351,19 @@ def test_hash_incluye_la_config_y_los_archivos_de_la_plantilla(tmp_path):
     (tmp_path / "plantilla" / "tests" / "humo.test.mjs").write_text("t", encoding="utf-8")
     (tmp_path / "plantilla" / "LEEME.md").write_text("t", encoding="utf-8")
     assert hash_entradas(tmp_path) == base
+
+
+def test_hash_incluye_las_copias_archivadas_pero_no_sus_temporales(tmp_path):
+    arbol(tmp_path)
+    base = hash_entradas(tmp_path)
+    carpeta = tmp_path / "datos" / "fuentes"
+    carpeta.mkdir()
+    (carpeta / ".tmp-abc").write_text("temporal", encoding="utf-8")
+    (carpeta / "README.md").write_text("nota", encoding="utf-8")
+    assert hash_entradas(tmp_path) == base
+    copia = carpeta / "0123456789abcdef.txt"
+    copia.write_text("url: x\n\ncuerpo", encoding="utf-8")
+    con_copia = hash_entradas(tmp_path)
+    assert con_copia != base
+    copia.write_text("url: x\n\ncuerpo!", encoding="utf-8")
+    assert hash_entradas(tmp_path) != con_copia

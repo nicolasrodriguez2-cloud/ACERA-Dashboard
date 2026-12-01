@@ -8,7 +8,11 @@ otro proyecto más largo no cuenta, y una cita que nombra a otro proyecto sin no
 objetivo falla); las cifras de MW/MWh de la ventana no pueden contradecir al CSV. El titular
 junto a la región solo cuenta con cifras coherentes y si no hay otro proyecto activo suyo en esa
 región. Una fuente que no se puede descargar no se da por buena: queda "no verificable" y la
-mira una persona.
+mira una persona. Única excepción: si la descarga falló porque robots.txt bloquea al descargador
+(`Descarga.por_robots`) y existe una copia archivada válida (`datos/fuentes/`, ver `fuentes.py`),
+se verifica la cita contra la copia con la misma lógica. Un 401/403/429 de la página, un error de
+red o DNS, un 404 o 5xx, un tipo no soportado o un bucle nunca activan la copia; tampoco si la
+descarga en vivo funcionó, y una copia inválida o con el texto alterado es un fallo.
 """
 import re
 from collections import Counter
@@ -20,9 +24,10 @@ from typing import TextIO
 from acera.datos import Dato, cargar_proveedores
 from acera.entradas import ErrorDatos, o_error
 from acera.fragmentos import Documento
+from acera.fuentes import CopiaAlterada, leer_copia, ruta_copia
 from acera.identidad import Registro, leer_estado
 from acera.normalizar import Alias, clave_titular, normalizar
-from acera.red import Sesion
+from acera.red import Descarga, Sesion
 
 TOLERANCIA = 0.15
 CONTEXTO_CIFRAS = 300  # caracteres a cada lado de la cita que forman su ventana
@@ -240,12 +245,38 @@ def _etiqueta(d: Dato) -> str:
     return f"{d.id_proyecto} {d.campo} {d.valor}"
 
 
+def _con_copia(raiz: Path, url: str, descarga: Descarga,
+               err: TextIO) -> tuple[str | None, str, bool]:
+    """(texto, motivo, es_copia) cuando la descarga en vivo no dio texto: el cuerpo de la copia
+    archivada solo si robots.txt bloquea al descargador y la copia es válida. Con otra causa
+    (403 de la página, red, 404, 5xx, tipo...) no se usa la copia y el motivo dice por qué; si
+    la copia está alterada, el motivo empieza con "copia alterada"."""
+    motivo = descarga.motivo
+    if not descarga.por_robots:
+        if ruta_copia(raiz, url).is_file():
+            motivo += ("; hay una copia archivada, pero solo se usa si robots.txt bloquea la "
+                       "descarga (no por este motivo)")
+        return None, motivo, False
+    try:
+        copia = leer_copia(raiz, url)
+    except CopiaAlterada as e:
+        print(f"copia archivada de {url} no es válida: {e}", file=err)
+        return None, f"copia alterada ({e}; descarga en vivo: {motivo})", False
+    if copia is None:
+        return None, motivo, False
+    print(f"se usa la copia archivada de {url} (descargada el {copia.fecha_descarga}, "
+          f"vía {copia.via}): robots.txt bloquea la descarga", file=err)
+    return copia.cuerpo, "", True
+
+
 def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion,
                        err: TextIO) -> list[str]:
     """Líneas de fallo de las filas públicas confirmadas (de `desde` en adelante, si se da).
 
     Cada URL se baja una sola vez; una fuente que no se puede bajar, o una inferencia (varias
-    URL, sin cita literal), se informa como "no verificable".
+    URL, sin cita literal), se informa como "no verificable". Si la descarga en vivo falla y hay
+    una copia archivada válida, la fila se verifica contra la copia ("verificada contra copia
+    archivada"); el resumen final cuenta cuántas filas pasaron solo así.
     """
     datos = o_error("datos/proveedores.csv", lambda: cargar_proveedores(
         raiz / "datos" / "proveedores.csv"))
@@ -263,7 +294,8 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion,
              and (desde is None or d.fecha >= desde.isoformat())]
 
     fallos: list[str] = []
-    textos: dict[str, tuple[str | None, str]] = {}
+    textos: dict[str, tuple[str | None, str, bool]] = {}  # url -> (texto, motivo, es_copia)
+    solo_copia = 0
     for d in filas:
         reg = regs.get(d.id_proyecto)
         if reg is None:
@@ -276,21 +308,32 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion,
             continue
         if d.fuente_url not in textos:
             descarga = sesion.descargar(d.fuente_url)
-            textos[d.fuente_url] = (descarga.texto, descarga.motivo)
+            textos[d.fuente_url] = (descarga.texto, descarga.motivo, False)
             print(f"{'leída' if descarga.texto is not None else 'no se pudo leer'} "
                   f"{d.fuente_url}" + ("" if descarga.texto is not None
                                        else f": {descarga.motivo}"), file=err)
-        texto, motivo = textos[d.fuente_url]
+            if descarga.texto is None:  # solo entonces se mira si hay una copia archivada
+                textos[d.fuente_url] = _con_copia(raiz, d.fuente_url, descarga, err)
+        texto, motivo, es_copia = textos[d.fuente_url]
         if texto is None:
-            fallos.append(f"no verificable: {_etiqueta(d)}: {d.fuente_url} ({motivo})")
+            if motivo.startswith("copia alterada"):
+                fallos.append(f"{motivo}: {_etiqueta(d)}: {d.fuente_url}")
+            else:
+                fallos.append(f"no verificable: {_etiqueta(d)}: {d.fuente_url} ({motivo})")
             continue
         conocidos = {n for i, ns in nombres.items() if i != reg.id for n in ns}
         hermanos = titulares[(clave_titular(alias, reg.titular), reg.region)]
-        fallos += [f"{_etiqueta(d)}: {f} ({d.fuente_url})"
-                   for f in verificar_fila(d, texto, reg, alias, conocidos=conocidos,
-                                           hermanos_en_region=hermanos)]
+        de_la_fila = [f"{_etiqueta(d)}: {f} ({d.fuente_url})"
+                      for f in verificar_fila(d, texto, reg, alias, conocidos=conocidos,
+                                              hermanos_en_region=hermanos)]
+        fallos += de_la_fila
+        if es_copia and not de_la_fila:
+            solo_copia += 1
+            print(f"verificada contra copia archivada: {_etiqueta(d)} ({d.fuente_url})",
+                  file=err)
     print(f"Verificación: {len(filas)} fila(s) pública(s) confirmada(s), "
-          f"{len(textos)} fuente(s) distinta(s), {len(fallos)} fallo(s).", file=err)
+          f"{len(textos)} fuente(s) distinta(s), {len(fallos)} fallo(s), "
+          f"{solo_copia} fila(s) verificada(s) solo contra copia archivada.", file=err)
     return fallos
 
 

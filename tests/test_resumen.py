@@ -79,3 +79,71 @@ def test_avisos_de_los_datos_van_en_su_seccion():
     seccion = texto.split("## Avisos de los datos (2)")[1].split("## Avisos del boletín")[0]
     assert "- algo pasa" in seccion and "- otra cosa" in seccion
     assert "## Avisos de los datos (0)" in armar([reg(1)])
+
+
+# --- fuentes archivadas (revisar a mano) -----------------------------------------------------
+
+TITULO_COPIAS = "Fuentes archivadas (revisar a mano)"
+
+
+def test_sin_copias_la_seccion_no_se_imprime():
+    assert TITULO_COPIAS not in armar([reg(1)])
+    assert TITULO_COPIAS not in armar([reg(1)], copiadas={})
+    assert TITULO_COPIAS not in armar([reg(1)], copiadas=None)
+
+
+def test_con_copias_lista_url_e_ids_de_proyecto_entre_los_avisos_y_la_muestra():
+    copiadas = {
+        "https://energy-storage.news/a": [dato("P0001", url="https://energy-storage.news/a"),
+                                          dato("P0002", url="https://energy-storage.news/a",
+                                               campo="epc")],
+        "https://otro.example/b_c": [dato("P0003", url="https://otro.example/b_c")],
+    }
+    texto = armar([reg(1), reg(2), reg(3)], publicos=[dato("P0001")], copiadas=copiadas)
+    assert f"## {TITULO_COPIAS}\n" in texto
+    seccion = texto.split(f"## {TITULO_COPIAS}")[1].split("\n## ")[0]
+    assert "https://energy-storage.news/a" in seccion
+    assert "P0001" in seccion and "P0002" in seccion and "epc" in seccion
+    assert "https://otro.example/b_c" in seccion and "P0003" in seccion  # la URL no se escapa
+    assert "3 fila(s) en 2 fuente(s) tienen copia archivada" in seccion
+    assert texto.index("## Avisos del boletín") < texto.index(f"## {TITULO_COPIAS}") \
+        < texto.index("## Muestra para auditar")
+    assert texto.rstrip().endswith("0 pendientes por investigar")
+
+
+def test_la_seccion_de_copias_nombra_el_control_que_hace_la_duena():
+    texto = armar([reg(1)], copiadas={"https://x/a": [dato("P0001", url="https://x/a")]})
+    seccion = texto.split(f"## {TITULO_COPIAS}")[1].split("\n## ")[0]
+    assert "transcribió Claude" in seccion and "compara" in seccion
+
+
+def test_las_copias_no_hacen_pasar_el_tope_de_tamano_y_se_listan_todas():
+    copiadas = {f"https://x/{i}": [dato(f"P{i:04d}", url=f"https://x/{i}")]
+                for i in range(1, 400)}
+    regs = [reg(i) for i in range(1, 400)]
+    texto = armar(regs, copiadas=copiadas)
+    assert len(texto) < resumen.MAX_CARACTERES
+    seccion = texto.split(f"## {TITULO_COPIAS}")[1].split("\n## ")[0]
+    assert all(f"https://x/{i} ·" in seccion for i in range(1, 400))  # todas, la dueña revisa todas
+    assert "… y " not in seccion and "más" not in seccion
+
+
+def test_la_seccion_no_promete_que_la_web_no_baje():
+    texto = armar([reg(1)], copiadas={"https://x/a": [dato("P0001", url="https://x/a")]})
+    seccion = " ".join(texto.split(f"## {TITULO_COPIAS}")[1].split("\n## ")[0].split())
+    assert "tienen copia archivada" in seccion
+    assert "no se pueden descargar" not in seccion and "solo se verific" not in seccion
+
+
+def test_las_copias_invalidas_se_listan_con_alerta():
+    alteradas = {"https://x/mala": ([dato("P0002", url="https://x/mala", campo="epc")],
+                                    "abc.txt: el texto no coincide con sha256_texto")}
+    texto = armar([reg(1), reg(2)], copiadas={"https://x/a": [dato("P0001", url="https://x/a")]},
+                  copias_alteradas=alteradas)
+    seccion = texto.split(f"## {TITULO_COPIAS}")[1].split("\n## ")[0]
+    linea = next(l for l in seccion.splitlines() if "https://x/mala" in l)
+    assert "P0002" in linea and "epc" in linea and "copia alterada: no verificable" in linea
+    assert "sha256" in linea
+    assert "2 fila(s) en 2 fuente(s)" in seccion
+    solo = armar([reg(2)], copias_alteradas=alteradas)  # sin copias válidas la sección sale igual
+    assert f"## {TITULO_COPIAS}" in solo and "copia alterada: no verificable" in solo
