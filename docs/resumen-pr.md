@@ -233,18 +233,9 @@ _Ninguno._
 
 _Ninguno._
 
-## Proyectos grandes sin proveedor (175)
+## Proyectos grandes sin proveedor (166)
 
-- P0809 Parque Fotovoltaico Libélula · Engie Energía Chile S.A. · Metropolitana · 960,1 MWh
-- P0092 BESS del Desierto · BESS del Desierto SpA · Antofagasta · 800,0 MWh
-- P0773 Parque Fotovoltaico Estepa Solar · Atlas Energía Dos SpA · Antofagasta · 752,0 MWh
-- P1623 Quillagua II: Parque Fotovoltaico + BESS de 105 MW · Parque Fotovoltaico Nuevo Quillagua SpA · Antofagasta · 651,0 MWh
-- P0052 Andes IV · Andes Solar IV SpA · Antofagasta · 650,0 MWh
 - P0089 BESS Coya · ENGIE Energía Chile S.A. · Antofagasta · 630,6 MWh
-- P1622 Quillagua BESS 95MW · Parque Fotovoltaico Nuevo Quillagua SpA · Antofagasta · 589,0 MWh
-- P0132 BESS Tocopilla ·  · Antofagasta · 580,0 MWh
-- P1052 PFV Andes Solar IIb · Andes Solar SpA · Antofagasta · 562,5 MWh
-- P0051 Andes III (Etapa 1) · Andes Solar SPA · Antofagasta · 513,9 MWh
 - P0083 BESS Bolero · Bolero SpA · Antofagasta · 446,6 MWh
 - P0131 BESS - Tamaya · ENGIE Energía Chile S.A. · Antofagasta · 418,0 MWh
 - P0054 Andes Solar IIA Baterías · Andes Solar II SpA · Antofagasta · 268,8 MWh
@@ -255,7 +246,16 @@ _Ninguno._
 - P0029 Ampliación de Sistema de almacenamiento de energía BESS-ALFALFAL I (Ex Virtual Reservoir Etapa 2 (VR2)) · AES Andes S.A. · Metropolitana · 199,4 MWh
 - P0125 BESS San Andrés · San Andrés SpA · Atacama · 178,1 MWh
 - P0080 BESS Arica II · Engie Energía Chile S.A. · Arica y Parinacota · 126,9 MWh
-- … y 155 más en pendientes.json
+- P0121 BESS Parque Fotovoltaico Don Humberto · Enel Green Power Chile S.A. · Metropolitana · 121,4 MWh
+- P0090 BESS de Generación Solar SpA · Generación Solar SpA · Antofagasta · 121,0 MWh
+- P0122 BESS Parque Fotovoltaico El Manzano · Enel Green Power Chile S.A. · Metropolitana · 120,5 MWh
+- P0099 BESS Estela · Tamarugal Solar SpA · Tarapacá · 935,0 MWh
+- P0100 BESS Estepa II · Estepa Solar SpA · Antofagasta · 920,0 MWh
+- P0086 BESS Chaca · Colbún S.A. · Arica y Parinacota · 912,0 MWh
+- P0078 BESS Arenales · Punta del Sol SpA · Antofagasta · 900,0 MWh
+- P0110 BESS Lile · ENGIE Energía Chile S.A. · Antofagasta · 798,0 MWh
+- P0128 BESS Taira · PS Tocopilla SpA · Antofagasta · 618,8 MWh
+- … y 146 más en pendientes.json
 
 ## Avisos de los datos (0)
 
@@ -269,4 +269,4 @@ _Ninguno._
 
 _Ninguno._
 
-395 pendientes por investigar
+386 pendientes por investigar

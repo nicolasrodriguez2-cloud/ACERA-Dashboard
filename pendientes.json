@@ -1,81 +1,9 @@
 [
   {
-    "id": "P0809",
-    "nombre": "Parque Fotovoltaico Libélula",
-    "titular": "Engie Energía Chile S.A.",
-    "mwh": 960.1,
-    "region": "Metropolitana",
-    "motivo": "nuevo"
-  },
-  {
-    "id": "P0092",
-    "nombre": "BESS del Desierto",
-    "titular": "BESS del Desierto SpA",
-    "mwh": 800.0,
-    "region": "Antofagasta",
-    "motivo": "nuevo"
-  },
-  {
-    "id": "P0773",
-    "nombre": "Parque Fotovoltaico Estepa Solar",
-    "titular": "Atlas Energía Dos SpA",
-    "mwh": 752.0,
-    "region": "Antofagasta",
-    "motivo": "nuevo"
-  },
-  {
-    "id": "P1623",
-    "nombre": "Quillagua II: Parque Fotovoltaico + BESS de 105 MW",
-    "titular": "Parque Fotovoltaico Nuevo Quillagua SpA",
-    "mwh": 651.0,
-    "region": "Antofagasta",
-    "motivo": "nuevo"
-  },
-  {
-    "id": "P0052",
-    "nombre": "Andes IV",
-    "titular": "Andes Solar IV SpA",
-    "mwh": 650.0,
-    "region": "Antofagasta",
-    "motivo": "nuevo"
-  },
-  {
     "id": "P0089",
     "nombre": "BESS Coya",
     "titular": "ENGIE Energía Chile S.A.",
     "mwh": 630.56,
-    "region": "Antofagasta",
-    "motivo": "nuevo"
-  },
-  {
-    "id": "P1622",
-    "nombre": "Quillagua BESS 95MW",
-    "titular": "Parque Fotovoltaico Nuevo Quillagua SpA",
-    "mwh": 589.0,
-    "region": "Antofagasta",
-    "motivo": "nuevo"
-  },
-  {
-    "id": "P0132",
-    "nombre": "BESS Tocopilla",
-    "titular": "",
-    "mwh": 580.0,
-    "region": "Antofagasta",
-    "motivo": "nuevo"
-  },
-  {
-    "id": "P1052",
-    "nombre": "PFV Andes Solar IIb",
-    "titular": "Andes Solar SpA",
-    "mwh": 562.5,
-    "region": "Antofagasta",
-    "motivo": "nuevo"
-  },
-  {
-    "id": "P0051",
-    "nombre": "Andes III (Etapa 1)",
-    "titular": "Andes Solar SPA",
-    "mwh": 513.9,
     "region": "Antofagasta",
     "motivo": "nuevo"
   },
