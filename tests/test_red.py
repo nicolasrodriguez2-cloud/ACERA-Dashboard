@@ -412,3 +412,68 @@ def test_robots_con_bom_utf8_se_obedece_y_no_se_baja_la_pagina():
         d = sesion().descargar(srv.url("/nota"))
     assert d.texto is None and "robots" in d.motivo
     assert srv.rutas_pedidas == ["/robots.txt"]
+
+
+# --- B4: Crawl-delay y clave de host normalizada ------------------------------------------------
+
+
+def robots(delay: str) -> tuple:
+    return 200, {"Content-Type": "text/plain"}, f"User-agent: *\nCrawl-delay: {delay}\n"
+
+
+@pytest.mark.parametrize("delay,esperado", [("5", 5.0), ("0", 1.0), ("1", 1.0), ("100", 30.0),
+                                            ("30", 30.0), ("abc", 1.0)])
+def test_la_pausa_respeta_el_crawl_delay_con_minimo_1_y_tope_30(delay, esperado):
+    esperas = []
+    with Servidor({"/robots.txt": robots(delay), "/a": html("<p>a</p>"),
+                   "/b": html("<p>b</p>")}) as srv:
+        s = sesion(pausa=esperas.append, reloj=lambda: 100.0)
+        s.descargar(srv.url("/a"))
+        s.descargar(srv.url("/b"))
+    assert esperas == [esperado, esperado]
+
+
+def test_el_crawl_delay_de_nuestro_agente_manda_sobre_el_general():
+    texto = (f"User-agent: otro\nCrawl-delay: 20\n\nUser-agent: {AGENTE.split('/')[0]}\n"
+             "Crawl-delay: 3\n")
+    assert red.pausa_robots(texto) == 3.0
+    assert red.pausa_robots("") == 1.0 and red.pausa_robots("User-agent: *\nDisallow: /x\n") == 1.0
+
+
+def test_sin_crawl_delay_la_pausa_sigue_siendo_1_s():
+    esperas = []
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/a": html("<p>a</p>")}) as srv:
+        sesion(pausa=esperas.append, reloj=lambda: 100.0).descargar(srv.url("/a"))
+    assert esperas == [1.0]
+
+
+def test_la_clave_de_host_ignora_mayusculas_punto_final_y_puerto_por_defecto():
+    base = red.clave_host("https://example.com/x")
+    assert base == ("example.com", 443)
+    for url in ("https://EXAMPLE.com./y", "https://example.com:443/z", "https://Example.COM.:443/"):
+        assert red.clave_host(url) == base, url
+    assert red.clave_host("http://example.com/") == ("example.com", 80)
+    assert red.clave_host("http://example.com:8080/") != red.clave_host("http://example.com/")
+    assert red.clave_host("https://example.com/") != red.clave_host("http://example.com/")
+
+
+def test_un_bloqueo_se_recuerda_aunque_el_host_se_escriba_distinto():
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/a": (403, {}, b"no")}) as srv:
+        puerto = srv.base.rsplit(":", 1)[1]
+        s = sesion()
+        assert s.descargar(f"http://localhost:{puerto}/a").detenido is True
+        otra = s.descargar(f"http://LOCALHOST.:{puerto}/b")
+        assert otra.detenido is True and otra.texto is None
+    assert [r for r in srv.rutas_pedidas if r != "/robots.txt"] == ["/a"]
+
+
+def test_la_pausa_se_cuenta_por_host_normalizado():
+    esperas, ahora = [], [100.0]
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/a": html("<p>a</p>"),
+                   "/b": html("<p>b</p>")}) as srv:
+        puerto = srv.base.rsplit(":", 1)[1]
+        s = sesion(pausa=esperas.append, reloj=lambda: ahora[0])
+        s.descargar(f"http://localhost:{puerto}/a")
+        n = len(esperas)
+        s.descargar(f"http://LOCALHOST.:{puerto}/b")
+    assert len(esperas) > n  # la segunda petición esperó: es el mismo host

@@ -4,7 +4,9 @@ Reglas: User-Agent honesto y ninguna otra cabecera inventada, sin cookies; solo 
 nunca hacia direcciones locales, privadas o reservadas; se lee `robots.txt` una vez por host
 (si no se puede leer, no se baja nada de ese host); ante 401/403/429 se para sin reintentar y no
 se vuelve a pedir nada a ese host; un intento por URL; al menos 1 s entre peticiones al mismo
-host; timeout de 15 s; máximo 2 MB; solo texto. Nunca se evade un bloqueo.
+host (o el `Crawl-delay` de su robots.txt si es mayor, con tope de 30 s); timeout de 15 s;
+máximo 2 MB; solo texto. Nunca se evade un bloqueo. La pausa y la parada se llevan por
+(host sin punto final, puerto efectivo), no por el texto de la URL.
 """
 import codecs
 import http.client
@@ -25,6 +27,7 @@ TIMEOUT = 15
 MAX_BYTES = 2 * 1024 * 1024
 MAX_REDIRECCIONES = 3
 PAUSA_MIN = 1.0
+PAUSA_MAX = 30.0  # tope del Crawl-delay de robots.txt: no bloquea la corrida
 TIPOS_ACEPTADOS = ("text/html", "text/plain", "application/xhtml+xml")
 BLOQUEOS = (401, 403, 429)
 REDIRECCIONES = (301, 302, 303, 307, 308)
@@ -57,6 +60,26 @@ def _publica(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
         elif ip in NAT64:
             ip = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
     return ip.is_global and not ip.is_multicast
+
+
+def clave_host(url: str) -> tuple[str, int]:
+    """(host en minúsculas y sin punto final, puerto efectivo): con esta clave `example.com`,
+    `EXAMPLE.com.` y `example.com:443` (https) son el mismo host para parar y pausar."""
+    partes = urlsplit(url)
+    puerto = partes.port or (443 if partes.scheme == "https" else 80)
+    return (partes.hostname or "").rstrip("."), puerto
+
+
+def pausa_robots(robots_txt: str) -> float:
+    """Segundos entre peticiones a un host: el `Crawl-delay` de robots.txt para nuestro agente,
+    entre PAUSA_MIN y PAUSA_MAX (el valor que `urllib.robotparser` entiende es entero)."""
+    rp = robotparser.RobotFileParser()
+    rp.parse(robots_txt.lstrip("\ufeff").splitlines())
+    try:
+        demora = float(rp.crawl_delay(AGENTE) or 0)
+    except (TypeError, ValueError):
+        demora = 0.0
+    return min(max(demora, PAUSA_MIN), PAUSA_MAX)
 
 
 class _SinRedireccion(urllib.request.HTTPRedirectHandler):
@@ -126,9 +149,10 @@ class Sesion:
         self.permitir_local = permitir_local
         self._pausa = pausa
         self._reloj = reloj
-        self._robots: dict[str, str | None] = {}  # origen -> texto de robots.txt
-        self._detenidos: dict[str, str] = {}  # host:puerto -> motivo
-        self._ultimo: dict[str, float] = {}  # host:puerto -> momento de la última petición
+        self._robots: dict[tuple, str | None] = {}  # (esquema, host, puerto) -> robots.txt
+        self._detenidos: dict[tuple[str, int], str] = {}  # clave_host -> motivo
+        self._ultimo: dict[tuple[str, int], float] = {}  # clave_host -> última petición
+        self._demora: dict[tuple[str, int], float] = {}  # clave_host -> pausa (Crawl-delay)
         manejadores: list = [_SinRedireccion]
         if permitir_local:  # al servidor local se llega directo, nunca por un proxy
             manejadores.append(urllib.request.ProxyHandler({}))
@@ -174,13 +198,13 @@ class Sesion:
 
     # --- peticiones ----------------------------------------------------------------------
 
-    def _esperar(self, host: str) -> None:
+    def _esperar(self, host) -> None:
         if host in self._ultimo:
-            falta = PAUSA_MIN - (self._reloj() - self._ultimo[host])
+            falta = self._demora.get(host, PAUSA_MIN) - (self._reloj() - self._ultimo[host])
             if falta > 0:
                 self._pausa(falta)
 
-    def _marcar(self, host: str) -> None:
+    def _marcar(self, host) -> None:
         self._ultimo[host] = self._reloj()
 
     def _pedir(self, url: str) -> tuple[int, dict[str, str], bytes]:
@@ -198,7 +222,7 @@ class Sesion:
             raise OSError(str(e) or type(e).__name__) from None
 
     def _peticion(self, url: str) -> tuple[int, dict[str, str], bytes]:
-        host = urlsplit(url).netloc.lower()
+        host = clave_host(url)
         self._esperar(host)
         try:
             return self._pedir(url)
@@ -209,7 +233,7 @@ class Sesion:
 
     def _leer_robots(self, origen: str) -> str | None:
         """Texto de robots.txt ("" si no existe); None si no se pudo leer y el host queda detenido."""
-        host = urlsplit(origen).netloc.lower()
+        host = clave_host(origen)
 
         def falla(motivo: str) -> None:
             self._detenidos[host] = (f"robots.txt no se pudo leer ({motivo}); "
@@ -243,13 +267,16 @@ class Sesion:
         if motivo:
             return Descarga(None, None, False, motivo, url)
         partes = urlsplit(url)
-        host = partes.netloc.lower()
-        origen = f"{partes.scheme}://{host}"
-        if host not in self._detenidos and origen not in self._robots:
-            self._robots[origen] = self._leer_robots(origen)
+        host = clave_host(url)
+        origen = f"{partes.scheme}://{partes.netloc.lower()}"
+        clave_robots = (partes.scheme, *host)
+        if host not in self._detenidos and clave_robots not in self._robots:
+            self._robots[clave_robots] = self._leer_robots(origen)
+            if self._robots[clave_robots] is not None:
+                self._demora[host] = pausa_robots(self._robots[clave_robots])
         if host in self._detenidos:
             return Descarga(None, None, True, self._detenidos[host], url)
-        if not permitido(url, AGENTE, self._robots[origen] or ""):
+        if not permitido(url, AGENTE, self._robots[clave_robots] or ""):
             return Descarga(None, None, False, "robots.txt prohíbe esta URL", url)
         return None
 
@@ -270,7 +297,7 @@ class Sesion:
                 return Descarga(None, None, False, f"error de red: {e}", url)
             if estado in BLOQUEOS:
                 motivo = f"HTTP {estado}: se detiene y no se pide nada más a este host"
-                self._detenidos[urlsplit(url).netloc.lower()] = motivo
+                self._detenidos[clave_host(url)] = motivo
                 return Descarga(estado, None, True, motivo, url)
             if estado in REDIRECCIONES:
                 if not cab.get("location"):
