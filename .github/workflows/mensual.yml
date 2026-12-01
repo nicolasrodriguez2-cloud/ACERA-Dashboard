@@ -7,6 +7,8 @@
 # otra que bifurcaría el trabajo. El mes y la fecha de la corrida son de hora de Chile.
 #
 # Reglas de seguridad (las vigila tests/test_workflow.py, con pruebas de mutación):
+#   - El token (GH_TOKEN) solo está en el entorno de los pasos que ejecutan `gh`: ni Python ni
+#     pdftotext lo ven.
 #   - Nunca escribe en main, nunca fusiona, nunca aprueba, nunca fuerza un push.
 #   - Los valores que pueden venir de fuera (nombres de rama, mensajes de commit) entran por
 #     `env:` y se usan como variables de shell entre comillas, nunca dentro de `run:`.
@@ -35,9 +37,6 @@ jobs:
     concurrency:
       group: mensual-${{ github.ref }}
       cancel-in-progress: false
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
     steps:
       - name: Descargar el repo (se trabaja sobre la rama datos/AAAA-MM)
         uses: actions/checkout@v4
@@ -83,6 +82,9 @@ jobs:
       - id: rama
         name: Elegir la rama datos/AAAA-MM (reutiliza la del PR abierto; nunca se recrea ni se fuerza)
         if: steps.previo.outputs.cambio == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           MES="$(TZ=America/Santiago date +%Y-%m)"
           HOY="$(TZ=America/Santiago date +%F)"
@@ -132,6 +134,9 @@ jobs:
           git push origin "$RAMA"
       - name: Abrir o actualizar el PR y comentar los pendientes
         if: steps.previo.outputs.cambio == 'true' && steps.rama.outputs.valida == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           N="$(python3 -c 'import json; print(len(json.load(open("pendientes.json", encoding="utf-8"))))')"
           PR="$(gh pr list --head "$RAMA" --base main --state open --json number --jq '.[0].number // empty')"
@@ -144,6 +149,9 @@ jobs:
           gh pr comment "$PR" --edit-last --create-if-none --body "$N pendientes por investigar"
       - name: Abrir o actualizar el Issue alerta-dashboard
         if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           f="$RUNNER_TEMP/alerta.md"
           [ -s "$f" ] || exit 0

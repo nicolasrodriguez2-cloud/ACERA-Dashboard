@@ -493,9 +493,30 @@ def guarda_rama(nombre: str, t: str) -> list[str]:
     return malas
 
 
+def guarda_token(nombre: str, t: str) -> list[str]:
+    """`GH_TOKEN` solo en el `env:` de un paso que ejecuta `gh` (nunca a nivel de job o de
+    workflow): los pasos de Python, pdftotext o git no lo reciben."""
+    malas = []
+    limpio = sin_comentarios(t)
+    cabecera = limpio.split("\njobs:\n")[0]
+    if "GH_TOKEN" in cabecera:
+        malas.append("GH_TOKEN a nivel de workflow")
+    for job, cuerpo in jobs(t).items():
+        for paso in pasos(cuerpo):
+            solo_paso = "jobs:\n  x:\n    steps:\n      - " + paso.rstrip()
+            usa_gh = any("gh" in seg for seg in segmentos(solo_paso))
+            if "GH_TOKEN" in paso and not usa_gh:
+                malas.append(f"{job}: GH_TOKEN en un paso que no ejecuta gh: "
+                             f"{paso.splitlines()[0]}")
+        previo = cuerpo.split("\n    steps:\n")[0]
+        if "GH_TOKEN" in previo or "GH_REPO" in previo:
+            malas.append(f"{job}: GH_TOKEN o GH_REPO a nivel de job")
+    return malas
+
+
 GUARDAS = [guarda_push, guarda_git, guarda_gh, guarda_expresiones_en_run, guarda_contexto,
            guarda_disparadores, guarda_acciones, guarda_permisos, guarda_credenciales,
-           guarda_concurrencia, guarda_cli, guarda_envoltorios, guarda_red, guarda_rama]
+           guarda_concurrencia, guarda_cli, guarda_envoltorios, guarda_red, guarda_rama, guarda_token]
 
 
 # --- los archivos reales ------------------------------------------------------------------------
@@ -1075,7 +1096,8 @@ def test_mutaciones_de_la_clave_rama_y_de_la_validacion_rechazadas():
     ]:
         assert guarda_rama("render.yml", mutar("render.yml", antes, despues)), despues
     assert guarda_rama("mensual.yml", mutar(
-        "mensual.yml", "    env:\n      GH_TOKEN:", "    env:\n      RAMA: main\n      GH_TOKEN:"))
+        "mensual.yml", "        run: |\n          IDS=base/estado",
+        "        env:\n          RAMA: main\n        run: |\n          IDS=base/estado"))
     # sin la validación, o con la validación después de exportar la rama
     assert guarda_rama("mensual.yml", mutar("mensual.yml", RAMA_VALIDA, "grep -q x"))
     assert guarda_rama("render.yml", mutar("render.yml", RAMA_VALIDA, "grep -q x"))
@@ -1230,3 +1252,33 @@ def test_simulacion_nombre_de_rama_invalido_termina_sin_hacer_nada_y_sin_error(t
     trabajo, salida, ambiente = _simular(tmp_path, [], "mal;nombre", "2027-01-05", {})
     assert salida == {"valida": "false"} and ambiente == {}
     assert _git(trabajo, "branch", "--show-current").strip() == "main"
+
+
+def test_el_token_solo_esta_en_los_pasos_que_ejecutan_gh():
+    m = jobs(leer_todos()["mensual.yml"])["mensual"]
+    con_token = [p.splitlines()[0] for p in pasos(m) if "GH_TOKEN" in p]
+    assert len(con_token) == 3  # elegir rama, abrir PR, abrir Issue
+    for paso in pasos(m):
+        if "run:" in paso and "gh " not in paso:
+            assert "GH_TOKEN" not in paso, paso.splitlines()[0]
+    assert "GH_TOKEN" not in m.split("\n    steps:\n")[0]
+    assert "persist-credentials: true" in m  # el push sigue usando las credenciales del checkout
+
+
+def test_mutaciones_del_token_rechazadas():
+    t = leer_todos()["mensual.yml"]
+    # a nivel de job
+    assert guarda_token("mensual.yml", t.replace(
+        "    steps:\n", "    env:\n      GH_TOKEN: ${{ github.token }}\n    steps:\n", 1))
+    # en un paso que no usa gh (Python)
+    assert guarda_token("mensual.yml", t.replace(
+        "      - name: Procesar\n", "      - name: Procesar\n        env:\n"
+        "          GH_TOKEN: ${{ github.token }}\n", 1))
+    # a nivel de workflow
+    assert guarda_token("mensual.yml", t.replace(
+        "\njobs:\n", "\nenv:\n  GH_TOKEN: ${{ github.token }}\n\njobs:\n", 1))
+    r = leer_todos()["render.yml"]
+    assert guarda_token("render.yml", r.replace(
+        "      - name: Rehacer HTML, pendientes y resumen si cambiaron las entradas\n",
+        "      - name: Rehacer HTML, pendientes y resumen si cambiaron las entradas\n"
+        "        env:\n          GH_TOKEN: ${{ github.token }}\n", 1))
