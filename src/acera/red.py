@@ -196,6 +196,11 @@ class Sesion:
                 return f"host no permitido: {host} apunta a {ip}, una dirección no pública"
         return None
 
+    def comprobar_url(self, url: str) -> str | None:
+        """Motivo por el que `url` nunca se pediría (esquema, credenciales, host local o
+        privado, DNS que no resuelve), o None. No se conecta a la URL; la usa `archivar-fuente`."""
+        return self._rechazo(url)
+
     # --- peticiones ----------------------------------------------------------------------
 
     def _esperar(self, host) -> None:

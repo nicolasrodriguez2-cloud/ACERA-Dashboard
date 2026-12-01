@@ -1,5 +1,5 @@
 """CLI del flujo mensual: `python3 -m acera.cli {validar,procesar,render}`, más las herramientas
-de investigación `fragmentos` y `verificar-datos`.
+de investigación `fragmentos`, `verificar-datos` y `archivar-fuente`.
 
 Solo lee argumentos, llama a `pipeline` e imprime; la fecha de la corrida se lee aquí y en
 ningún otro lugar.
@@ -10,7 +10,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from acera import fragmentos, pipeline, verificar
+from acera import fragmentos, fuentes, pipeline, verificar
 from acera.red import Sesion
 from acera.resumen import texto_alerta
 
@@ -56,6 +56,13 @@ def _parser() -> argparse.ArgumentParser:
     p = sub.add_parser("verificar-datos", parents=[solo_raiz],
                        help="comprueba cada fila pública confirmada contra el texto de su fuente")
     p.add_argument("--desde", type=_fecha, help="solo filas con fecha >= AAAA-MM-DD (default: todas)")
+    p = sub.add_parser("archivar-fuente", parents=[solo_raiz],
+                       help="guarda en datos/fuentes/ la copia de texto de una fuente que "
+                            "bloquea al descargador")
+    p.add_argument("--url", required=True, help="URL https de la fuente, tal cual la escribe la fila")
+    p.add_argument("--texto", required=True,
+                   help="archivo con el texto principal del artículo (UTF-8), o - para stdin")
+    p.add_argument("--fecha", type=_fecha, help="fecha de la descarga AAAA-MM-DD (hoy)")
     return parser
 
 
@@ -68,6 +75,9 @@ def main(argv: list[str] | None = None, sesion: Sesion | None = None) -> int:
                                    sesion or Sesion(), sys.stdin, sys.stdout, sys.stderr)
     if args.cmd == "verificar-datos":
         return verificar.ejecutar(raiz, args.desde, sesion or Sesion(), sys.stdout, sys.stderr)
+    if args.cmd == "archivar-fuente":
+        return fuentes.ejecutar(raiz, args.url, args.texto, args.fecha or date.today(),
+                                sesion or Sesion(), sys.stdin, sys.stdout, sys.stderr)
     hoy = args.fecha or date.today()
     plantilla = Path(os.environ.get("ACERA_PLANTILLA") or raiz / "plantilla")
     try:

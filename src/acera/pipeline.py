@@ -19,6 +19,7 @@ from acera.comparar import comparar
 from acera.datos import Dato, asociar_byd, resolver
 from acera.entradas import (NOMBRE_CSV, Entradas, ErrorDatos, o_error, preparar, totales,
                             validar_entrada)
+from acera.fuentes import filas_con_copia
 from acera.identidad import Registro, asignar_ids, escribir_estado, leer_estado
 from acera.pendientes import generar_pendientes
 from acera.render import canonizar_datos, construir_datos, hash_entradas, render_html
@@ -225,8 +226,9 @@ def _avisos_datos(ent: Entradas, regs: list[Registro]) -> list[str]:
     return avisos
 
 
-def _pendientes_y_resumen(ent: Entradas, ens: Ensamble, regs: list[Registro], cmp: dict,
-                          revividos: list[str], avisos: list[str], hoy: date) -> tuple[list[dict], str]:
+def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[Registro],
+                          cmp: dict, revividos: list[str], avisos: list[str],
+                          hoy: date) -> tuple[list[dict], str]:
     """`pendientes.json` y `docs/resumen-pr.md`; los comparten `procesar` y `render` para que
     lo que lee Claude y lo que ve la dueña salgan siempre de los mismos datos.
 
@@ -241,7 +243,7 @@ def _pendientes_y_resumen(ent: Entradas, ens: Ensamble, regs: list[Registro], cm
         hoy, regs=regs, cmp=cmp, revividos=revividos, sin_asociar=ens.sin_asociar,
         discrepancias=ens.discrepancias, pendientes=pendientes, avisos=avisos,
         publicos=ent.publicos, totales=totales(ent.filas), umbral_mwh=umbral,
-        avisos_datos=_avisos_datos(ent, regs))
+        avisos_datos=_avisos_datos(ent, regs), copiadas=filas_con_copia(raiz, ent.publicos))
     return pendientes, texto
 
 
@@ -252,7 +254,8 @@ def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
 
     matriz, avisos = _actualizar_matriz(raiz, tmp)
     ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
-    pendientes, texto_resumen = _pendientes_y_resumen(ent, ens, regs, cmp, revividos, avisos, hoy)
+    pendientes, texto_resumen = _pendientes_y_resumen(
+        raiz, ent, ens, regs, cmp, revividos, avisos, hoy)
     resumen = totales(filas)
 
     escribir_estado(tmp / "estado", regs)
@@ -317,7 +320,7 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None
         matriz, avisos = _actualizar_matriz(raiz, tmp)
         ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
         pendientes, texto_resumen = _pendientes_y_resumen(
-            ent, ens, regs, cmp, revividos, avisos, hoy)
+            raiz, ent, ens, regs, cmp, revividos, avisos, hoy)
         destinos = [tmp]
         carpeta = _historial_del_csv(raiz)
         if carpeta is not None:

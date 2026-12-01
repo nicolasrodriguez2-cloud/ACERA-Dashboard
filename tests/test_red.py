@@ -477,3 +477,15 @@ def test_la_pausa_se_cuenta_por_host_normalizado():
         n = len(esperas)
         s.descargar(f"http://LOCALHOST.:{puerto}/b")
     assert len(esperas) > n  # la segunda petición esperó: es el mismo host
+
+
+def test_comprobar_url_es_la_misma_validacion_que_usa_descargar(monkeypatch):
+    """`comprobar_url` (la usa `archivar-fuente`) da el motivo sin conectar; None si es válida."""
+    monkeypatch.setattr(red.socket, "getaddrinfo", lambda host, puerto, *a, **k: [
+        (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", puerto))])
+    s = Sesion(pausa=lambda s: None)
+    assert s.comprobar_url("https://x.cl/a") is None
+    assert "no pública" in s.comprobar_url("https://10.0.0.1/a")
+    assert "no permitido" in s.comprobar_url("https://localhost/a")
+    assert "credenciales" in s.comprobar_url("https://u:p@x.cl/a")
+    assert "esquema" in s.comprobar_url("ftp://x.cl/a")

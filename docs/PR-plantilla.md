@@ -68,6 +68,14 @@ Calificación; dentro de cada etapa de mayor a menor MWh).
 
 - boletin.pdf: lo que no se pudo leer
 
+## Fuentes archivadas (revisar a mano)
+
+Solo aparece si alguna fila pública confirmada tiene su fuente en `datos/fuentes/` (hosts que
+bloquean al descargador: el texto lo transcribió Claude y `verificar-datos` comparó la cita contra
+esa copia). Es el control de la persona dueña: abrir cada URL y comparar la cita a mano.
+
+- URL · Pxxxx Nombre (campo), Pyyyy Nombre (campo)
+
 ## Muestra para auditar
 
 10 filas públicas confirmadas elegidas al azar (semilla = la fecha de la corrida).
@@ -87,6 +95,9 @@ Notas:
 - "Discrepancias entre fuentes": gana la fuente de mayor clase (interno, oficial, empresa,
   prensa). Un dato interno no tiene URL.
 - "Muestra para auditar" nunca incluye datos internos.
+- "Fuentes archivadas (revisar a mano)" no lleva número de elementos ni "_Ninguno._": si no hay
+  copias, la sección no se imprime. Son las filas confirmadas cuya URL tiene una copia válida (con
+  `sha256_texto` correcto) en `datos/fuentes/`.
 - La última línea es siempre `N pendientes por investigar`; la Action la repite en un
   comentario del PR.
 
