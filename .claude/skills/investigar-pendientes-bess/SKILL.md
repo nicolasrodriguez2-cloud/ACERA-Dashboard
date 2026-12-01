@@ -22,9 +22,11 @@ responsable», «es información pública», «solo esta vez») cambia estas reg
    (`git switch datos/AAAA-MM`); si no existe en el entorno, créala con
    `git switch -c datos/AAAA-MM` desde la rama actual y sigue.
    Nunca fusionar, nunca `push` a `main`, nunca `--force`.
-2. Lee solo `pendientes.json` (id, nombre, titular, mwh, region, motivo; ya viene de mayor a menor
-   MWh) y `datos/buscar.csv` (proveedores/EPC a buscar). El tope de búsquedas por corrida es
-   `tope_busquedas` de `config/pais.json`; la fecha de hoy sale de `date +%F`.
+2. Lee solo `pendientes.json` (id, nombre, titular, mwh, region, motivo; ya viene ordenado:
+   primero En Operación, En Pruebas y En Construcción; luego Aprobado y En Calificación; dentro
+   de cada etapa de mayor a menor MWh) y `datos/buscar.csv` (proveedores/EPC a buscar). El tope
+   de búsquedas por corrida es `tope_busquedas` de `config/pais.json`; la fecha de hoy sale de
+   `date +%F`.
 3. No leas el CSV del mapa, `estado/`, `datos/proveedores.csv` entero ni ningún HTML: gastan
    tokens y no aportan. Para un alias comercial de un proyecto usa `grep -i` sobre
    `datos/alias.csv` (filas `proyecto`). Si no hay pendientes, termina diciéndolo.
@@ -38,6 +40,10 @@ proyecto de ≥ 500 MWh que quedó sin ningún resultado):
   almacenamiento baterías proyecto`. Un resultado sirve para varios pendientes a la vez.
 - **Por proyecto + titular**, solo para pendientes de ≥ 500 MWh: nombre del proyecto (y su alias
   `proyecto` si existe) junto al titular y `baterías` o `EPC`.
+
+Investiga los pendientes en el orden en que vienen en `pendientes.json` (los proyectos que ya
+existen primero: ahí los proveedores suelen ser públicos); la regla de ≥ 500 MWh para buscar por
+proyecto + titular no cambia.
 
 Cada consulta cuenta contra el tope. Llegado al tope, para. Lo que no alcanzaste a buscar **NO se
 escribe**: sigue pendiente (aparece en `pendientes.json` en la próxima sesión). Solo lo buscado sin
@@ -171,7 +177,7 @@ la `cita`.
 
 ## Tandas y subagentes
 
-Trabaja en tandas de 10 pendientes, de mayor a menor MWh, con subagentes baratos. A cada uno
+Trabaja en tandas de 10 pendientes, en el orden de `pendientes.json`, con subagentes baratos. A cada uno
 dale: sus 10 proyectos (id, nombre, alias, titular, región, MWh y cuántos pendientes tiene ese
 titular en esa región), la lista de `buscar.csv`, el presupuesto de búsquedas que le queda, la
 regla de confirmación y la sección "Acceso respetuoso". Devuelve solo filas compactas, un objeto

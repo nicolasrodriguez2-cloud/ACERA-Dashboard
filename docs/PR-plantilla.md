@@ -53,7 +53,9 @@ Mientras no se confirmen no se reinvestigan.
 
 ## Proyectos grandes sin proveedor (N)
 
-Los 20 pendientes de mayor capacidad que llegan al umbral de MWh de config/pais.json.
+Los primeros 20 pendientes que llegan al umbral de MWh de config/pais.json, en el orden de
+`pendientes.json` (primero En Operación, En Pruebas y En Construcción; luego Aprobado y En
+Calificación; dentro de cada etapa de mayor a menor MWh).
 
 - Pxxxx Nombre · Titular · Región · N MWh
 

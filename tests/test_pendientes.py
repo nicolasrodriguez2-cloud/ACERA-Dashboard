@@ -9,11 +9,11 @@ SIN_CAMBIOS = {"nuevos": [], "retirados": [], "cambios_estado": [], "posibles_re
 
 
 def reg(id_, mwh=None, mw_alm=None, retirado=False, renombre="", region="Atacama",
-        titular="Titular", nombre=None) -> Registro:
+        titular="Titular", nombre=None, estado="Aprobado") -> Registro:
     nombre = nombre or f"Proyecto {id_}"
     return Registro(id=id_, clave_url="", nombre=nombre, titular=titular,
                     nombre_norm=nombre.lower(), titular_norm=titular.lower(), region=region,
-                    tecnologia="BESS", estado="Aprobado", mw_alm=mw_alm, mwh=mwh,
+                    tecnologia="BESS", estado=estado, mw_alm=mw_alm, mwh=mwh,
                     retirado=retirado, posible_renombre_de=renombre)
 
 
@@ -178,3 +178,45 @@ def test_csv_sin_cambios_sin_pendientes_nuevos():
     # con un grande sin proveedor, el único motivo posible es sin_proveedor_grande
     items = generar_pendientes(regs + [reg("P0004", mwh=250)], [], SIN_CAMBIOS, HOY)
     assert motivos(items) == {"P0004": "sin_proveedor_grande"}
+
+
+# --- orden: etapa, luego MWh descendente, luego id ---------------------------------------------
+
+ESTADOS = ["En Operación", "En Pruebas", "En Construcción", "Aprobado", "En Calificación"]
+
+
+def test_orden_por_etapa_luego_mwh_luego_id():
+    regs = [reg("P0001", mwh=900, estado="En Calificación"),
+            reg("P0002", mwh=800, estado="Aprobado"),
+            reg("P0003", mwh=150, estado="En Operación"),
+            reg("P0004", mwh=300, estado="En Construcción"),
+            reg("P0005", mwh=200, estado="En Operación"),
+            reg("P0006", mwh=200, estado="En Operación"),
+            reg("P0007", mwh=120, estado="En Pruebas")]
+    items = generar_pendientes(regs, [], SIN_CAMBIOS, HOY, orden_estados=ESTADOS)
+    assert [i["id"] for i in items] == ["P0005", "P0006", "P0003", "P0007", "P0004", "P0002",
+                                        "P0001"]
+
+
+def test_sin_orden_de_estados_es_mwh_descendente_y_id_como_antes():
+    regs = [reg("P0001", mwh=900, estado="En Calificación"),
+            reg("P0002", mwh=150, estado="En Operación"),
+            reg("P0003", mwh=900, estado="Aprobado")]
+    esperado = ["P0001", "P0003", "P0002"]
+    assert [i["id"] for i in generar_pendientes(regs, [], SIN_CAMBIOS, HOY)] == esperado
+    assert [i["id"] for i in generar_pendientes(regs, [], SIN_CAMBIOS, HOY,
+                                                orden_estados=())] == esperado
+
+
+def test_estado_desconocido_va_despues_de_todos_los_listados():
+    regs = [reg("P0001", mwh=900, estado="Otro estado"),
+            reg("P0002", mwh=100, estado="En Calificación"),
+            reg("P0003", mwh=500, estado="")]
+    items = generar_pendientes(regs, [], SIN_CAMBIOS, HOY, orden_estados=ESTADOS)
+    assert [i["id"] for i in items] == ["P0002", "P0001", "P0003"]
+
+
+def test_los_items_conservan_exactamente_seis_claves_con_orden_de_estados():
+    items = generar_pendientes([reg("P0001", mwh=100)], [], SIN_CAMBIOS, HOY,
+                               orden_estados=ESTADOS)
+    assert set(items[0]) == {"id", "nombre", "titular", "mwh", "region", "motivo"}

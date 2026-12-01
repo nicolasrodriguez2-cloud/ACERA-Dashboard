@@ -235,7 +235,8 @@ def _pendientes_y_resumen(ent: Entradas, ens: Ensamble, regs: list[Registro], cm
 
     """
     umbral = ent.config["umbral_mwh"]
-    pendientes = generar_pendientes(regs, ent.publicos, cmp, hoy, umbral)
+    pendientes = generar_pendientes(regs, ent.publicos, cmp, hoy, umbral,
+                                    orden_estados=ent.config["estados"])
     texto = resumen_pr(
         hoy, regs=regs, cmp=cmp, revividos=revividos, sin_asociar=ens.sin_asociar,
         discrepancias=ens.discrepancias, pendientes=pendientes, avisos=avisos,

@@ -313,3 +313,13 @@ def test_mapa_fuente_usa_el_user_agent_honesto_y_un_comando_que_corre_desde_la_r
     assert "cd /ruta" not in texto and "mkdir -p /ruta" not in texto
     assert 'python3 tools/simplificar_regiones.py' in texto and '"$DESCARGA/' in texto
     assert "versión 5.1.1 (2026-11-30)" in texto
+
+
+def test_la_skill_describe_el_orden_de_pendientes_json():
+    texto = " ".join(SKILL.read_text(encoding="utf-8").split())
+    assert ("ya viene ordenado: primero En Operación, En Pruebas y En Construcción; luego "
+            "Aprobado y En Calificación; dentro de cada etapa de mayor a menor MWh") in texto
+    assert "viene de mayor a menor MWh" not in texto
+    busca = texto[texto.index("## Cómo se busca"):texto.index("Cada consulta cuenta")]
+    assert "en el orden en que vienen en `pendientes.json`" in busca
+    assert "≥ 500 MWh" in busca
