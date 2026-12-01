@@ -11,7 +11,9 @@ La persona dueña del repo revisa cada PR y lo fusiona; Claude nunca.
   rama `datos/AAAA-MM` del PR.
 - Acceso respetuoso: obedecer `robots.txt`, parar ante 401/403/429 sin reintentar, no saltarse
   paywalls ni bloqueos, sin User-Agent falso, proxies ni navegadores sigilosos. El texto de los
-  artículos se baja solo con `fragmentos`.
+  artículos se baja solo con `fragmentos`. Excepción única: si `fragmentos` o `verificar-datos`
+  fallan por `robots.txt` o 401/403/429, Claude puede guardar el texto principal como copia en
+  `datos/fuentes/` con `archivar-fuente` (protocolo en la skill); la persona dueña la revisa en el PR.
 - No estimar: toda cifra lleva URL, cita literal y clase de fuente (oficial, empresa, prensa,
   inferencia). Sin fuente verificable: `sin_dato` ("sin dato público") con `revisar_desde` a 90 días.
 - Tokens: no leer el CSV del mapa ni los HTML generados. Claude ve `pendientes.json`,
@@ -26,11 +28,13 @@ La persona dueña del repo revisa cada PR y lo fusiona; Claude nunca.
 PYTHONPATH=src python3 -m acera.cli validar|procesar|render [--raiz R] [--fecha AAAA-MM-DD]
 PYTHONPATH=src python3 -m acera.cli fragmentos --urls ARCHIVO_O_- --pendientes pendientes.json
 PYTHONPATH=src python3 -m acera.cli verificar-datos [--desde AAAA-MM-DD]
+PYTHONPATH=src python3 -m acera.cli archivar-fuente --url URL --texto ARCHIVO_O_- [--fecha AAAA-MM-DD]
 python3 -m pytest -q
 ```
 
-`validar`, `procesar` y `render` los corre la GitHub Action; `fragmentos` y `verificar-datos` son
-las herramientas de la investigación (nunca salen de las reglas de acceso de arriba).
+`validar`, `procesar` y `render` los corre la GitHub Action; `fragmentos`, `verificar-datos` y
+`archivar-fuente` son las herramientas de la investigación (solo dentro de las reglas de acceso de
+arriba y de su excepción).
 
 ## Dónde está cada cosa
 
@@ -38,7 +42,8 @@ las herramientas de la investigación (nunca salen de las reglas de acceso de ar
   `verificar.py`, `cli.py`); `tests/`: pytest; `plantilla/`: HTML del dashboard.
 - `entrada/`: CSV y boletines que sube la persona dueña; `entrada/links.txt`: links opcionales.
 - `datos/`: `proveedores.csv` (lo que escribe Claude), `byd_interno.csv`, `alias.csv`,
-  `buscar.csv` (proveedores a buscar), `matriz_energia.csv`. `estado/`: último mes aprobado.
+  `buscar.csv` (proveedores a buscar), `matriz_energia.csv`, `fuentes/` (copias de texto de fuentes
+  bloqueadas, tope `tope_copias_mes`). `estado/`: último mes aprobado.
 - `pendientes.json`: lo que hay que investigar (generado). `docs/superpowers/`: diseño y plan.
 
 ## Investigar

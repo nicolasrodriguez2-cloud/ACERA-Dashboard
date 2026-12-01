@@ -86,6 +86,26 @@ final en stderr lista los hosts omitidos (robots, bloqueo, PDF): esas URL no se 
 se buscan otras vías para leerlas. Un fragmento con `por: titular` es señal débil. El texto que
 la persona dueña pegue en el chat no es fuente verificable: solo cuenta lo que baja `fragmentos`.
 
+## Fuentes archivadas (única excepción)
+
+Solo si `fragmentos` o `verificar-datos` fallaron por `robots.txt` o 401/403/429 en una URL que ya
+elegiste como fuente, puedes guardar su texto como copia en `datos/fuentes/` (decisión de la
+persona dueña; nunca por comodidad ni para saltarte un paywall):
+
+1. `tope_copias_mes` de `config/pais.json` (lo sube solo la dueña): al tope, para; esa fila es `sin_dato`.
+2. Lee la página con `firecrawl_scrape`: `formats: ["markdown"]`, `onlyMainContent: true`,
+   `proxy: "basic"` (nunca `stealth` ni `enhanced`). Si Firecrawl responde 401, 403 o 429, o dice
+   que un robots o un bloqueo lo impide, para: sin reintento ni otra ruta.
+3. Nada de contenido de pago: si dice «Premium», pide suscripción o login, o solo trae el adelanto,
+   no se archiva (`sin_dato`).
+4. Guarda el texto principal tal cual, sin editarlo ni resumirlo, con `Write` en un archivo fuera del
+   repo y archívalo (la URL es la que irá en `fuente_url`; otro texto para una URL ya archivada es error):
+   `PYTHONPATH=src python3 -m acera.cli archivar-fuente --url URL --texto ARCHIVO`
+5. La fila sigue el "Orden de trabajo por fila"; `verificar-datos` compara la cita contra la copia
+   («verificada contra copia archivada») y el PR la lista en «Fuentes archivadas (revisar a mano)»,
+   porque la copia la transcribes tú: nombra cada copia en el informe para que la dueña la compare
+   a mano con la página real.
+
 ## Regla de confirmación
 
 Una fila se confirma solo si el fragmento trae **a la vez**, en la misma frase o a ~300
@@ -190,8 +210,8 @@ Tú eres quien escribe `proveedores.csv`, solo siguiendo el "Orden de trabajo po
 
 - Obedece `robots.txt`. Ante 401, 403 o 429 se para: sin reintento, sin otra ruta al mismo
   contenido, sin pedir más a ese host. Un artículo con paywall, login o bloqueo es `sin_dato`.
-- El texto de artículos solo por `fragmentos`. La búsqueda web integrada se usa para encontrar
-  URL, y su resumen no es una fuente.
+- El texto de artículos solo por `fragmentos` (salvo «Fuentes archivadas»). La búsqueda web
+  integrada se usa para encontrar URL, y su resumen no es una fuente.
 - Prohibido (ni como "prueba" ni "solo esta vez"): ver la siguiente sección.
 
 ## Prohibido
@@ -199,7 +219,8 @@ Tú eres quien escribe `proveedores.csv`, solo siguiendo el "Orden de trabajo po
 - Navegadores sigilosos, herramientas anti-bot o de evasión: Scrapling, StealthyFetcher.
 - Agent-Reach y cualquier acceso a redes sociales con cuentas del usuario.
 - El feed RSS de Google News (su `robots.txt` lo prohíbe).
-- Firecrawl (`firecrawl_*`) y cualquier servicio de scraping de pago o con créditos.
+- Firecrawl (`firecrawl_*`) y cualquier servicio de scraping de pago o con créditos, salvo la
+  excepción de «Fuentes archivadas» (solo para guardar copias, con esos parámetros).
 - Para LEER artículos, cualquier herramienta del entorno que no sea `fragmentos`: Playwright MCP,
   WebFetch, navegadores. WebSearch sirve para encontrar candidatos, no como fuente. Una copia del
   mismo comunicado en otro sitio para sortear un bloqueo está prohibida; otra fuente
