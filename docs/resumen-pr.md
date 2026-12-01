@@ -233,12 +233,11 @@ _Ninguno._
 
 _Ninguno._
 
-## Proyectos grandes sin proveedor (164)
+## Proyectos grandes sin proveedor (163)
 
 - P0083 BESS Bolero · Bolero SpA · Antofagasta · 446,6 MWh
 - P0131 BESS - Tamaya · ENGIE Energía Chile S.A. · Antofagasta · 418,0 MWh
 - P0054 Andes Solar IIA Baterías · Andes Solar II SpA · Antofagasta · 268,8 MWh
-- P0084 BESS - Capricornio · ENGIE Energía Chile S.A. · Antofagasta · 264,2 MWh
 - P1612 PV Salvador BESS · PV Salvador S.A. · Atacama · 250,0 MWh
 - P0113 BESS Los Loros · ENGIE Energía Chile S.A. · Atacama · 230,0 MWh
 - P0120 BESS Parque Fotovoltaico Desierto de Atacama · Copiapó Solar SpA · Atacama · 220,0 MWh
@@ -255,7 +254,8 @@ _Ninguno._
 - P0110 BESS Lile · ENGIE Energía Chile S.A. · Antofagasta · 798,0 MWh
 - P0128 BESS Taira · PS Tocopilla SpA · Antofagasta · 618,8 MWh
 - P0130 BESS Tamarico 33kV · Tamarico Solar Dos SpA · Atacama · 449,5 MWh
-- … y 144 más en pendientes.json
+- P0127 BESS Sol de Los Andes · Sol de Los Andes SpA · Atacama · 448,5 MWh
+- … y 143 más en pendientes.json
 
 ## Avisos de los datos (0)
 
@@ -265,11 +265,18 @@ _Ninguno._
 
 _Ninguno._
 
+## Fuentes archivadas (revisar a mano)
+
+1 fila(s) en 1 fuente(s) tienen copia archivada en `datos/fuentes/`: el texto lo transcribió Claude porque robots.txt bloquea la descarga, y `verificar-datos` compara la cita contra esa copia solo cuando eso ocurre. Abre cada URL y compara la cita a mano.
+
+- https://www.energy-storage.news/engie-chile-commissions-48mw-264mwh-bess-capricornio-in-antofagasta/ · P0084 BESS - Capricornio (bateria)
+
 ## Muestra para auditar
 
 | Proyecto | Campo | Valor | Tipo de fuente | URL | Cita |
 |---|---|---|---|---|---|
+| P0084 BESS - Capricornio | bateria | Sungrow | prensa | https://www.energy-storage.news/engie-chile-commissions-48mw-264mwh-bess-capricornio-in-antofagasta/ | Utility and independent power producer (IPP) Engie has started commercial operations of its 48MW/264MWh battery energy storage system (BESS) Capricornio project in the northern region of Antofagasta, Chile. This is the company’s fourth operational BESS project in the country in the company after Arica (with a 2MW/2MWh capacity and operational since 2019), Coya (139MW/638MWh in March 2024) and Tamaya (68MW/418MWh) in October 2024. Engie invested US$73 million in the construction of its fourth op… |
 | P0471 Librillo BESS | bateria | Sungrow | prensa | https://www.energias-renovables.com/almacenamiento/sungrow-y-sonnedix-impulsan-uno-de-los-20260528 | Las compañías Sungrow y Sonnedix han firmado un acuerdo para el suministro de un sistema de almacenamiento energético de 643,8 MWh destinado al proyecto Sonnedix Librillo BESS, en Chile, una de las mayores iniciativas standalone de baterías anunciadas recientemente en el país. |
 | P0089 BESS Coya | bateria | Sungrow | empresa | https://www.aap.com.au/aapreleases/cision20221213ae63678/ | DC-Coupled with the Coya solar plant, the BESS Coya will also be installed with 232 units of Sungrow liquid cooled ESS containers. |
 
-384 pendientes por investigar
+383 pendientes por investigar

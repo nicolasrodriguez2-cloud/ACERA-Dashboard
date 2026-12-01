@@ -24,14 +24,6 @@
     "motivo": "nuevo"
   },
   {
-    "id": "P0084",
-    "nombre": "BESS - Capricornio",
-    "titular": "ENGIE Energía Chile S.A.",
-    "mwh": 264.2,
-    "region": "Antofagasta",
-    "motivo": "nuevo"
-  },
-  {
     "id": "P1612",
     "nombre": "PV Salvador BESS",
     "titular": "PV Salvador S.A.",
