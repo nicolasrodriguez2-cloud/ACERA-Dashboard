@@ -1,0 +1,3242 @@
+[
+  {
+    "id": "P0893",
+    "nombre": "Parque Fotovoltaico Solar Oriente",
+    "titular": "Solar Oriente SpA",
+    "mwh": 4046.1,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1558",
+    "nombre": "Proyecto Híbrido Solar, Eólico y de Almacenamiento de Energía Llanura Solar",
+    "titular": "CI GMF II Llanura Solar ProjectCo SpA",
+    "mwh": 3831.4,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0803",
+    "nombre": "Parque Fotovoltaico Las Cunas",
+    "titular": "Parque Solar Las Cunas SpA",
+    "mwh": 2768.3,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0813",
+    "nombre": "Parque Fotovoltaico Llanos del Sol",
+    "titular": "Llanos del Sol SpA",
+    "mwh": 2657.5,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0679",
+    "nombre": "Parque Eólico Tulipanes",
+    "titular": "Parque Eolico Tulipanes SpA",
+    "mwh": 2336.4,
+    "region": "Biobío",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0612",
+    "nombre": "Parque Eólico Alto Los Muermos",
+    "titular": "Alto Los Muermos",
+    "mwh": 1307.5,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1737",
+    "nombre": "Sistema de Almacenamiento de Energía y Línea de Transmisión GAIA",
+    "titular": "BESS GAIA CHILE SpA",
+    "mwh": 1163.48,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0915",
+    "nombre": "Parque Fotovoltaico y Sistema BESS Chanqueahue",
+    "titular": "GR Las Chinchillas SpA",
+    "mwh": 1152.84,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1011",
+    "nombre": "Parque Solar Portezuelo",
+    "titular": "Portezuelo SpA",
+    "mwh": 1128.38,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0060",
+    "nombre": "Arena BESS",
+    "titular": "CI NMF I Arena ProjectCo SpA",
+    "mwh": 1117.4,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0123",
+    "nombre": "BESS Parque Fotovoltaico El Romero",
+    "titular": "EL Romero SpA",
+    "mwh": 980.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0809",
+    "nombre": "Parque Fotovoltaico Libélula",
+    "titular": "Engie Energía Chile S.A.",
+    "mwh": 960.1,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0836",
+    "nombre": "Parque Fotovoltaico Monte Águila",
+    "titular": "GR PALI AIKE SPA",
+    "mwh": 960.0,
+    "region": "Biobío",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0099",
+    "nombre": "BESS Estela",
+    "titular": "Tamarugal Solar SpA",
+    "mwh": 935.0,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0240",
+    "nombre": "Copiapó Solar",
+    "titular": "Copiapó Solar SpA",
+    "mwh": 932.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0914",
+    "nombre": "Parque fotovoltaico y línea de transmisión Pita Solar",
+    "titular": "Parque Fotovoltaico Pita Solar SpA",
+    "mwh": 924.0,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0100",
+    "nombre": "BESS Estepa II",
+    "titular": "Estepa Solar SpA",
+    "mwh": 920.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0086",
+    "nombre": "BESS Chaca",
+    "titular": "Colbún S.A.",
+    "mwh": 912.0,
+    "region": "Arica y Parinacota",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0094",
+    "nombre": "BESS Diego de Almagro Sur II",
+    "titular": "Colbún S.A.",
+    "mwh": 912.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0899",
+    "nombre": "Parque Fotovoltaico Terrazas",
+    "titular": "Andes Mainstream SpA",
+    "mwh": 907.37,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0078",
+    "nombre": "BESS Arenales",
+    "titular": "Punta del Sol SpA",
+    "mwh": 900.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1738",
+    "nombre": "Sistema de Almacenamiento de Energía y Línea de Transmisión Kronos",
+    "titular": "BESS Kronos Chile SpA",
+    "mwh": 900.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1735",
+    "nombre": "Sistema de Almacenamiento de Energía y Línea de Transmisión Eléctrica BESS Charruana",
+    "titular": "BESS Charruana SpA",
+    "mwh": 888.9,
+    "region": "Biobío",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0910",
+    "nombre": "Parque Fotovoltaico y de Almacenamiento de Energía Mediante el Uso de Baterías (BESS) Versalles II - Sector Chilicauquen",
+    "titular": "Ventana del Sol SpA",
+    "mwh": 880.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0812",
+    "nombre": "Parque Fotovoltaico Llanos de Rungue",
+    "titular": "UKA CHILE & CIA",
+    "mwh": 840.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0825",
+    "nombre": "Parque Fotovoltaico Los Rastrojos",
+    "titular": "La Serena Ocho SpA",
+    "mwh": 840.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0092",
+    "nombre": "BESS del Desierto",
+    "titular": "BESS del Desierto SpA",
+    "mwh": 800.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0102",
+    "nombre": "BESS Gran Teno",
+    "titular": "GR Algarrobo SpA",
+    "mwh": 800.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0109",
+    "nombre": "BESS Las Salinas",
+    "titular": "Enel Green Power Chile S.A.",
+    "mwh": 800.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0760",
+    "nombre": "Parque Fotovoltaico El Pitotoy",
+    "titular": "PFV EL PITOTOY SPA",
+    "mwh": 800.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0856",
+    "nombre": "Parque Fotovoltaico Pillancó",
+    "titular": "Pillanco SpA",
+    "mwh": 800.0,
+    "region": "Biobío",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1694",
+    "nombre": "Sistema de Almacenamiento de Energía Águila Andina",
+    "titular": "Aguila Andina spa",
+    "mwh": 800.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1721",
+    "nombre": "Sistema de almacenamiento de energía por baterías BESS-Troya",
+    "titular": "ATLAS DEVELOPMENT CHILE SPA",
+    "mwh": 800.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0848",
+    "nombre": "Parque Fotovoltaico Parina Solar",
+    "titular": "Parina Solar SpA",
+    "mwh": 798.72,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0110",
+    "nombre": "BESS Lile",
+    "titular": "ENGIE Energía Chile S.A.",
+    "mwh": 798.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0490",
+    "nombre": "Línea de transmisión y Central BESS Mila",
+    "titular": "BESS HALCON 22 SPA",
+    "mwh": 798.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1711",
+    "nombre": "Sistema de almacenamiento de energía BESS y línea de transmisión Melipilla",
+    "titular": "SUNGROW EL ARROYO SPA",
+    "mwh": 780.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0794",
+    "nombre": "Parque Fotovoltaico La Chupalla",
+    "titular": "La Chupalla Solar SpA",
+    "mwh": 774.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0773",
+    "nombre": "Parque Fotovoltaico Estepa Solar",
+    "titular": "Atlas Energía Dos SpA",
+    "mwh": 752.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0569",
+    "nombre": "Modificación Planta Solar Fotovoltaica Tres Cruces",
+    "titular": "Sonnedix Chile Holding SpA",
+    "mwh": 750.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0686",
+    "nombre": "Parque Eólico Wayra",
+    "titular": "EDF en Chile Holding SpA.",
+    "mwh": 750.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0885",
+    "nombre": "Parque Fotovoltaico Sidon Solar",
+    "titular": "Sidon Solar SpA",
+    "mwh": 750.0,
+    "region": "Biobío",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1243",
+    "nombre": "Planta Solar La Hornilla",
+    "titular": "LA HORNILLA SpA",
+    "mwh": 750.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1707",
+    "nombre": "Sistema de Almacenamiento de Energía (BESS) en Subestación Eléctrica Nueva Pozo Almonte, Ríos de Ondarreta",
+    "titular": "Rios Nueva Pozo Almonte",
+    "mwh": 750.0,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1708",
+    "nombre": "Sistema de Almacenamiento de Energía Bess Paicaví",
+    "titular": "KSR CUATRO SPA",
+    "mwh": 750.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1719",
+    "nombre": "Sistema de almacenamiento de energía por baterías BESS El Molino",
+    "titular": "ATLAS DEVELOPMENT CHILE SPA",
+    "mwh": 750.0,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1723",
+    "nombre": "Sistema de Almacenamiento de Energía Remanso",
+    "titular": "BESS Remanso SpA",
+    "mwh": 750.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0754",
+    "nombre": "Parque Fotovoltaico El Coipo Solar",
+    "titular": "Mariquina Solar I SpA",
+    "mwh": 720.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0114",
+    "nombre": "BESS Luz del Norte",
+    "titular": "Parque Solar Fotovoltaico Luz del Norte SpA",
+    "mwh": 677.41,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0728",
+    "nombre": "Parque Fotovoltaico Corinto Solar",
+    "titular": "Corinto Solar SpA",
+    "mwh": 672.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0650",
+    "nombre": "Parque Eólico Las Lilas",
+    "titular": "Parque Eólico Las Lilas SpA",
+    "mwh": 660.0,
+    "region": "Biobío",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1623",
+    "nombre": "Quillagua II: Parque Fotovoltaico + BESS de 105 MW",
+    "titular": "Parque Fotovoltaico Nuevo Quillagua SpA",
+    "mwh": 651.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0052",
+    "nombre": "Andes IV",
+    "titular": "Andes Solar IV SpA",
+    "mwh": 650.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1006",
+    "nombre": "Parque Solar Parral",
+    "titular": "PARRAL SOLAR SPA",
+    "mwh": 650.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1019",
+    "nombre": "Parque Solar San Javier",
+    "titular": "Blue Light Energy SpA",
+    "mwh": 640.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1715",
+    "nombre": "Sistema de Almacenamiento de Energía en Baterías Bess Quidora en Cardones y su Línea de Transmisión",
+    "titular": "Guacolda Energia SpA",
+    "mwh": 640.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0246",
+    "nombre": "CRCA La Pampina",
+    "titular": "GM Energy SpA",
+    "mwh": 636.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0756",
+    "nombre": "Parque fotovoltaico El colorado",
+    "titular": "ENERGIA RENOVABLE TOPACIO SPA",
+    "mwh": 631.89,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0089",
+    "nombre": "BESS Coya",
+    "titular": "ENGIE Energía Chile S.A.",
+    "mwh": 630.56,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0492",
+    "nombre": "Línea de Transmisión y Sistema BESS Cálice",
+    "titular": "GR Trapananda SpA",
+    "mwh": 630.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0735",
+    "nombre": "Parque Fotovoltaico Cumbres del Sol",
+    "titular": "Los Llanos Solar SpA",
+    "mwh": 619.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0128",
+    "nombre": "BESS Taira",
+    "titular": "PS Tocopilla SpA",
+    "mwh": 618.8,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0604",
+    "nombre": "Pampa Solar del Tamarugal",
+    "titular": "Electra SpA",
+    "mwh": 616.0,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0247",
+    "nombre": "CRCA Luna de Verano",
+    "titular": "PFV Domeyko SpA",
+    "mwh": 600.1,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0081",
+    "nombre": "BESS Atacama II",
+    "titular": "Atacama Solar SpA",
+    "mwh": 600.0,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0135",
+    "nombre": "BESS Valle del Sol",
+    "titular": "Enel Green Power Chile",
+    "mwh": 600.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0762",
+    "nombre": "Parque Fotovoltaico El Retiro",
+    "titular": "Austriaenergy Chile Once SpA",
+    "mwh": 600.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0806",
+    "nombre": "Parque Fotovoltaico Layla del Verano",
+    "titular": "LAYLA DE VERANO SPA",
+    "mwh": 600.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1542",
+    "nombre": "Proyecto de almacenamiento criogénico de energía ENSICOM",
+    "titular": "Highview Enlasa SpA",
+    "mwh": 600.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1622",
+    "nombre": "Quillagua BESS 95MW",
+    "titular": "Parque Fotovoltaico Nuevo Quillagua SpA",
+    "mwh": 589.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0471",
+    "nombre": "Librillo BESS",
+    "titular": "Sonnedix Librillo Solar SpA",
+    "mwh": 585.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0132",
+    "nombre": "BESS Tocopilla",
+    "titular": "",
+    "mwh": 580.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0613",
+    "nombre": "Parque Eólico Andino Suiza",
+    "titular": "Cóndor Los Lagos SpA",
+    "mwh": 575.0,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1052",
+    "nombre": "PFV Andes Solar IIb",
+    "titular": "Andes Solar SpA",
+    "mwh": 562.5,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0967",
+    "nombre": "Parque Solar Fotovoltaico Acuyo",
+    "titular": "Fontus SCL III SpA",
+    "mwh": 550.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0493",
+    "nombre": "Línea de Transmisión y Sistema BESS Elara",
+    "titular": "GR Cururo SpA",
+    "mwh": 540.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1697",
+    "nombre": "Sistema de Almacenamiento de Energía Alianza",
+    "titular": "PSF Alianza SpA",
+    "mwh": 540.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0483",
+    "nombre": "Línea de Transmisión y Central BESS Halcón 4",
+    "titular": "BESS Halcón 4 SpA",
+    "mwh": 533.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0051",
+    "nombre": "Andes III (Etapa 1)",
+    "titular": "Andes Solar SPA",
+    "mwh": 513.9,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1702",
+    "nombre": "Sistema de Almacenamiento de Energía BESS Chungará",
+    "titular": "ENLASA GENERACIÓN CHILE S.A",
+    "mwh": 504.0,
+    "region": "Arica y Parinacota",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0701",
+    "nombre": "Parque Fotovoltaico Bastián Solar",
+    "titular": "CVE Proyecto Cincuenta y Ocho SpA",
+    "mwh": 500.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0930",
+    "nombre": "Parque Híbrido Eólico, Solar y Almacenamiento de Energía Las Quintas (PHLQ)",
+    "titular": "PLAN 8 Energía Infinita Ltda",
+    "mwh": 500.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1179",
+    "nombre": "Planta Fotovoltaica Lolol",
+    "titular": "CLD GENERACION 1 SpA",
+    "mwh": 480.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0101",
+    "nombre": "BESS Finis Terrae",
+    "titular": "Enel Green Power Chile S.A.",
+    "mwh": 460.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0884",
+    "nombre": "Parque Fotovoltaico Semillero",
+    "titular": "PFV SEMILLERO SPA",
+    "mwh": 456.0,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0988",
+    "nombre": "Parque Solar Fotovoltaico Tamarico Fase II",
+    "titular": "Campanillas Solar SpA",
+    "mwh": 455.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0785",
+    "nombre": "Parque Fotovoltaico Hemera",
+    "titular": "Bellavista Solar SpA",
+    "mwh": 450.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0951",
+    "nombre": "Parque Solar BESS Cuyumillaco",
+    "titular": "CHUCAO SOLAR SPA",
+    "mwh": 450.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1236",
+    "nombre": "Planta Solar Fotovoltaica con Almacenamiento de Energía Pradera Larga",
+    "titular": "PARQUE SOLAR CASABLANCA SPA",
+    "mwh": 450.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1743",
+    "nombre": "Sistema de Generación Solar Fotovoltaica Loma Verde",
+    "titular": "KSR SEIS SpA",
+    "mwh": 450.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0130",
+    "nombre": "BESS Tamarico 33kV",
+    "titular": "Tamarico Solar Dos SpA",
+    "mwh": 449.5,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0127",
+    "nombre": "BESS Sol de Los Andes",
+    "titular": "Sol de Los Andes SpA",
+    "mwh": 448.5,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0083",
+    "nombre": "BESS Bolero",
+    "titular": "Bolero SpA",
+    "mwh": 446.57,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0733",
+    "nombre": "Parque Fotovoltaico Cristaria Solar",
+    "titular": "Cristaria Solar SpA",
+    "mwh": 444.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0788",
+    "nombre": "Parque Fotovoltaico Inambú",
+    "titular": "Wpd Inambú SpA",
+    "mwh": 441.0,
+    "region": "Biobío",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0322",
+    "nombre": "Energética Solar El Membrillo",
+    "titular": "ENERGÉTICA SOLAR EL MEMBRILLO SPA",
+    "mwh": 440.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0790",
+    "nombre": "Parque Fotovoltaico Isidora Solar",
+    "titular": "ISIDORA SOLAR SPA",
+    "mwh": 440.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1214",
+    "nombre": "Planta Fotovoltaica Vernazza",
+    "titular": "Vernazza SpA",
+    "mwh": 440.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0103",
+    "nombre": "BESS Granja Solar",
+    "titular": "Copec Renovables SpA",
+    "mwh": 420.0,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0131",
+    "nombre": "BESS - Tamaya",
+    "titular": "ENGIE Energía Chile S.A.",
+    "mwh": 418.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0348",
+    "nombre": "Etapa 1 Atacama Solar – BESS fase III",
+    "titular": "Atacama Solar SpA",
+    "mwh": 400.0,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0622",
+    "nombre": "PARQUE EÓLICO CARICA",
+    "titular": "Sonnedix Parque Eolico Carica SpA",
+    "mwh": 400.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0807",
+    "nombre": "Parque Fotovoltaico Leones Solar",
+    "titular": "Leones Solar SpA",
+    "mwh": 400.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1699",
+    "nombre": "Sistema de Almacenamiento de Energía Argos",
+    "titular": "SPH BESS ARGOS SpA",
+    "mwh": 400.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0118",
+    "nombre": "BESS Parque Eólico Pampa Fidelia Etapa 1",
+    "titular": "Engie Energía Chile S.A.",
+    "mwh": 378.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0487",
+    "nombre": "Línea de Transmisión y Central BESS Halcón 9",
+    "titular": "BESS Halcón 9 SpA",
+    "mwh": 367.1,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0001",
+    "nombre": "Adecuación Proyecto Parque Candelaria Solar y su Línea de Transmisión",
+    "titular": "INVERSIONES CANDELARIA SOLAR SPA",
+    "mwh": 364.3,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0711",
+    "nombre": "Parque Fotovoltaico Catalina del Verano",
+    "titular": "CATALINA DE VERANO SPA",
+    "mwh": 360.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1714",
+    "nombre": "Sistema de Almacenamiento de Energía Eléctrica BESS Los Ñisñiles",
+    "titular": "Grupotec Chile SpA",
+    "mwh": 360.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1722",
+    "nombre": "Sistema de almacenamiento de Energía por Baterías - San Rafael",
+    "titular": "Parque Solar Lircay SpA",
+    "mwh": 360.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0482",
+    "nombre": "Línea de Transmisión y Central BESS Halcón 3",
+    "titular": "BESS Halcón 3 SpA",
+    "mwh": 345.8,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1579",
+    "nombre": "Proyecto Solar Fotovoltaico Lampa",
+    "titular": "Proyecto Solar Fotovoltaico Lampa SpA",
+    "mwh": 345.6,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1570",
+    "nombre": "Proyecto Sistema de Almacenamiento BESS Lucero y Línea de Transmisión 66 kV",
+    "titular": "África Solar SpA",
+    "mwh": 340.0,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0488",
+    "nombre": "Línea de Transmisión y Central BESS Halcón de Almagro",
+    "titular": "BESS Halcón de Almagro SpA",
+    "mwh": 338.6,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1696",
+    "nombre": "Sistema de Almacenamiento de Energía Algol",
+    "titular": "SPH BESS ALGOL SPA.",
+    "mwh": 325.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0737",
+    "nombre": "Parque Fotovoltaico Don Carlos",
+    "titular": "OPDE CHILE SpA",
+    "mwh": 320.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0886",
+    "nombre": "Parque Fotovoltaico Socompa Solar",
+    "titular": "SOCOMPA SOLAR SPA",
+    "mwh": 320.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0912",
+    "nombre": "Parque Fotovoltaico y Línea de Transmisión para el Abastecimiento de Instalaciones SQM",
+    "titular": "SQM S.A.",
+    "mwh": 320.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0913",
+    "nombre": "Parque Fotovoltaico y Línea de Transmisión para el abastecimiento de instalaciones SQM en la Región de Tarapacá",
+    "titular": "SQM S.A.",
+    "mwh": 320.0,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1677",
+    "nombre": "Santa Graciela Solar",
+    "titular": "Doña Graciela Solar SPA",
+    "mwh": 320.0,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1732",
+    "nombre": "Sistema de Almacenamiento de Energia y Linea de Transmision BESS Chaguales",
+    "titular": "BESS Jacaranda SpA",
+    "mwh": 320.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0136",
+    "nombre": "BESS Willka",
+    "titular": "Inversiones Fotovoltaicas SpA",
+    "mwh": 306.5,
+    "region": "Arica y Parinacota",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0480",
+    "nombre": "Línea de Transmisión y Central BESS Halcón 2",
+    "titular": "BESS Halcón 2 SpA",
+    "mwh": 302.67,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0304",
+    "nombre": "El Pelícano BESS",
+    "titular": "El Pelícano Solar Company SpA",
+    "mwh": 300.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0858",
+    "nombre": "Parque Fotovoltaico Planchón",
+    "titular": "GR Rapanui SpA",
+    "mwh": 300.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0909",
+    "nombre": "Parque Fotovoltaico Volcán Chascón",
+    "titular": "Volcán Chascón SpA",
+    "mwh": 300.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1713",
+    "nombre": "Sistema de Almacenamiento de Energía Dorado",
+    "titular": "SPH BESS Naos SpA",
+    "mwh": 300.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0476",
+    "nombre": "Línea de Transmisión y Central BESS Halcón 10",
+    "titular": "BESS Halcón 10 SpA",
+    "mwh": 288.2,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0108",
+    "nombre": "BESS Kallpa (Ex Santa Lya)",
+    "titular": "ENGIE Energía Chile S.A.",
+    "mwh": 285.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0477",
+    "nombre": "Línea de Transmisión y Central BESS Halcón 13",
+    "titular": "BESS Halcón 13 SpA",
+    "mwh": 273.5,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0054",
+    "nombre": "Andes Solar IIA Baterías",
+    "titular": "Andes Solar II SpA",
+    "mwh": 268.8,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0084",
+    "nombre": "BESS - Capricornio",
+    "titular": "ENGIE Energía Chile S.A.",
+    "mwh": 264.2,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1717",
+    "nombre": "Sistema de Almacenamiento de Energía Medialuna",
+    "titular": "FRV-X Chile SpA",
+    "mwh": 264.19,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0736",
+    "nombre": "Parque Fotovoltaico, de almacenamiento y línea de Transmisión Copao, Diego de Almagro",
+    "titular": "Copao Energía SpA",
+    "mwh": 250.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1612",
+    "nombre": "PV Salvador BESS",
+    "titular": "PV Salvador S.A.",
+    "mwh": 250.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0718",
+    "nombre": "Parque Fotovoltaico Chirigues",
+    "titular": "PSF Chirigues SpA",
+    "mwh": 240.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1561",
+    "nombre": "Proyecto Parque Fotovoltaico La Verdiona",
+    "titular": "Central Eléctrica El Peumo SpA",
+    "mwh": 240.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1603",
+    "nombre": "Punta de Talca BESS",
+    "titular": "Parque Eólico Punta de Talca SpA",
+    "mwh": 240.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1703",
+    "nombre": "Sistema de Almacenamiento de Energía (BESS) en Subestación Eléctrica El Tesoro, Ríos de Tudela",
+    "titular": "Ríos Centinela SpA",
+    "mwh": 240.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1704",
+    "nombre": "Sistema de Almacenamiento de Energía (BESS), en Subestación Eléctrica Las Cabras, Ríos de Pedraza",
+    "titular": "Ríos Chile San Fernando SpA",
+    "mwh": 240.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0095",
+    "nombre": "BESS Doña Antonia 33kV",
+    "titular": "Doña Antonia Solar SpA",
+    "mwh": 233.5,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0082",
+    "nombre": "BESS Azabache",
+    "titular": "Enel Green Power Chile S.A.",
+    "mwh": 232.3,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0113",
+    "nombre": "BESS Los Loros",
+    "titular": "ENGIE Energía Chile S.A.",
+    "mwh": 230.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0120",
+    "nombre": "BESS Parque Fotovoltaico Desierto de Atacama",
+    "titular": "Copiapó Solar SpA",
+    "mwh": 220.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0107",
+    "nombre": "BESS II San Andrés",
+    "titular": "BESS San Andres SpA",
+    "mwh": 210.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1007",
+    "nombre": "Parque Solar Pelequén",
+    "titular": "GR Pelequén SpA",
+    "mwh": 200.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1571",
+    "nombre": "Proyecto Sistema de Almacenamiento de Energía (BESS), en Subestación Eléctrica Panguilemo, Ríos de Mérida",
+    "titular": "Ríos Chile Nirivilo SpA",
+    "mwh": 200.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1572",
+    "nombre": "Proyecto Sistema de Almacenamiento de Energía (SAE) Volcán Hudson",
+    "titular": "SAE Volcán Hudson SpA",
+    "mwh": 200.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1573",
+    "nombre": "Proyecto Sistema de Almacenamiento de Energía (SAE) Volcán Isluga",
+    "titular": "SAE VOLCÁN ISLUGA SpA",
+    "mwh": 200.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1706",
+    "nombre": "Sistema de Almacenamiento de Energía (BESS) en Subestación Eléctrica Lucero, Ríos de Jerez",
+    "titular": "Ríos Chile La Palma SpA",
+    "mwh": 200.0,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1726",
+    "nombre": "Sistema de Almacenamiento de Energía (SAE) Volcán Lanin",
+    "titular": "SAE Volcán Lanin SpA",
+    "mwh": 200.0,
+    "region": "Araucanía",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1727",
+    "nombre": "Sistema de Almacenamiento de Energía (SAE) Volcán Melimoyu",
+    "titular": "SAE Volcan Melimoyu SpA",
+    "mwh": 200.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1728",
+    "nombre": "Sistema de Almacenamiento de Energía (SAE) Volcán Mentolat",
+    "titular": "SAE Volcán Mentolat SpA",
+    "mwh": 200.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1729",
+    "nombre": "Sistema de Almacenamiento de Energía (SAE) Volcán Sollipulli",
+    "titular": "SAE Volcán Sollipulli SpA",
+    "mwh": 200.0,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1730",
+    "nombre": "Sistema de Almacenamiento de Energía (SAE) y Transmisión Aucanquilcha",
+    "titular": "SAE VOLCÁN AUCANQUILCHA SPA",
+    "mwh": 200.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1731",
+    "nombre": "Sistema de Almacenamiento de Energía (SAE) y Transmisión Puyuhuapi",
+    "titular": "SAE Volcán Puyuhuapi SpA",
+    "mwh": 200.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1739",
+    "nombre": "Sistema de Almacenamiento de Energía y Transmision Apacheta",
+    "titular": "SAE Volcán Apacheta SpA",
+    "mwh": 200.0,
+    "region": "Los Ríos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1741",
+    "nombre": "Sistema de Almacenamiento de Energía y Transmisión Ollague",
+    "titular": "SAE Volcán Ollahue SpA",
+    "mwh": 200.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1742",
+    "nombre": "Sistema de almacenamiento de energía y transmisión Yate",
+    "titular": "SAE Volcán Yate SpA",
+    "mwh": 200.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0029",
+    "nombre": "Ampliación de Sistema de almacenamiento de energía BESS-ALFALFAL I (Ex Virtual Reservoir Etapa 2 (VR2))",
+    "titular": "AES Andes S.A.",
+    "mwh": 199.44,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0125",
+    "nombre": "BESS San Andrés",
+    "titular": "San Andrés SpA",
+    "mwh": 178.05,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0828",
+    "nombre": "Parque Fotovoltaico Lucía Solar",
+    "titular": "CVE Proyecto Treinta y Cuatro SPA",
+    "mwh": 168.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0478",
+    "nombre": "Línea de Transmisión y Central BESS Halcón 14",
+    "titular": "BESS Halcón 14 SpA",
+    "mwh": 158.4,
+    "region": "Arica y Parinacota",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0640",
+    "nombre": "Parque Eólico Fénix",
+    "titular": "Parque Eólico Maqui SpA",
+    "mwh": 150.0,
+    "region": "Biobío",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0831",
+    "nombre": "Parque Fotovoltaico Manquel Solar",
+    "titular": "Manquel Solar SpA",
+    "mwh": 150.0,
+    "region": "Biobío",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0134",
+    "nombre": "BESS Valle de los Vientos",
+    "titular": "Enel Green Power Chile",
+    "mwh": 144.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0129",
+    "nombre": "BESS Tamango",
+    "titular": "GR Liun SpA",
+    "mwh": 140.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0844",
+    "nombre": "Parque Fotovoltaico Ostolazas",
+    "titular": "SOLAR TI CINCUENTA Y CINCO SPA",
+    "mwh": 140.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0484",
+    "nombre": "Línea de Transmisión y Central BESS Halcón 6",
+    "titular": "BESS HALCÓN 6 SpA",
+    "mwh": 136.8,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0486",
+    "nombre": "Línea de Transmisión y Central BESS Halcón 8",
+    "titular": "BESS Halcón 8 SpA",
+    "mwh": 129.5,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0080",
+    "nombre": "BESS Arica II",
+    "titular": "Engie Energía Chile S.A.",
+    "mwh": 126.94,
+    "region": "Arica y Parinacota",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0121",
+    "nombre": "BESS Parque Fotovoltaico Don Humberto",
+    "titular": "Enel Green Power Chile S.A.",
+    "mwh": 121.38,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0090",
+    "nombre": "BESS de Generación Solar SpA",
+    "titular": "Generación Solar SpA",
+    "mwh": 121.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0122",
+    "nombre": "BESS Parque Fotovoltaico El Manzano",
+    "titular": "Enel Green Power Chile S.A.",
+    "mwh": 120.45,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0623",
+    "nombre": "Parque Eólico Cerro Los Loros",
+    "titular": "Enel Green Power Chile S.A.",
+    "mwh": 120.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0722",
+    "nombre": "Parque Fotovoltaico con Capacidad de Almacenamiento Euclides",
+    "titular": "EUCLIDES SPA",
+    "mwh": 120.0,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0723",
+    "nombre": "Parque fotovoltaico con capacidad de almacenamiento Gaviota Solar",
+    "titular": "Gaviota Solar SpA",
+    "mwh": 120.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0724",
+    "nombre": "Parque Fotovoltaico con Capacidad de Almacenamiento Minerva",
+    "titular": "Minerva SpA",
+    "mwh": 120.0,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0725",
+    "nombre": "Parque Fotovoltaico con Capacidad de Almacenamiento Pampa Perdiz",
+    "titular": "PAMPA PERDIZ SPA",
+    "mwh": 120.0,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0726",
+    "nombre": "Parque Fotovoltaico con capacidad de almacenamiento Valle de las Estrellas",
+    "titular": "Valle de las Estrellas Solar SpA",
+    "mwh": 120.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0857",
+    "nombre": "Parque Fotovoltaico Pimpollo",
+    "titular": "PFV PIMPOLLO SPA",
+    "mwh": 108.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0085",
+    "nombre": "BESS Cardonal",
+    "titular": "Statkraft Eólico S.A.",
+    "mwh": 104.33,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0088",
+    "nombre": "BESS Copihue Nuevo",
+    "titular": "Copihue Nuevo SpA",
+    "mwh": 100.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0106",
+    "nombre": "BESS II Salvador",
+    "titular": "BESS Salvador SpA",
+    "mwh": 100.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1709",
+    "nombre": "Sistema de Almacenamiento de Energía BESS y Línea de Transmisión El Destello",
+    "titular": "ICAFAL LANCUYEN SPA",
+    "mwh": 100.0,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0105",
+    "nombre": "BESS Huatacondo",
+    "titular": "Austriansolar Chile Cuatro SpA",
+    "mwh": 98.0,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0957",
+    "nombre": "Parque Solar Comunidad",
+    "titular": "Solarig Development Chile SpA",
+    "mwh": 95.4,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0995",
+    "nombre": "Parque Solar La Polvareda",
+    "titular": "La Polvareda SG SpA",
+    "mwh": 95.4,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1022",
+    "nombre": "Parque Solar Sol del Cobre",
+    "titular": "Sol del Cobre SG SpA",
+    "mwh": 95.4,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0485",
+    "nombre": "Línea de Transmisión y Central BESS Halcón 7",
+    "titular": "BESS Halcón 7 SpA",
+    "mwh": 93.67,
+    "region": "Arica y Parinacota",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0873",
+    "nombre": "Parque Fotovoltaico Ritoque Solar",
+    "titular": "LUZ DE SOL 5 SPA",
+    "mwh": 89.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0023",
+    "nombre": "Ampliación Andes Solar IIB",
+    "titular": "Andes Solar II SpA",
+    "mwh": 85.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0116",
+    "nombre": "BESS Mirlo",
+    "titular": "ENLASA GENERACIÓN CHILE S.A.",
+    "mwh": 82.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0715",
+    "nombre": "Parque Fotovoltaico Chacayal",
+    "titular": "IM2 Solar Chile SpA",
+    "mwh": 81.0,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0681",
+    "nombre": "Parque Eólico Viena",
+    "titular": "AustriaEnergy Chile Trece SpA",
+    "mwh": 80.0,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0719",
+    "nombre": "Parque Fotovoltaico Chirihue",
+    "titular": "PFV CHIRIHUE SPA",
+    "mwh": 72.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0720",
+    "nombre": "Parque Fotovoltaico Cigüeña",
+    "titular": "PFV CIGUEÑA SPA",
+    "mwh": 72.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0729",
+    "nombre": "Parque Fotovoltaico Cormorán",
+    "titular": "PFV CORMORAN SPA",
+    "mwh": 72.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0750",
+    "nombre": "Parque Fotovoltaico El Cachudito",
+    "titular": "PFV EL CACHUDITO SPA",
+    "mwh": 72.0,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0852",
+    "nombre": "Parque Fotovoltaico Pequén",
+    "titular": "PFV PEQUEN SPA",
+    "mwh": 72.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0878",
+    "nombre": "Parque Fotovoltaico Santa Ana del Pangal",
+    "titular": "PER POMERAPE SPA",
+    "mwh": 72.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0918",
+    "nombre": "Parque Fotovoltaico Yeco",
+    "titular": "PFV YECO SPA",
+    "mwh": 72.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0953",
+    "nombre": "Parque Solar Burgos",
+    "titular": "BLUE SOLAR VEINTE SPA",
+    "mwh": 72.0,
+    "region": "Los Ríos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0989",
+    "nombre": "Parque Solar Fotovoltaico Vulcano",
+    "titular": "PER CERRO MOHAI SPA",
+    "mwh": 72.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1001",
+    "nombre": "Parque Solar Mautz",
+    "titular": "BLUE SOLAR DIECISEIS SPA",
+    "mwh": 72.0,
+    "region": "Los Ríos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1203",
+    "nombre": "Planta Fotovoltaica Santa Carolina",
+    "titular": "CLD GENERACION 9 SPA",
+    "mwh": 72.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0024",
+    "nombre": "Ampliación BESS Parque Eólico La Cabaña",
+    "titular": "Enel Green Power Chile S.A.",
+    "mwh": 70.6,
+    "region": "Araucanía",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0117",
+    "nombre": "BESS Parque Eólico La Cabaña – Etapa 2",
+    "titular": "Enel Green Power Chile S.A.",
+    "mwh": 68.46,
+    "region": "Araucanía",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0860",
+    "nombre": "Parque Fotovoltaico PMGD Portezuelo",
+    "titular": "PFV PORTEZUELO SPA",
+    "mwh": 65.17,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1149",
+    "nombre": "Planta Fotovoltaica Cayena",
+    "titular": "ENERGETICA SOLAR CAYENA SPA",
+    "mwh": 65.17,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1162",
+    "nombre": "Planta Fotovoltaica El Faro",
+    "titular": "Energética Solar El Faro SpA",
+    "mwh": 65.17,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1174",
+    "nombre": "Planta Fotovoltaica Laurel",
+    "titular": "ENERGETICA SOLAR LAUREL SPA",
+    "mwh": 65.17,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0479",
+    "nombre": "Línea de Transmisión y Central BESS Halcón 15",
+    "titular": "BESS Halcón 15 SpA",
+    "mwh": 64.8,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0707",
+    "nombre": "Parque Fotovoltaico Caipulli",
+    "titular": "Energia Renovable Diamante SpA",
+    "mwh": 63.0,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0761",
+    "nombre": "Parque Fotovoltaico El Prado",
+    "titular": "Fotovoltaica Galleguillos SpA",
+    "mwh": 63.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0948",
+    "nombre": "Parque Solar Alvarado",
+    "titular": "IM2 Solar Chile SpA",
+    "mwh": 63.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1191",
+    "nombre": "Planta fotovoltaica Parral",
+    "titular": "CLD Generación 7 SPA",
+    "mwh": 61.92,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1207",
+    "nombre": "Planta fotovoltaica Semilleros",
+    "titular": "CLD Generación 4 Spa",
+    "mwh": 61.92,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0968",
+    "nombre": "Parque Solar Fotovoltaico Agnis",
+    "titular": "PER LICANCABUR SPA",
+    "mwh": 60.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1150",
+    "nombre": "Planta Fotovoltaica Chieti Solar",
+    "titular": "Chieti Solar SpA",
+    "mwh": 55.2,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1182",
+    "nombre": "Planta Fotovoltaica Manarola",
+    "titular": "Manarola SpA",
+    "mwh": 55.2,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1304",
+    "nombre": "PMGD Coloane",
+    "titular": "Coloane SpA",
+    "mwh": 54.0,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1309",
+    "nombre": "PMGD Dalca",
+    "titular": "Dalca SpA",
+    "mwh": 54.0,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1157",
+    "nombre": "Planta Fotovoltaica Corniglia",
+    "titular": "Corniglia SpA",
+    "mwh": 52.8,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0025",
+    "nombre": "Ampliación Central Alfalfal",
+    "titular": "Aes Gener S.A.",
+    "mwh": 50.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0126",
+    "nombre": "BESS Santa Marta",
+    "titular": "Consorcio Santa Marta S.A.",
+    "mwh": 50.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0097",
+    "nombre": "BESS El Olivar",
+    "titular": "CMS SPVII SpA",
+    "mwh": 49.5,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0104",
+    "nombre": "BESS Hijuela",
+    "titular": "CMS SPVI SpA",
+    "mwh": 49.5,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0793",
+    "nombre": "Parque Fotovoltaico Kaban",
+    "titular": "KABAN ENERGY SPA",
+    "mwh": 49.5,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0990",
+    "nombre": "PARQUE SOLAR FOTOVOLTAICO Y DE ALMACENAMIENTO DE ENERGÍA PUILE",
+    "titular": "PSF BESS Puile SpA",
+    "mwh": 49.5,
+    "region": "Los Ríos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1749",
+    "nombre": "Sol de Valle Hermoso",
+    "titular": "Las Palmas FV SPA",
+    "mwh": 49.5,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0847",
+    "nombre": "Parque Fotovoltaico Parina",
+    "titular": "PFV PARINA SPA",
+    "mwh": 48.6,
+    "region": "Arica y Parinacota",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0916",
+    "nombre": "Parque Fotovoltaico Yal",
+    "titular": "PFV YAL SPA",
+    "mwh": 47.7,
+    "region": "Arica y Parinacota",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0699",
+    "nombre": "Parque Fotovoltaico Auco Sunlight",
+    "titular": "Auco Sunlight SpA",
+    "mwh": 45.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0700",
+    "nombre": "Parque Fotovoltaico Aura, Bulnes",
+    "titular": "Parque Solar Aura SpA",
+    "mwh": 45.0,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0716",
+    "nombre": "Parque Fotovoltaico Chicha Solar",
+    "titular": "SOLAR TI VEINTIDOS SPA",
+    "mwh": 45.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0764",
+    "nombre": "Parque Fotovoltaico El Roble Norte",
+    "titular": "Energía Renovable Opalo SpA",
+    "mwh": 45.0,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0768",
+    "nombre": "Parque Fotovoltaico El Tepual Norte",
+    "titular": "Energía Renovable Platino SpA",
+    "mwh": 45.0,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0778",
+    "nombre": "Parque Fotovoltaico Gabriela Solar",
+    "titular": "CVE Proyecto Treinta y Dos SpA.",
+    "mwh": 45.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0787",
+    "nombre": "Parque Fotovoltaico Hortensia Solar",
+    "titular": "CVE Proyecto Cuarenta y Ocho SpA.",
+    "mwh": 45.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0821",
+    "nombre": "Parque Fotovoltaico Los Maquis",
+    "titular": "Energía Renovable Turquesa SpA",
+    "mwh": 45.0,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0905",
+    "nombre": "Parque Fotovoltaico Venus, El Romeral - Papudo",
+    "titular": "PARQUE SOLAR VENUS SPA",
+    "mwh": 45.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1056",
+    "nombre": "PFV Charrabata 2",
+    "titular": "GR Alerce Costero SpA",
+    "mwh": 45.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1196",
+    "nombre": "Planta Fotovoltaica Punta de Cortés",
+    "titular": "GR Cerro Castillo SpA",
+    "mwh": 45.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1567",
+    "nombre": "Proyecto Planta Solar San Juan",
+    "titular": "Planta Solar San Juan SpA",
+    "mwh": 45.0,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0177",
+    "nombre": "Central Fotovoltaica Sol de Oro",
+    "titular": "Solarig Development Chile SpA",
+    "mwh": 44.44,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0176",
+    "nombre": "Central Fotovoltaica Sol de La Virgen",
+    "titular": "Solarig Development Chile SpA",
+    "mwh": 44.1,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1134",
+    "nombre": "Planta Fotovoltaica Alghero Solar",
+    "titular": "Alghero Solar SpA",
+    "mwh": 43.2,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0763",
+    "nombre": "Parque Fotovoltaico El Roble",
+    "titular": "Solek Chile Services SpA",
+    "mwh": 42.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1249",
+    "nombre": "Planta Solar Santa Isidora BESS",
+    "titular": "Planta Solar Santa Isidora SpA",
+    "mwh": 41.28,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1550",
+    "nombre": "Proyecto Fotovoltaico con Almacenamiento Tamarindo",
+    "titular": "TAMARINDO SOLAR SPA",
+    "mwh": 41.28,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0178",
+    "nombre": "Central Fotovoltaica Sol del Melón",
+    "titular": "Sol del Melón SG SpA",
+    "mwh": 41.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0891",
+    "nombre": "Parque Fotovoltaico Solango",
+    "titular": "Hidroenersur SpA",
+    "mwh": 41.0,
+    "region": "Araucanía",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0752",
+    "nombre": "Parque Fotovoltaico El Capitán",
+    "titular": "SOLAR TI CUARENTA Y TRES SPA",
+    "mwh": 40.5,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1078",
+    "nombre": "PFV José Solar",
+    "titular": "SOLAR TI CINCUENTA SPA",
+    "mwh": 40.5,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1233",
+    "nombre": "Planta Solar El Trigal",
+    "titular": "Planta Solar El Trigal SpA",
+    "mwh": 40.5,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1246",
+    "nombre": "Planta Solar Las Torres",
+    "titular": "Planta Solar Las Torres SpA.",
+    "mwh": 40.5,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0784",
+    "nombre": "Parque Fotovoltaico Hanna",
+    "titular": "Hanna Solar SpA",
+    "mwh": 40.12,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0954",
+    "nombre": "Parque Solar Cañal Bajo",
+    "titular": "Bue Solar Veintiuno SpA",
+    "mwh": 40.12,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0994",
+    "nombre": "Parque Solar La Esmeralda",
+    "titular": "PLANTA SOLAR LA ESMERALDA SPA",
+    "mwh": 40.12,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1004",
+    "nombre": "Parque Solar Pampa Alegre",
+    "titular": "Bue Solar Veinticinco SpA",
+    "mwh": 40.12,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1016",
+    "nombre": "Parque Solar Rio Bueno",
+    "titular": "Bue Solar Seis SpA",
+    "mwh": 40.12,
+    "region": "Los Ríos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0040",
+    "nombre": "Ampliación Parque Solar Aris - BESS",
+    "titular": "Parque Solar Aris SpA",
+    "mwh": 40.1,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1247",
+    "nombre": "Planta Solar Los Pétalos",
+    "titular": "Planta Solar Los Pétalos SpA.",
+    "mwh": 40.05,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0789",
+    "nombre": "Parque Fotovoltaico Isidora Solar",
+    "titular": "CVE Proyecto Veintidos SpA",
+    "mwh": 40.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1533",
+    "nombre": "Porvenir Solar",
+    "titular": "Porvenir Solar Spa",
+    "mwh": 40.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1724",
+    "nombre": "Sistema de Almacenamiento de Energía (SAE) Volcán Chaitén",
+    "titular": "SAE Volcán Chaitén SpA",
+    "mwh": 40.0,
+    "region": "Araucanía",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1725",
+    "nombre": "Sistema de Almacenamiento de Energía (SAE) Volcán Guallatiri",
+    "titular": "SAE Volcán Guallatiri SpA",
+    "mwh": 40.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1740",
+    "nombre": "Sistema de Almacenamiento de Energía y Transmisión Chiliques",
+    "titular": "SAE Volcán Chiliques SpA",
+    "mwh": 40.0,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1231",
+    "nombre": "Planta Solar El Membrillar",
+    "titular": "Energy Lancuyen SpA",
+    "mwh": 39.6,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0408",
+    "nombre": "Juncal Solar",
+    "titular": "SOLAR TI CINCO SPA",
+    "mwh": 36.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0691",
+    "nombre": "Parque Fotovoltaico Amuleto",
+    "titular": "Solar Ti Cincuenta y Siete SpA",
+    "mwh": 36.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0744",
+    "nombre": "Parque Fotovoltaico Doña Pierina",
+    "titular": "Grupotec Chile SpA",
+    "mwh": 36.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0747",
+    "nombre": "Parque Fotovoltaico El Almud",
+    "titular": "ENERGIA RENOVABLE CIRCON SPA",
+    "mwh": 36.0,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0782",
+    "nombre": "Parque Fotovoltaico Hacienda Tagua Tagua",
+    "titular": "CVE Proyecto Cincuenta SpA",
+    "mwh": 36.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0804",
+    "nombre": "Parque Fotovoltaico Las Mentas",
+    "titular": "ENERGIA RENOVABLE CRISTAL SPA",
+    "mwh": 36.0,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0810",
+    "nombre": "Parque Fotovoltaico Limachino III",
+    "titular": "PFV Limachino III SpA",
+    "mwh": 36.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0814",
+    "nombre": "PARQUE FOTOVOLTAICO LOS ALAMOS",
+    "titular": "ENERGIA RENOVABLE JADE SPA",
+    "mwh": 36.0,
+    "region": "Los Ríos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0815",
+    "nombre": "Parque Fotovoltaico Los Arrayanes",
+    "titular": "ENERGIA RENOVABLE ZAFIRO SPA",
+    "mwh": 36.0,
+    "region": "Los Ríos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0819",
+    "nombre": "Parque Fotovoltaico Los Lagos",
+    "titular": "Energia Renovable Perla SpA",
+    "mwh": 36.0,
+    "region": "Los Ríos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0826",
+    "nombre": "PARQUE FOTOVOLTAICO LOS TAMBORES",
+    "titular": "ENERGIA RENOVABLE RUBI SPA",
+    "mwh": 36.0,
+    "region": "Los Ríos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0832",
+    "nombre": "Parque Fotovoltaico Matilde Solar",
+    "titular": "CVE Proyecto Cuarenta y Tres SpA",
+    "mwh": 36.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0838",
+    "nombre": "Parque Fotovoltaico Neutrón",
+    "titular": "Parque Solar Neutrón SpA",
+    "mwh": 36.0,
+    "region": "Biobío",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0883",
+    "nombre": "Parque Fotovoltaico Santa Marta",
+    "titular": "Santa Marta SpA",
+    "mwh": 36.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0890",
+    "nombre": "Parque Fotovoltaico Sol del Sur SG",
+    "titular": "Sol del Sur SG SpA",
+    "mwh": 36.0,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0960",
+    "nombre": "Parque Solar Don Juve",
+    "titular": "SOLAR TI VEINTIOCHO SPA",
+    "mwh": 36.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0977",
+    "nombre": "Parque Solar Fotovoltaico Leyda y Sistema de Almacenamiento de Energía con Baterías (BESS)",
+    "titular": "SUSTERRA SpA",
+    "mwh": 36.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1080",
+    "nombre": "PFV Juan Gonzalo Solar",
+    "titular": "Concon Solar SpA.",
+    "mwh": 36.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1143",
+    "nombre": "Planta Fotovoltaica Cabildo",
+    "titular": "ENERGETICA SOLAR CABILDO SPA",
+    "mwh": 36.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1167",
+    "nombre": "PLANTA FOTOVOLTAICA GRANEROS II",
+    "titular": "CLD GENERACION 2 SPA",
+    "mwh": 36.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1180",
+    "nombre": "Planta Fotovoltaica Longotoma",
+    "titular": "CLD GENERACION 8 SPA",
+    "mwh": 36.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1187",
+    "nombre": "Planta Fotovoltaica Módena Solar",
+    "titular": "Módena Solar SpA",
+    "mwh": 36.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1194",
+    "nombre": "Planta Fotovoltaica Perico",
+    "titular": "CLD GENERACION 3 SPA",
+    "mwh": 36.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1248",
+    "nombre": "Planta Solar Monte Patria III",
+    "titular": "CLD GENERACION 5 SPA",
+    "mwh": 36.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1584",
+    "nombre": "PSF Doña Florinda (Ex PSF San Ramón)",
+    "titular": "PSF San Ramon SpA",
+    "mwh": 36.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1230",
+    "nombre": "Planta Solar El Cardonal",
+    "titular": "PLANTA SOLAR EL CARDONAL SPA",
+    "mwh": 33.02,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1419",
+    "nombre": "PMGD Las Tres Marías (Ex PSF BESS Los Quilos)",
+    "titular": "PSF Los Quilos SpA",
+    "mwh": 33.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0842",
+    "nombre": "Parque Fotovoltaico Omega",
+    "titular": "Parque Solar Omega SpA",
+    "mwh": 32.58,
+    "region": "Biobío",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0093",
+    "nombre": "BESS Diego de Almagro Sur",
+    "titular": "Colbún S.A.",
+    "mwh": 32.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0115",
+    "nombre": "BESS Mandarinos",
+    "titular": "Espinos S.A.",
+    "mwh": 32.0,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0049",
+    "nombre": "Ana Solar",
+    "titular": "CVE Proyecto Treinta y Siete SpA",
+    "mwh": 30.09,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0091",
+    "nombre": "BESS de Generación Solar – Etapa 2",
+    "titular": "Generación Solar SpA",
+    "mwh": 30.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0854",
+    "nombre": "Parque Fotovoltaico Pichirropulli",
+    "titular": "ENERGIA RENOVABLE AGATA SPA",
+    "mwh": 30.0,
+    "region": "Los Ríos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1104",
+    "nombre": "PFV Lumira Solar",
+    "titular": "GR Luma SpA",
+    "mwh": 30.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1176",
+    "nombre": "Planta Fotovoltaica Livorno Solar",
+    "titular": "Livorno Solar SpA",
+    "mwh": 28.8,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1772",
+    "nombre": "Solar Ray 1",
+    "titular": "Solar Ray 1 SpA",
+    "mwh": 28.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1188",
+    "nombre": "Planta Fotovoltaica Monza Solar",
+    "titular": "Monza Solar SpA",
+    "mwh": 26.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0840",
+    "nombre": "Parque Fotovoltaico Nueva Paillaco",
+    "titular": "ENERGIA RENOVABLE LAPISLAZULI SPA",
+    "mwh": 25.1,
+    "region": "Los Ríos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1420",
+    "nombre": "PMGD Latorre Sunlight",
+    "titular": "Latorre Sunlight SpA",
+    "mwh": 24.5,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1000",
+    "nombre": "Parque Solar Margarita Sur",
+    "titular": "Blue Solar Veinticuatro SpA",
+    "mwh": 24.0,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1232",
+    "nombre": "Planta Solar El Milagro",
+    "titular": "PLANTA SOLAR EL MILAGRO SPA",
+    "mwh": 24.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0978",
+    "nombre": "Parque Solar Fotovoltaico Los Maitenes",
+    "titular": "PSF Los Maitenes SpA",
+    "mwh": 22.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1587",
+    "nombre": "PSF Las Violetas",
+    "titular": "PSF Las Violetas SpA",
+    "mwh": 22.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0911",
+    "nombre": "Parque Fotovoltaico y Línea de Transmisión Colachi",
+    "titular": "PV Volcán Colachi SPA",
+    "mwh": 20.64,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1023",
+    "nombre": "Parque Solar Vichuquén Santa Elena",
+    "titular": "Lobo Solar SpA",
+    "mwh": 20.0,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1201",
+    "nombre": "Planta Fotovoltaica Rivazzurra Solar",
+    "titular": "Rivazzurra Solar SpA",
+    "mwh": 18.2,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0864",
+    "nombre": "Parque Fotovoltaico Purranque",
+    "titular": "Energía Renovable Oro SpA",
+    "mwh": 18.0,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1010",
+    "nombre": "Parque Solar Platero",
+    "titular": "Platero Spa",
+    "mwh": 17.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0896",
+    "nombre": "Parque Fotovoltaico Syrah Solar",
+    "titular": "CVE Proyecto CINCUENTA Y SIETE SpA",
+    "mwh": 16.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0780",
+    "nombre": "Parque Fotovoltaico Graneros",
+    "titular": "PARQUE SOLAR BADAJOZ SPA",
+    "mwh": 15.6,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0861",
+    "nombre": "Parque Fotovoltaico Polpaico Solar",
+    "titular": "Blue Solar Diecisiete SpA",
+    "mwh": 15.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0961",
+    "nombre": "Parque Solar Dos Pinos",
+    "titular": "Zelble SpA",
+    "mwh": 12.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0524",
+    "nombre": "Lota II",
+    "titular": "Tedlar Marte SpA",
+    "mwh": 11.7,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0596",
+    "nombre": "Optimización Planta Solar Sol del Loa",
+    "titular": "Sol del Loa SpA",
+    "mwh": 10.4,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0037",
+    "nombre": "Ampliación Parque Fotovoltaico Chalinga Solar",
+    "titular": "Joaquin Solar SpA",
+    "mwh": 10.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1357",
+    "nombre": "PMGD FV Foster (Central Lliu Lliu)",
+    "titular": "Andina Solar 6 SpA",
+    "mwh": 9.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0358",
+    "nombre": "FV Aldea",
+    "titular": "Marina Solar SpA",
+    "mwh": 8.0,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0370",
+    "nombre": "FV Ñuble",
+    "titular": "Carmen Solar SpA",
+    "mwh": 8.0,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0734",
+    "nombre": "Parque Fotovoltaico Cronos Solar",
+    "titular": "CVE PROYECTO CINCUENTA Y TRES SPA",
+    "mwh": 8.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1075",
+    "nombre": "PFV Fragata",
+    "titular": "PFV Fragata SpA",
+    "mwh": 7.2,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0077",
+    "nombre": "BESS Angamos",
+    "titular": "EMPRESA ELÉCTRICA ANGAMOS S.A.",
+    "mwh": 6.67,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1123",
+    "nombre": "Piloto BESS 3MW/6MWh",
+    "titular": "Pacific Hydro Punta Sierra SpA",
+    "mwh": 6.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0690",
+    "nombre": "Parque Fotovoltaico Altos del Sol",
+    "titular": "San Carlos SpA",
+    "mwh": 5.317,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0917",
+    "nombre": "Parque Fotovoltaico Yaquil",
+    "titular": "Metis SPA",
+    "mwh": 4.8,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0133",
+    "nombre": "BESS Uribe Solar",
+    "titular": "Fotovoltaica Norte Grande 5 SpA",
+    "mwh": 4.2,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0087",
+    "nombre": "BESS Cochrane",
+    "titular": "AES GENER S.A.",
+    "mwh": 4.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0730",
+    "nombre": "Parque Fotovoltaico Cotinga",
+    "titular": "Cotinga Spa",
+    "mwh": 3.44,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0098",
+    "nombre": "BESS Elena Fase I",
+    "titular": "Solar Elena SpA",
+    "mwh": 3.01,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0112",
+    "nombre": "BESS Los Andes",
+    "titular": "AES GENER S.A.",
+    "mwh": 3.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0258",
+    "nombre": "Delva Subestación, Transmisión y Almacenamiento",
+    "titular": "DELVA TRANSMISION BESS SPA",
+    "mwh": 2.64,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0111",
+    "nombre": "BESS Lo Prado",
+    "titular": "Lader Energy Chile SpA",
+    "mwh": 2.544,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0853",
+    "nombre": "Parque Fotovoltaico Peuco",
+    "titular": "PFV PEUCO SPA",
+    "mwh": 2.4,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1700",
+    "nombre": "Sistema de Almacenamiento de Energía BESS Amanecer",
+    "titular": "Jinko Power Chile III SpA",
+    "mwh": 2.4,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0039",
+    "nombre": "Ampliación Parque Fotovoltaico San Marcos",
+    "titular": "Solarpack Chile Limitada",
+    "mwh": 2.3,
+    "region": "Arica y Parinacota",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1267",
+    "nombre": "PMG San Marcos",
+    "titular": "Solarpack Chile Limitada",
+    "mwh": 2.3,
+    "region": "Arica y Parinacota",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0867",
+    "nombre": "Parque Fotovoltaico Ramaditas",
+    "titular": "RAMADITAS SOLAR SPA",
+    "mwh": 2.16,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0887",
+    "nombre": "Parque Fotovoltaico Sol de Algarrobal",
+    "titular": "AustriaEnergy Chile Nueve SpA",
+    "mwh": 2.16,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0079",
+    "nombre": "BESS Arica",
+    "titular": "ENGIE ENERGIA CHILE S.A. (ex - E-CL S.A.)",
+    "mwh": 2.0,
+    "region": "Arica y Parinacota",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1718",
+    "nombre": "Sistema de Almacenamiento de Energía Polaris",
+    "titular": "SPH BESS Casablanca SpA",
+    "mwh": 1.906,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1716",
+    "nombre": "Sistema de Almacenamiento de Energía Kanut",
+    "titular": "Sphera Development SpA",
+    "mwh": 1.905,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0872",
+    "nombre": "Parque Fotovoltaico Rinconada Solar",
+    "titular": "Los Carpinteros Solar SpA",
+    "mwh": 1.8,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0931",
+    "nombre": "Parque Híbrido Eólico y Solar Vientos de Taltal",
+    "titular": "Vientos de Taltal SpA",
+    "mwh": 1.8,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1710",
+    "nombre": "Sistema de Almacenamiento de Energía BESS y Línea de Transmisión - Imilac",
+    "titular": "FPG Imilac SpA",
+    "mwh": 1.8,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1720",
+    "nombre": "Sistema de almacenamiento de energía por baterías BESS Las Cañas",
+    "titular": "ATLAS DEVELOPMENT CHILE SPA",
+    "mwh": 1.6,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0489",
+    "nombre": "Línea de Transmisión y Central BESS Lena",
+    "titular": "BESS HALCÓN 18 SPA",
+    "mwh": 1.596,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0481",
+    "nombre": "Línea de Transmisión y Central BESS Halcón 20",
+    "titular": "BESS HALCÓN 20 SpA",
+    "mwh": 1.59,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1698",
+    "nombre": "Sistema de Almacenamiento de Energía Altair",
+    "titular": "SPH BESS Itahue SpA",
+    "mwh": 1.58,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0721",
+    "nombre": "Parque Fotovoltaico Ckoirama Solar",
+    "titular": "CI GMF II La Negra ProjectCo SpA",
+    "mwh": 1.5,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1671",
+    "nombre": "Sandstone BESS IV",
+    "titular": "Río Seco SpA",
+    "mwh": 1.5,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1736",
+    "nombre": "Sistema de Almacenamiento de Energía y Línea de Transmisión Eléctrica BESS Metropolitana",
+    "titular": "BESS Metropolitana SpA",
+    "mwh": 1.48,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0491",
+    "nombre": "Línea de Transmisión y Central de Almacenamiento Black BESS",
+    "titular": "INVERSIONES BLACK SOLAR SPA",
+    "mwh": 1.4,
+    "region": "Arica y Parinacota",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0732",
+    "nombre": "Parque Fotovoltaico Cristales",
+    "titular": "Cristales SpA",
+    "mwh": 1.36,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0932",
+    "nombre": "Parque Híbrido Pampas",
+    "titular": "Energía Eólica Pampas SpA",
+    "mwh": 1.36,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0991",
+    "nombre": "Parque Solar Fotovotaico Tarapacá (Ex Parque Solar Fotovoltaico Tirana Oeste)",
+    "titular": "Fotovoltaica Tarapacá SpA",
+    "mwh": 1.344,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0096",
+    "nombre": "BESS DUNE",
+    "titular": "GM Energy SpA",
+    "mwh": 1.334,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0906",
+    "nombre": "Parque Fotovoltaico Víctor Jara",
+    "titular": "GR Chañar SpA",
+    "mwh": 1.3,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1539",
+    "nombre": "Proyecto Algarrobal 200 MW",
+    "titular": "GR Pacama SpA",
+    "mwh": 1.3,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0818",
+    "nombre": "Parque Fotovoltaico Los Durmientes",
+    "titular": "Parque Fotovoltaico Los Durmientes SpA",
+    "mwh": 1.277,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1712",
+    "nombre": "Sistema de almacenamiento de energía con baterías - BESS La Isla",
+    "titular": "Parsosy Inti SpA",
+    "mwh": 1.25,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0816",
+    "nombre": "PARQUE FOTOVOLTAICO LOS BOLDOS",
+    "titular": "Longotoma Solar SpA",
+    "mwh": 1.236,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0713",
+    "nombre": "Parque Fotovoltaico Celda Solar",
+    "titular": "Colbún S.A.",
+    "mwh": 1.2,
+    "region": "Arica y Parinacota",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0837",
+    "nombre": "Parque Fotovoltaico Monterrico Solar",
+    "titular": "Unión Solar SpA",
+    "mwh": 1.2,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1695",
+    "nombre": "Sistema de Almacenamiento de Energía Águila Mora",
+    "titular": "Aguila Mora SPA",
+    "mwh": 1.2,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1705",
+    "nombre": "Sistema de Almacenamiento de Energía (BESS) en Subestación Eléctrica Los Changos, Ríos de Ribagorda",
+    "titular": "Ríos Chile Machalí SpA.",
+    "mwh": 1.125,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1076",
+    "nombre": "PFV Gabriela + BESS",
+    "titular": "GR Lenga SpA",
+    "mwh": 1.1,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0846",
+    "nombre": "Parque Fotovoltaico Pampino",
+    "titular": "Pampino Solar SpA",
+    "mwh": 1.02,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0124",
+    "nombre": "BESS Parque Fotovoltaico Malgarida II",
+    "titular": "Malgarida II SpA",
+    "mwh": 1.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0801",
+    "nombre": "Parque Fotovoltaico Lagunillas 94,5 MW y Línea Eléctrica Lagunillas - La Ruca 220 kV",
+    "titular": "PFV Limarí Solar SpA",
+    "mwh": 1.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0866",
+    "nombre": "Parque Fotovoltaico Radal Solar",
+    "titular": "Energía Renovable SPA",
+    "mwh": 1.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0919",
+    "nombre": "Parque Fotovoltaico Zaldivar",
+    "titular": "ZAPALERI SPA",
+    "mwh": 1.0,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1131",
+    "nombre": "Planta de Almacenamiento de Energía BESS HUAÑIL",
+    "titular": "BESS HUAÑIL SPA",
+    "mwh": 1.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0119",
+    "nombre": "BESS Parque Eólico Pampa Fidelia Etapa 2",
+    "titular": "Engie Energía Chile S.A.",
+    "mwh": null,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0165",
+    "nombre": "Casas Viejas Solar",
+    "titular": "LUZ DE SOL 5 SPA",
+    "mwh": 0.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0323",
+    "nombre": "Energética Solar Las Nieves",
+    "titular": "ENERGÉTICA SOLAR LAS NIEVES SPA",
+    "mwh": 0.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0324",
+    "nombre": "Energética Solar Marchihue",
+    "titular": "ENERGÉTICA SOLAR MARCHIHUE SPA",
+    "mwh": 0.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0325",
+    "nombre": "Energética Solar Requínoa",
+    "titular": "ENERGÉTICA SOLAR REQUÍNOA SPA",
+    "mwh": 0.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0428",
+    "nombre": "La Mocha Solar",
+    "titular": "LA MOCHA SOLAR SPA",
+    "mwh": 0.0,
+    "region": "Ñuble",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0678",
+    "nombre": "Parque Eólico Trumao",
+    "titular": "wpd Trumao SpA",
+    "mwh": 0.0,
+    "region": "Los Lagos",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0692",
+    "nombre": "Parque Fotovoltaico Andalhue",
+    "titular": "Abra Solar SpA",
+    "mwh": null,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0770",
+    "nombre": "Parque Fotovoltaico Emú",
+    "titular": "Emu Spa",
+    "mwh": 0.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0779",
+    "nombre": "Parque Fotovoltaico Gavilán",
+    "titular": "PFV Gavilán SpA",
+    "mwh": null,
+    "region": "Maule",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0823",
+    "nombre": "Parque Fotovoltaico Los Naranjos",
+    "titular": "CVE Proyecto Sesenta y Cuatro SpA",
+    "mwh": 0.0,
+    "region": "O'Higgins",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0859",
+    "nombre": "Parque Fotovoltaico Platero",
+    "titular": "PFV PLATERO SPA",
+    "mwh": null,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0865",
+    "nombre": "Parque Fotovoltaico Queltehue",
+    "titular": "QUELTEHUE SPA",
+    "mwh": 0.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0921",
+    "nombre": "Parque Fotovoltaico Zorzalito",
+    "titular": "AMALTEA SpA",
+    "mwh": 0.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0970",
+    "nombre": "Parque solar fotovoltaico Ceibo",
+    "titular": "Energía Renovable Violeta SpA",
+    "mwh": 0.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P0974",
+    "nombre": "Parque Solar Fotovoltaico El Paico",
+    "titular": "ORION POWER S.A.",
+    "mwh": 0.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1003",
+    "nombre": "Parque Solar Paihuen",
+    "titular": "Yumbrel Solar SpA.",
+    "mwh": 0.0,
+    "region": "Coquimbo",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1234",
+    "nombre": "Planta Solar Fotovoltaica Canastero",
+    "titular": "PSF Canastero Spa",
+    "mwh": 0.0,
+    "region": "Metropolitana",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1538",
+    "nombre": "Proyecto Alba",
+    "titular": "Eléctrica Angamos S.p.A.",
+    "mwh": null,
+    "region": "Antofagasta",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1553",
+    "nombre": "Proyecto Fotovoltaico Don Davo",
+    "titular": "JCS ENERGY SPA",
+    "mwh": null,
+    "region": "Biobío",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1578",
+    "nombre": "Proyecto Solar Fotovoltaico Guanay",
+    "titular": "PSF Guanay SpA",
+    "mwh": 0.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1701",
+    "nombre": "Sistema de Almacenamiento de Energía BESS Atardecer",
+    "titular": "Jinko Power Chile SpA.",
+    "mwh": 0.0,
+    "region": "Valparaíso",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1733",
+    "nombre": "Sistema de Almacenamiento de Energía y Linea de Transmisión BESS Pueblo Hundido",
+    "titular": "BESS Pueblo Hundido SpA",
+    "mwh": 0.0,
+    "region": "Atacama",
+    "motivo": "nuevo"
+  },
+  {
+    "id": "P1734",
+    "nombre": "Sistema de Almacenamiento de Energía y Linea de Transmisión BESS Tambillo",
+    "titular": "BESS El Salado SpA",
+    "mwh": 0.0,
+    "region": "Tarapacá",
+    "motivo": "nuevo"
+  }
+]
