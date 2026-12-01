@@ -110,6 +110,10 @@ dashboard anterior sigue vigente.
   cambios" aunque el PR siga abierto.
 - `--base-ids` es el `estado/` de la rama si ya existe (así los ids no cambian entre corridas del
   mismo mes) y, si no, el de `main`.
+- `render` (workflow `render`, tras cada push de Claude a la rama) acepta los mismos `--base-diff`
+  y `--base-ids` y rehace también `pendientes.json` y `docs/resumen-pr.md`; la Action actualiza el
+  cuerpo del PR y el comentario "N pendientes por investigar" con lo investigado. Sin `--base-diff`
+  los motivos «nuevo» y «cambio_estado» no se pueden recalcular.
 - La Action nunca escribe en `main`, nunca fusiona ni fuerza un push: si la rama `datos/AAAA-MM`
   ya existe (el CSV se subió dos veces el mismo mes) solo se le trae `entrada/` desde `main`, así
   que los commits de la investigación se conservan.

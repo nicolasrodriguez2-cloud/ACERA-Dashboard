@@ -40,4 +40,8 @@ def validar(filas: list[Fila], resumen_previo: dict | None, tolerancia: float) -
             errores.append(
                 f"Total de {nombre} fuera de ±{tolerancia:.0%} del mes anterior: "
                 f"{actual:g} vs {previo:g}")
+    if errores:
+        errores[-1] += (" Si el salto es real (ACERA agregó o quitó muchos proyectos), sube "
+                        "`tolerancia` en `config/pais.json` (por ejemplo 0.3) y vuelve a subir "
+                        "el CSV.")
     return errores

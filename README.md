@@ -15,6 +15,9 @@ mecánico sin gastar tokens; Claude solo investiga lo nuevo, y tú revisas y fus
    resumen de cambios y un comentario "N pendientes por investigar".
    - Si algo está mal en los datos, en vez del PR abre un Issue `alerta-dashboard` que dice qué
      corregir. Corrige el archivo, súbelo de nuevo y cierra el Issue.
+   - Si la alerta dice que un total salió de ±15 % del mes anterior y el salto es real (ACERA
+     agregó o quitó muchos proyectos), sube `tolerancia` en `config/pais.json` (por ejemplo
+     `0.3`) y vuelve a subir el CSV.
    - Si no hay nada nuevo (mismo CSV y mismos boletines que lo ya aprobado), no hace nada.
 3. En Claude Code pide: **"investiga pendientes"**. Claude busca solo lo que falta y guarda cada
    dato con su fuente, en commits sobre la misma rama `datos/AAAA-MM`. El HTML se rehace solo.

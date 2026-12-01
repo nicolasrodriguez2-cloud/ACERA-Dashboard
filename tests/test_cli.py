@@ -349,6 +349,62 @@ def test_datos_invalidos_alertan_sin_escribir(raiz, correr, rel, viejo, nuevo, e
     comprobar_aborto(raiz, correr, foto(raiz), esperado)
 
 
+def test_la_alerta_de_totales_fuera_de_rango_dice_como_aceptar_un_salto_real(raiz, correr):
+    correr(raiz, "procesar")
+    lineas = leer(raiz, CSV).splitlines(keepends=True)
+    (raiz / CSV).write_text("".join(lineas[:6]), encoding="utf-8")
+    codigo, out, _ = correr(raiz, "procesar")
+    assert codigo == 1
+    assert "sube `tolerancia` en `config/pais.json` (por ejemplo 0.3)" in out
+    assert "vuelve a subir el CSV" in out
+
+
+CONFIG_MALA = [
+    ('"tolerancia": 0.15', '"tolerancia": "0.3"', "tolerancia"),
+    ('"tolerancia": 0.15', '"tolerancia": null', "tolerancia"),
+    ('"tolerancia": 0.15', '"tolerancia": 0', "tolerancia"),
+    ('"tolerancia": 0.15', '"tolerancia": true', "tolerancia"),
+    ('"umbral_mwh": 100', '"umbral_mwh": "100"', "umbral_mwh"),
+    ('"umbral_mwh": 100', '"umbral_mwh": -5', "umbral_mwh"),
+    ('"estados": ["En Operación", "En Pruebas", "En Construcción", "Aprobado", "En Calificación"]',
+     '"estados": []', "estados"),
+    ('"estados": ["En Operación", "En Pruebas", "En Construcción", "Aprobado", "En Calificación"]',
+     '"estados": "En Operación"', "estados"),
+    ('"estados_por_defecto": ["En Operación", "En Pruebas"]', '"estados_por_defecto": []',
+     "estados_por_defecto"),
+    ('"estados_por_defecto": ["En Operación", "En Pruebas"]',
+     '"estados_por_defecto": ["En Operación", "Cerrado"]', "estados_por_defecto"),
+    ('"estados_por_defecto": ["En Operación", "En Pruebas"]',
+     '"estados_por_defecto": ["En Operación", 3]', "estados_por_defecto"),
+    ('"dias_revision": 90', '"dias_revision": 90.5', "dias_revision"),
+    ('"dias_revision": 90', '"dias_revision": 0', "dias_revision"),
+    ('"dias_revision": 90', '"dias_revision": "90"', "dias_revision"),
+    ('"dias_revision": 90', '"dias_revision": 90,\n  "tope_busquedas": 0', "tope_busquedas"),
+    ('"dias_revision": 90', '"dias_revision": 90,\n  "tope_busquedas": "60"', "tope_busquedas"),
+]
+
+
+@pytest.mark.parametrize("viejo,nuevo,campo", CONFIG_MALA)
+def test_config_con_tipos_erroneos_alerta_sin_traceback_y_sin_escribir(raiz, correr, viejo,
+                                                                       nuevo, campo):
+    editar(raiz, "config/pais.json", viejo, nuevo)
+    comprobar_aborto(raiz, correr, foto(raiz), f"config/pais.json: {campo} debe ser")
+    codigo, out, err = correr(raiz, "validar")
+    assert codigo == 1 and campo in out and "Traceback" not in out + err
+
+
+@pytest.mark.parametrize("contenido", ["null", "[]", '"x"', "42"])
+def test_config_que_no_es_un_objeto_alerta(raiz, correr, contenido):
+    (raiz / "config" / "pais.json").write_text(contenido, encoding="utf-8")
+    comprobar_aborto(raiz, correr, foto(raiz), "config/pais.json")
+
+
+def test_config_valida_con_enteros_y_flotantes_se_acepta(raiz, correr):
+    editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 1')
+    editar(raiz, "config/pais.json", '"umbral_mwh": 100', '"umbral_mwh": 99.5')
+    assert correr(raiz, "validar")[0] == 0
+
+
 def test_proveedores_sin_columnas_alerta(raiz, correr):
     (raiz / "datos/proveedores.csv").write_text("id_proyecto,valor\nP0001,CATL\n",
                                                 encoding="utf-8")

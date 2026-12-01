@@ -65,11 +65,57 @@ def _leer_filas(ruta: Path) -> list[Fila]:
         raise ValueError(f"{ruta.name}: hay filas con menos columnas que la cabecera") from None
 
 
+def _numero_positivo(valor) -> bool:
+    return (isinstance(valor, int | float) and not isinstance(valor, bool)
+            and math.isfinite(valor) and valor > 0)
+
+
+def _entero(valor, minimo: int) -> bool:
+    return isinstance(valor, int) and not isinstance(valor, bool) and valor >= minimo
+
+
+def _lista_de_texto(valor) -> bool:
+    return (isinstance(valor, list) and bool(valor)
+            and all(isinstance(v, str) and v.strip() for v in valor))
+
+
+def _validar_config(config: dict) -> list[str]:
+    """Problemas de tipo en `config/pais.json`, uno por clave, con el valor que se leyó."""
+    problemas = []
+
+    def malo(clave: str, debe: str) -> None:
+        problemas.append(f"config/pais.json: {clave} debe ser {debe} (se leyó "
+                         f"{json.dumps(config[clave], ensure_ascii=False)})")
+
+    for clave in ("tolerancia", "umbral_mwh"):
+        if not _numero_positivo(config[clave]):
+            malo(clave, "un número mayor que 0")
+    for clave in ("estados", "estados_por_defecto"):
+        if not _lista_de_texto(config[clave]):
+            malo(clave, "una lista no vacía de textos")
+    if (_lista_de_texto(config["estados"]) and _lista_de_texto(config["estados_por_defecto"])
+            and not set(config["estados_por_defecto"]) <= set(config["estados"])):
+        fuera = [e for e in config["estados_por_defecto"] if e not in config["estados"]]
+        problemas.append("config/pais.json: estados_por_defecto debe ser un subconjunto de "
+                         f"estados (no están en estados: {', '.join(fuera)})")
+    if "dias_revision" in config and not _entero(config["dias_revision"], 1):
+        malo("dias_revision", "un entero mayor que 0")
+    if "tope_busquedas" in config and not _entero(config["tope_busquedas"], 1):
+        malo("tope_busquedas", "un entero de al menos 1")
+    return problemas
+
+
 def _leer_config(ruta: Path) -> dict:
     config = leer_config(ruta)
+    if not isinstance(config, dict):
+        raise ValueError(f"config/{ruta.name}: debe ser un objeto JSON con las claves "
+                         f"{', '.join(CLAVES_CONFIG)}")
     faltan = [c for c in CLAVES_CONFIG if c not in config]
     if faltan:
         raise ValueError(f"{ruta.name}: faltan las claves {', '.join(faltan)}")
+    problemas = _validar_config(config)
+    if problemas:
+        raise ValueError("; ".join(problemas))
     return config
 
 
