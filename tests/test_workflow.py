@@ -1282,3 +1282,17 @@ def test_mutaciones_del_token_rechazadas():
         "      - name: Rehacer HTML, pendientes y resumen si cambiaron las entradas\n",
         "      - name: Rehacer HTML, pendientes y resumen si cambiaron las entradas\n"
         "        env:\n          GH_TOKEN: ${{ github.token }}\n", 1))
+
+
+def test_rama_en_render_es_exactamente_la_del_env_del_job_y_en_mensual_no_hay_clave():
+    """R50: de dónde sale RAMA queda fijado en el texto de los workflows."""
+    render = jobs(leer_todos()["render.yml"])["render"]
+    assert "    env:\n      RAMA: ${{ github.ref_name }}\n    steps:" in render
+    for nombre, t in leer_todos().items():
+        if nombre != "render.yml":
+            assert not re.search(r"^\s*RAMA:", sin_comentarios(t), flags=re.M), nombre
+    # en mensual la única forma de fijar RAMA (en los run) es la derivada/validada
+    asignaciones = [ln.strip() for b in bloques_run(leer_todos()["mensual.yml"])
+                    for ln in b.splitlines() if re.search(r"\bRAMA=", ln)]
+    assert sorted(asignaciones) == sorted(['RAMA="datos/$MES"', 'RAMA="$ABIERTA"',
+                                           'echo "RAMA=$RAMA"'])
