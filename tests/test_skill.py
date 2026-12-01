@@ -2,6 +2,7 @@
 import csv
 import json
 import re
+from datetime import date, timedelta
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -97,3 +98,62 @@ def test_tope_de_busquedas_provisional_y_links_vacio():
     config = json.loads((REPO / "config" / "pais.json").read_text(encoding="utf-8"))
     assert config["tope_busquedas"] == 60 and config["dias_revision"] == 90
     assert (REPO / "entrada" / "links.txt").read_text(encoding="utf-8") == ""
+
+
+def test_titular_con_ubicacion_nunca_confirma_por_si_solo():
+    texto = SKILL.read_text(encoding="utf-8")
+    regla = texto[texto.index("## Regla de confirmación"):texto.index("## Escribir las filas")]
+    assert "nunca confirma por sí solo" in regla
+    assert "±15 %" in regla and "exactamente UN pendiente" in regla
+    assert "dentro de la propia frase" in regla and "al menos 6 palabras" in regla
+    assert "o su titular **junto a**" not in texto
+
+
+def test_claude_no_escribe_filas_inferencia_y_se_detiene_si_ve_una():
+    texto = SKILL.read_text(encoding="utf-8")
+    assert "No escribes filas `inferencia`" in texto
+    assert "detente y pregunta" in texto
+    assert "juntas implican" not in texto and "Prefiere `sin_dato` a una" not in texto
+    tabla = texto[texto.index("Preferencia de fuentes"):texto.index("Solo existen esas tres")]
+    assert re.findall(r"\| `(\w+)` \|\n", tabla) [1:] == ["oficial", "empresa", "prensa"]
+
+
+def test_orden_explicito_verificador_anexar_verificar_corregir():
+    texto = SKILL.read_text(encoding="utf-8")
+    orden = texto[texto.index("## Orden de trabajo por fila"):texto.index("## Tandas")]
+    posiciones = [orden.index(clave) for clave in (
+        "1. **Segundo verificador independiente**", "2. **Añadir la fila**",
+        '3. **Verificar lo escrito:** `PYTHONPATH=src python3 -m acera.cli verificar-datos '
+        '--desde "$(date +%F)"`', "4. **Arreglar o convertir, en el mismo lugar.**")]
+    assert posiciones == sorted(posiciones)
+    assert "herramienta Edit" in orden and "Nunca añadas un duplicado" in orden
+    assert "solo siguiendo el \"Orden de trabajo por fila\"" in texto
+    assert "tras los dos verificadores" not in texto
+
+
+def test_ejemplo_de_sin_dato_tiene_las_10_columnas_y_revisar_desde_a_90_dias():
+    texto = SKILL.read_text(encoding="utf-8")
+    m = re.search(r"`(P0001,bateria,[^`]*sin_dato[^`]*)`", texto)
+    assert m, "falta la fila de ejemplo sin_dato"
+    columnas = next(csv.reader([m.group(1)]))
+    assert len(columnas) == 10
+    cabecera = ("id_proyecto,campo,valor,fuente_url,tipo_fuente,fecha,estado,revisar_desde,"
+                "cita,fecha_fuente").split(",")
+    fila = dict(zip(cabecera, columnas))
+    assert [fila[c] for c in ("valor", "fuente_url", "tipo_fuente", "cita", "fecha_fuente")] == [""] * 5
+    assert fila["estado"] == "sin_dato"
+    assert date.fromisoformat(fila["revisar_desde"]) - date.fromisoformat(fila["fecha"]) \
+        == timedelta(days=90)
+
+
+def test_los_comandos_de_la_skill_existen_en_el_cli():
+    from acera.cli import _parser
+    texto = SKILL.read_text(encoding="utf-8")
+    ayuda = {nombre: sub for nombre, sub in
+             _parser()._subparsers._group_actions[0].choices.items()}
+    usados = set(re.findall(r"python3 -m acera\.cli ([\w-]+)", texto))
+    assert usados == {"fragmentos", "verificar-datos"} and usados <= set(ayuda)
+    banderas = set(re.findall(r" (--[\w-]+)", " ".join(
+        l for l in texto.splitlines() if "acera.cli" in l)))
+    conocidas = {o for sub in ayuda.values() for a in sub._actions for o in a.option_strings}
+    assert banderas <= conocidas

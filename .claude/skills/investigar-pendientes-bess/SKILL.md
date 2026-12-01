@@ -42,11 +42,13 @@ Preferencia de fuentes y clase que se anota en `tipo_fuente`:
 | Hechos esenciales de la CMF; documentos de la autoridad (SEIA, Coordinador, CNE, Ministerio de Energía) | `oficial` |
 | Memoria o presentación a inversionistas del titular; comunicado o sitio del titular, del proveedor o del EPC | `empresa` |
 | Prensa del sector o general | `prensa` |
-| Dos fuentes que juntas implican el dato sin afirmarlo (todas las URL, separadas por espacio) | `inferencia` |
 
-`interno` no existe aquí: los datos internos de BYD los escribe solo la persona dueña en
-`datos/byd_interno.csv`; nunca se infieren, copian ni completan. Entre fuentes iguales gana la
-de mayor clase. Prefiere `sin_dato` a una `inferencia`.
+Solo existen esas tres clases para ti. **No escribes filas `inferencia`** (la persona dueña puede
+agregarlas a mano): si no hay una frase que lo afirme, la fila es `sin_dato`. Si encuentras una
+fila `inferencia` en `proveedores.csv`, o `verificar-datos` la lista como "no verificable", no la
+toques: detente y pregunta. `interno` tampoco: los datos internos de BYD los escribe solo la
+persona dueña en `datos/byd_interno.csv`; nunca se infieren, copian ni completan. Entre fuentes
+iguales gana la de mayor clase.
 
 ## Leer un artículo: solo con `fragmentos`
 
@@ -65,14 +67,21 @@ se buscan otras vías para leerlas. Un fragmento con `por: titular` es señal d�
 
 ## Regla de confirmación
 
-Un fragmento confirma una fila solo si contiene a la vez:
+Una fila se confirma solo si el fragmento trae **a la vez**, en la misma frase o a ~300
+caracteres de ella:
 
-1. el proyecto (nombre o alias `proyecto`), o su titular **junto a** su ubicación (región o comuna);
-2. el proveedor o EPC;
+1. el proyecto (nombre o alias `proyecto`). El titular junto a su ubicación (región o comuna)
+   **nunca confirma por sí solo**: solo cuenta si el fragmento trae cifras de MW/MWh dentro de
+   ±15 % de las del proyecto **y** `pendientes.json` muestra exactamente UN pendiente de ese
+   titular en esa región (un titular con varios proyectos en la región no hereda el proveedor).
+   Si no, `sin_dato`;
+2. el proveedor o EPC, nombrado **dentro de la propia frase que vas a citar**, no solo en otra
+   parte de la página;
 3. un verbo que los relaciona: suministrará/suministra, proveerá, entregará, contrató a,
    adjudicó a, firmó con, será el EPC, construirá. Mencionarlos cerca no basta;
 4. cifras de MW/MWh, si las trae, dentro de ±15 % de las del proyecto (`mwh` de
-   `pendientes.json`). Si no coinciden, es otro proyecto: no confirma.
+   `pendientes.json`). Si no coinciden, es otro proyecto: no confirma;
+5. una frase de al menos 6 palabras para la `cita`.
 
 Si el fragmento no alcanza, no pidas más texto del artículo ni lo leas por otra vía: la fila es
 `sin_dato` (o espera otra fuente).
@@ -80,16 +89,28 @@ Si el fragmento no alcanza, no pidas más texto del artículo ni lo leas por otr
 ## Escribir las filas
 
 Una fila por `(id_proyecto, campo)`, con `campo` = `bateria`, `epc` o `bop`. Columnas de
-`datos/proveedores.csv`: `id_proyecto,campo,valor,fuente_url,tipo_fuente,fecha,estado,revisar_desde,cita,fecha_fuente`.
+`datos/proveedores.csv` (10):
+`id_proyecto,campo,valor,fuente_url,tipo_fuente,fecha,estado,revisar_desde,cita,fecha_fuente`.
 
 - **confirmado:** `valor` = proveedor con su nombre canónico; `fuente_url` = la URL del
-  fragmento; `tipo_fuente` según la tabla; `fecha` = hoy; `revisar_desde` vacío; `cita` = la
-  **frase literal** copiada del fragmento (sin parafrasear, sin puntos suspensivos);
-  `fecha_fuente` = fecha de publicación de la fuente (vacía si no se sabe).
+  fragmento; `tipo_fuente` = `oficial`, `empresa` o `prensa`; `fecha` = hoy; `revisar_desde`
+  vacío; `cita` = la **frase literal** copiada del fragmento (sin parafrasear, sin puntos
+  suspensivos); `fecha_fuente` = fecha de publicación de la fuente (vacía si no se sabe).
 - **sin_dato:** `valor`, `fuente_url`, `tipo_fuente`, `cita` y `fecha_fuente` vacíos; `fecha` = hoy;
-  `revisar_desde` = hoy + `dias_revision` (90) días, **nunca vacío**.
+  `revisar_desde` = hoy + `dias_revision` (90) días (`date -d "+90 days" +%F`), **nunca vacío**.
+  Ejemplo exacto, corrida del 2026-12-01 (10 columnas, 9 comas):
+  `P0001,bateria,,,,2026-12-01,sin_dato,2027-03-01,,`
 
-Añade sin leer el archivo (el CSV queda con su cabecera, y `csv` pone las comillas):
+## Orden de trabajo por fila (no lo alteres)
+
+1. **Segundo verificador independiente**, antes de escribir nada. Un subagente barato, distinto
+   del que buscó, recibe solo la `cita` y los datos del proyecto (nombre, alias, titular, región,
+   MWh; el MW solo si lo conoces), nunca la URL ni el razonamiento del primero, y responde `no`
+   o `sí: <proveedor>, <rol>` a: "¿La frase afirma que un proveedor suministra las baterías o
+   es el EPC de ESTE proyecto?". Si responde `no`, o nombra a otro proveedor, la fila será
+   `sin_dato`. Su respuesta manda sobre la tuya.
+2. **Añadir la fila** (confirmada si pasó el paso 1, si no `sin_dato`), sin leer el archivo; el
+   CSV conserva su cabecera y `csv` pone las comillas:
 
 ```python
 import csv
@@ -101,26 +122,24 @@ with open("datos/proveedores.csv", "a", encoding="utf-8", newline="") as f:
     csv.writer(f).writerows(FILAS)
 ```
 
-## Verificar antes de dar algo por bueno
-
-1. `PYTHONPATH=src python3 -m acera.cli verificar-datos --desde HOY`. Cada línea es un fallo
-   (cita ausente, proyecto o proveedor no mencionado, cifras incoherentes) o "no verificable"
-   (la fuente no se pudo bajar). Corrige la fila o conviértela en `sin_dato`; no la dejes.
-2. **Segundo verificador independiente.** Un subagente barato, distinto del que buscó, recibe
-   solo la `cita` y los datos del proyecto (nombre, alias, titular, región, MWh; el MW solo
-   si lo conoces), nunca la
-   URL ni el razonamiento del primero, y responde `no` o `sí: <proveedor>, <rol>` a: "¿La frase
-   afirma que un proveedor suministra las baterías o es el EPC de ESTE proyecto?". Si responde
-   `no`, o nombra a otro, la fila pasa a `sin_dato`. Su respuesta manda sobre la tuya.
+3. **Verificar lo escrito:** `PYTHONPATH=src python3 -m acera.cli verificar-datos --desde "$(date +%F)"`.
+   Cada línea es un fallo (cita ausente o corta, proveedor no nombrado en la cita, proyecto no
+   mencionado junto a ella, cifras incoherentes) o "no verificable" (la fuente no se pudo
+   bajar). Sin salida y código 0, pasó. Verificar antes del paso 2 no sirve: no hay filas.
+4. **Arreglar o convertir, en el mismo lugar.** Ubica la línea con
+   `grep -n "^P0001,bateria," datos/proveedores.csv` (solo imprime esa línea) y reemplázala con
+   la herramienta Edit por la fila corregida o por su fila `sin_dato`. Nunca añadas un duplicado
+   ni dejes la fila fallida. Repite el paso 3 hasta que no haya salida.
 
 ## Tandas y subagentes
 
 Trabaja en tandas de 10 pendientes, de mayor a menor MWh, con subagentes baratos. A cada uno
-dale: sus 10 proyectos (id, nombre, alias, titular, región, MWh), la lista de
-`buscar.csv`, el presupuesto de búsquedas que le queda, la regla de confirmación y la sección
-"Acceso respetuoso". Devuelve solo filas compactas, un objeto JSON por proyecto y campo:
+dale: sus 10 proyectos (id, nombre, alias, titular, región, MWh y cuántos pendientes tiene ese
+titular en esa región), la lista de `buscar.csv`, el presupuesto de búsquedas que le queda, la
+regla de confirmación y la sección "Acceso respetuoso". Devuelve solo filas compactas, un objeto
+JSON por proyecto y campo:
 `{"id","campo","valor","url","clase","cita","fecha_fuente"}` o `{"id","campo","sin_dato":"motivo"}`.
-Tú eres quien escribe `proveedores.csv`, tras los dos verificadores.
+Tú eres quien escribe `proveedores.csv`, solo siguiendo el "Orden de trabajo por fila".
 
 ## Acceso respetuoso
 
@@ -152,6 +171,9 @@ Tú eres quien escribe `proveedores.csv`, tras los dos verificadores.
 | "El proveedor y el proyecto salen en el mismo fragmento" | Sin verbo de suministro entre ellos no confirma. |
 | "Las cifras difieren, pero es el mismo proyecto" | Fuera de ±15 % es otro proyecto o una cifra mal leída: `sin_dato`. |
 | "Parafraseo la cita, queda más limpia" | `verificar-datos` busca la frase literal; si no está, la fila cae. |
+| "El titular y la región coinciden, con eso basta" | Nunca basta solo: exige cifras ±15 % y que sea su único pendiente en la región. |
+| "El proveedor sale en otra parte de la página, no hace falta en la frase" | Debe estar en la `cita`; lo demás es otro párrafo. |
+| "Lo dejo para revisión humana y sigo" | Una fila fallida se corrige o pasa a `sin_dato` en el mismo lugar. |
 | "Por tamaño y tecnología tiene que ser BYD" | Estimar está prohibido. Interno no se infiere. |
 | "El segundo verificador dijo no, pero yo lo vi claro" | Manda el `no`: `sin_dato`. |
 | "Leo el CSV o el HTML un momento para ubicarme" | Gasta tokens y no hace falta: `pendientes.json` y fragmentos. |
