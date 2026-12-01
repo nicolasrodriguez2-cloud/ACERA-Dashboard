@@ -398,3 +398,17 @@ def test_timeout_de_15_segundos_y_limites(monkeypatch):
     monkeypatch.setattr(red.urllib.request.OpenerDirector, "open", abrir)
     sesion().descargar("http://127.0.0.1:9/x")
     assert vistos == [15, 15]  # robots y página
+
+
+def test_permitido_ignora_la_marca_bom_al_inicio_de_robots():
+    assert not permitido("https://x.cl/a", AGENTE, "﻿User-agent: *\nDisallow: /\n")
+    assert not permitido("https://x.cl/a", AGENTE, "﻿User-agent: *\nDisallow: /a\n")
+
+
+def test_robots_con_bom_utf8_se_obedece_y_no_se_baja_la_pagina():
+    robots = b"\xef\xbb\xbfUser-agent: *\nDisallow: /\n"
+    with Servidor({"/robots.txt": (200, {"Content-Type": "text/plain"}, robots),
+                   "/nota": html("<p>hola</p>")}) as srv:
+        d = sesion().descargar(srv.url("/nota"))
+    assert d.texto is None and "robots" in d.motivo
+    assert srv.rutas_pedidas == ["/robots.txt"]

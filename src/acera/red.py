@@ -46,7 +46,7 @@ class Descarga:
 def permitido(url: str, agente: str, robots_txt: str) -> bool:
     """¿`robots_txt` deja a `agente` pedir `url`? Función pura."""
     rp = robotparser.RobotFileParser()
-    rp.parse(robots_txt.splitlines())
+    rp.parse(robots_txt.lstrip("\ufeff").splitlines())
     return rp.can_fetch(agente, url)
 
 
@@ -228,7 +228,7 @@ class Sesion:
             except OSError as e:
                 return falla(f"error de red: {e}")
             if 200 <= estado < 300:
-                return cuerpo[:MAX_BYTES].decode("utf-8", errors="replace")
+                return cuerpo[:MAX_BYTES].decode("utf-8-sig", errors="replace")
             if estado in ROBOTS_AUSENTE:
                 return ""
             if estado in REDIRECCIONES and cab.get("location"):
