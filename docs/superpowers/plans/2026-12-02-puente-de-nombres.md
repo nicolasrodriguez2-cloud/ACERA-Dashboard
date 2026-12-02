@@ -123,10 +123,26 @@
 
 **Files:**
 - Create: `.claude/skills/investigar-pendientes-bess/referencias/cruces-y-capacidades.md` (flujo: subir PDF, `cruzar-nombres`, cuándo usar el nombre comercial en la cita, `corregir-capacidad`, fuentes, tope de búsquedas, qué NO hacer con paraguas como "Oasis de Atacama")
-- Modify: `.claude/skills/investigar-pendientes-bess/SKILL.md` (máximo 6 líneas que enlazan el archivo nuevo; sigue ≤270), `tests/test_skill.py` (nuevo test: el archivo existe, está enlazado y nombra `cruzar-nombres` y `corregir-capacidad`), `README.md`, `docs/PR-plantilla.md` (las tres secciones nuevas del PR y la subida mensual de `entrada/ministerio/`), `docs/superpowers/specs/2026-12-02-puente-de-nombres-design.md` (marcar "Implementado")
+- Modify: `.claude/skills/investigar-pendientes-bess/SKILL.md` (máximo 6 líneas que enlazan el archivo nuevo; sigue ≤270), `tests/test_skill.py` (nuevo test: el archivo existe, está enlazado y nombra `cruzar-nombres` y `corregir-capacidad`), `README.md`, `docs/PR-plantilla.md` (las tres secciones nuevas del PR y la subida mensual de `entrada/ministerio/`), `docs/superpowers/specs/2026-12-02-puente-de-nombres-design.md` (marcar "Implementado"; en la sección 2 agregar el tiering R8: si exactamente un candidato tiene A1 gana aunque otros solo coincidan por cifra, 2 o más con A1 o sin A1 y 2 o más por cifra no cruzan nada; y cambiar "ya no hace falta" por "el mapa cambió" / "ya corregido en el mapa")
 
 - [ ] **Step 1: Write the failing test** `test_skill_enlaza_cruces_y_capacidades` en `tests/test_skill.py`: el enlace está en SKILL.md, el archivo existe, nombra los dos comandos y `SKILL.md` tiene ≤270 líneas.
 - [ ] **Step 2: Run** `python3 -m pytest tests/test_skill.py -q` → FAIL.
 - [ ] **Step 3: Write** el archivo de referencia, el enlace y los cambios de `README.md` y `docs/PR-plantilla.md`.
 - [ ] **Step 4: Run** `python3 -m pytest -q` → todo pasa.
 - [ ] **Step 5: Commit** `git add -A .claude docs README.md tests && git commit -m "skill y docs: flujo de cruces y correcciones de capacidad"`.
+
+### Task 6: Marca de valor corregido en el dashboard
+
+**Files:**
+- Modify: la función que arma los datos del dashboard (`construir_datos`, ver `src/acera/render.py`) y `src/acera/pipeline.py` (`_ensamblar` recibe las correcciones aplicadas), `plantilla/app.js`, `plantilla/metricas.js` si hace falta un helper, `plantilla/dashboard.css`, `plantilla/dashboard.html` (pie de tabla)
+- Test: `tests/test_render_datos.py`, `tests/test_render_html.py`, `plantilla/tests/*.test.*`
+
+**Interfaces:**
+- Consumes: `capacidades.Correccion` (campos `mwh_mapa`, `mwh_corregido`, `fuente_url`, `tipo_fuente`, `fecha_fuente`) de las correcciones aplicadas que devuelve `pipeline._corregir`.
+- Produces: cada proyecto del JSON del dashboard gana `mwh_mapa: number | null` y `corregido: bool` (`true` solo si hay una corrección aplicada; `mwh_mapa` es el valor que traía el mapa); `metricas.js` exporta `notaCorreccion(p) -> string` ("" si no está corregido; si lo está, `"Corregido: el mapa dice 3,01 MWh. Fuente (oficial): <url>"` con coma decimal y punto de miles, vía `fmtNum`).
+
+- [ ] **Step 1: Write the failing tests:** en Python `test_datos_del_dashboard_marcan_el_proyecto_corregido` (el proyecto corregido trae `corregido=True`, `mwh_mapa=3.01`, `mwh=3010.0`; uno no corregido `corregido=False`, `mwh_mapa=None`); `test_html_sin_interno_tambien_marca_la_correccion`; `test_pie_de_tabla_explica_el_simbolo`; en Node `notaCorreccion devuelve cadena vacía sin corrección`, `notaCorreccion usa coma decimal y punto de miles` (3,01 y 1.334), `notaCorreccion no inyecta HTML` (una fuente_url con `<script>` sale escapada o descartada); un test que el total de cards y los gráficos no cambian de valor (solo se agrega la marca).
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_render_datos.py tests/test_render_html.py -q` y `node --test plantilla/tests/*.test.*` → FAIL.
+- [ ] **Step 3: Implement.** La tabla de proyectos muestra el MWh con el símbolo "†" pegado y el texto de `notaCorreccion` como `title` y en el pie de la tabla ("† Capacidad corregida respecto al mapa de ACERA; ver nota al pasar el cursor"); el símbolo solo aparece en proyectos corregidos. Sin datos internos nuevos: la versión sin interno lleva la misma marca.
+- [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A src plantilla tests && git commit -m "dashboard: marca de valor corregido con el MWh del mapa y la fuente"`.
