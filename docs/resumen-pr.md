@@ -257,6 +257,55 @@ _Ninguno._
 - P0127 BESS Sol de Los Andes · Sol de Los Andes SpA · Atacama · 448,5 MWh
 - … y 143 más en pendientes.json
 
+## Sospechas sin confirmar (44)
+
+Duración (MWh / MW) fuera de lo plausible y sin corrección registrada: ver `corregir-capacidad`.
+
+- P0690 Parque Fotovoltaico Altos del Sol · 5,317 MWh · duración 0,005 h
+- P0098 BESS Elena Fase I · 3,01 MWh · duración 0,007 h
+- P0258 Delva Subestación, Transmisión y Almacenamiento · 2,64 MWh · duración 0,006 h
+- P0111 BESS Lo Prado · 2,544 MWh · duración 0,005 h
+- P0853 Parque Fotovoltaico Peuco · 2,4 MWh · duración 0,008 h
+- P1700 Sistema de Almacenamiento de Energía BESS Amanecer · 2,4 MWh · duración 0,006 h
+- P0867 Parque Fotovoltaico Ramaditas · 2,16 MWh · duración 0,006 h
+- P0887 Parque Fotovoltaico Sol de Algarrobal · 2,16 MWh · duración 0,0048 h
+- P1718 Sistema de Almacenamiento de Energía Polaris · 1,906 MWh · duración 0,005 h
+- P1716 Sistema de Almacenamiento de Energía Kanut · 1,905 MWh · duración 0,005 h
+- P0872 Parque Fotovoltaico Rinconada Solar · 1,8 MWh · duración 0,006 h
+- P0931 Parque Híbrido Eólico y Solar Vientos de Taltal · 1,8 MWh · duración 0,005 h
+- P1710 Sistema de Almacenamiento de Energía BESS y Línea de Transmisión - Imilac · 1,8 MWh · duración 0,005 h
+- P1720 Sistema de almacenamiento de energía por baterías BESS Las Cañas · 1,6 MWh · duración 0,004 h
+- P0489 Línea de Transmisión y Central BESS Lena · 1,596 MWh · duración 0,00532 h
+- P0481 Línea de Transmisión y Central BESS Halcón 20 · 1,59 MWh · duración 0,0053 h
+- P1698 Sistema de Almacenamiento de Energía Altair · 1,58 MWh · duración 0,005 h
+- P0721 Parque Fotovoltaico Ckoirama Solar · 1,5 MWh · duración 0,005 h
+- P1671 Sandstone BESS IV · 1,5 MWh · duración 0,005 h
+- P1736 Sistema de Almacenamiento de Energía y Línea de Transmisión Eléctrica BESS Metropolitana · 1,48 MWh · duración 0,00444 h
+- P0491 Línea de Transmisión y Central de Almacenamiento Black BESS · 1,4 MWh · duración 0,004 h
+- P0732 Parque Fotovoltaico Cristales · 1,36 MWh · duración 0,004 h
+- P0932 Parque Híbrido Pampas · 1,36 MWh · duración 0,004 h
+- P0991 Parque Solar Fotovotaico Tarapacá (Ex Parque Solar Fotovoltaico Tirana Oeste) · 1,344 MWh · duración 0,004 h
+- P0096 BESS DUNE · 1,334 MWh · duración 0,00436 h
+- P0906 Parque Fotovoltaico Víctor Jara · 1,3 MWh · duración 0,0065 h
+- P1539 Proyecto Algarrobal 200 MW · 1,3 MWh · duración 0,0065 h
+- P0818 Parque Fotovoltaico Los Durmientes · 1,277 MWh · duración 0,005 h
+- P1712 Sistema de almacenamiento de energía con baterías - BESS La Isla · 1,25 MWh · duración 0,005 h
+- P0816 PARQUE FOTOVOLTAICO LOS BOLDOS · 1,236 MWh · duración 0,0049 h
+- P0713 Parque Fotovoltaico Celda Solar · 1,2 MWh · duración 0,005 h
+- P0837 Parque Fotovoltaico Monterrico Solar · 1,2 MWh · duración 0,006 h
+- P1695 Sistema de Almacenamiento de Energía Águila Mora · 1,2 MWh · duración 0,004 h
+- P1705 Sistema de Almacenamiento de Energía (BESS) en Subestación Eléctrica Los Changos, Ríos de Ribagorda · 1,125 MWh · duración 0,005 h
+- P1076 PFV Gabriela + BESS · 1,1 MWh · duración 0,005 h
+- P0846 Parque Fotovoltaico Pampino · 1,02 MWh · duración 0,006 h
+- P0124 BESS Parque Fotovoltaico Malgarida II · 1 MWh · duración 0,005 h
+- P0801 Parque Fotovoltaico Lagunillas 94,5 MW y Línea Eléctrica Lagunillas - La Ruca 220 kV · 1 MWh · duración 0,004 h
+- P0866 Parque Fotovoltaico Radal Solar · 1 MWh · duración 0,005 h
+- P0919 Parque Fotovoltaico Zaldivar · 1 MWh · duración 0,004 h
+- P1131 Planta de Almacenamiento de Energía BESS HUAÑIL · 1 MWh · duración 0,005 h
+- P0788 Parque Fotovoltaico Inambú · 441 MWh · duración 21 h
+- P0596 Optimización Planta Solar Sol del Loa · 10,4 MWh · duración 0,0163 h
+- P0087 BESS Cochrane · 4 MWh · duración 0,2 h
+
 ## Avisos de los datos (0)
 
 _Ninguno._
