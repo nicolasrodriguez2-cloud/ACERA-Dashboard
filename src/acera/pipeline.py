@@ -11,7 +11,7 @@ import shutil
 import tempfile
 from collections import Counter
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from acera import capacidades, cruces, registro
@@ -206,7 +206,8 @@ def procesar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None =
     tmp = Path(tempfile.mkdtemp(prefix=TMP_PREFIJO, dir=raiz))
     try:
         try:
-            resultado = _construir(raiz, tmp, ent, hoy, plantilla, previos_diff, previos_ids)
+            resultado = _construir(raiz, tmp, ent, hoy, plantilla, previos_diff, previos_ids,
+                                   base_diff)
         except ValueError as e:  # p. ej. una región que los alias no resuelven
             raise ErrorDatos([str(e)]) from e
         _publicar(tmp, raiz)
@@ -275,21 +276,44 @@ def _avisos_datos(ent: Entradas, regs: list[Registro]) -> list[str]:
     return avisos
 
 
-def _cruces_del_pr(raiz: Path, config: dict, regs_crudos: list[Registro],
-                   hoy: date) -> tuple[list[cruces.Cruce], list[cruces.Cruce]]:
-    """(nuevos, perdidos) de `datos/cruces.csv` para el resumen del PR: los nuevos son los
-    evaluados en el mes de `hoy` (el PR es mensual: `datos/AAAA-MM`); los perdidos, los que el
-    registro y el mapa crudo de ahora ya no sostienen (`cruces.ya_no_se_sostienen`). No cambia ni
-    borra nada del archivo. Un `cruces.csv`, `registro_ministerio.csv` o `grupos.csv` dañado
-    detiene la corrida con un mensaje claro."""
+DIAS_CRUCE_NUEVO = 45  # sin base de main: "nuevos" son los evaluados en los últimos 45 días
+
+
+def _cruces_de_main(raiz: Path, base_diff: Path | None) -> list[cruces.Cruce] | None:
+    """Los cruces del `datos/cruces.csv` de main (`base_diff` es su `estado/`), [] si main no tiene
+    el archivo (o está dañado: todo cuenta como nuevo), o None si no hay una base aparte de la raíz
+    (`base_diff` omitido o el propio `estado/`)."""
+    if base_diff is None or Path(base_diff).resolve() == (raiz / "estado").resolve():
+        return None
+    try:
+        return cruces.cargar(Path(base_diff).parent)
+    except ValueError:
+        return []
+
+
+def _cruces_del_pr(raiz: Path, config: dict, regs_crudos: list[Registro], hoy: date,
+                   base_diff: Path | None = None
+                   ) -> tuple[list[cruces.Cruce], list[cruces.Cruce]]:
+    """(nuevos, perdidos) de `datos/cruces.csv` para el resumen del PR. Nuevos: los cruces que no
+    están en el `datos/cruces.csv` de main (junto a `base_diff`); sin esa base, los evaluados en los
+    últimos `DIAS_CRUCE_NUEVO` días respecto de `hoy`. No dependen del mes calendario: una resubida
+    el mes siguiente a la rama abierta los lista igual. Perdidos: los que el registro y el mapa
+    crudo de ahora ya no sostienen (`cruces.ya_no_se_sostienen`). No cambia ni borra nada del
+    archivo. Un `cruces.csv`, `registro_ministerio.csv` o `grupos.csv` dañado detiene la corrida con
+    un mensaje claro."""
     todos = o_error("datos/cruces.csv", lambda: cruces.cargar(raiz))
     if not todos:
         return [], []
     filas = o_error("datos/registro_ministerio.csv", lambda: registro.cargar(raiz))
     grupos = o_error("datos/grupos.csv", lambda: cruces.cargar_grupos(raiz))
-    mes = hoy.isoformat()[:7]
-    return ([c for c in todos if c.fecha[:7] == mes],
-            cruces.ya_no_se_sostienen(raiz, filas, regs_crudos, grupos, config))
+    de_main = _cruces_de_main(raiz, base_diff)
+    if de_main is None:
+        desde = (hoy - timedelta(days=DIAS_CRUCE_NUEVO)).isoformat()
+        nuevos = [c for c in todos if c.fecha >= desde]
+    else:
+        conocidos = {cruces._clave(c) for c in de_main}
+        nuevos = [c for c in todos if cruces._clave(c) not in conocidos]
+    return nuevos, cruces.ya_no_se_sostienen(raiz, filas, regs_crudos, grupos, config)
 
 
 def _capacidades_del_pr(raiz: Path, config: dict, regs: list[Registro],
@@ -316,7 +340,8 @@ def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[R
                           cmp: dict, revividos: list[str], avisos: list[str], hoy: date,
                           pares: dict[int, str], aplicadas: list[capacidades.Correccion],
                           obsoletas: list[capacidades.Correccion],
-                          regs_crudos: list[Registro]) -> tuple[list[dict], str]:
+                          regs_crudos: list[Registro],
+                          base_diff: Path | None = None) -> tuple[list[dict], str]:
     """`pendientes.json` y `docs/resumen-pr.md`; los comparten `procesar` y `render` para que
     lo que lee Claude y lo que ve la dueña salgan siempre de los mismos datos.
 
@@ -332,7 +357,7 @@ def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[R
     pendientes = generar_pendientes(regs, ent.publicos, cmp, hoy, umbral,
                                     orden_estados=ent.config["estados"])
     copiadas, alteradas = filas_con_copia(raiz, ent.publicos)
-    cruces_nuevos, cruces_perdidos = _cruces_del_pr(raiz, ent.config, regs_crudos, hoy)
+    cruces_nuevos, cruces_perdidos = _cruces_del_pr(raiz, ent.config, regs_crudos, hoy, base_diff)
     distintas, confirmadas_ok, por_corregir, dos_filas = _capacidades_del_pr(
         raiz, ent.config, regs, hoy)
     texto = resumen_pr(
@@ -350,7 +375,8 @@ def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[R
 
 
 def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
-               previos_diff: list[Registro], previos_ids: list[Registro]) -> Resultado:
+               previos_diff: list[Registro], previos_ids: list[Registro],
+               base_diff: Path | None = None) -> Resultado:
     filas = ent.filas
     regs, pares, cmp, revividos = _comparacion(ent, previos_diff, previos_ids)
     resumen = totales(filas)  # de las filas crudas: lo que compara `_errores_csv` el mes siguiente
@@ -362,7 +388,7 @@ def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
     ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla, aplicadas)
     pendientes, texto_resumen = _pendientes_y_resumen(
         raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas,
-        regs_crudos)
+        regs_crudos, base_diff)
 
     escribir_estado(tmp / "estado", regs_crudos)
     _escribir(tmp / "estado" / "resumen.json",
@@ -434,7 +460,7 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None
         ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla, aplicadas)
         pendientes, texto_resumen = _pendientes_y_resumen(
             raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas,
-            regs_crudos)
+            regs_crudos, base_diff)
         destinos = [tmp]
         carpeta = _historial_del_csv(raiz)
         if carpeta is not None:

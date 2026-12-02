@@ -38,6 +38,7 @@ TITULOS_ALERTA = ("Errores", "Qué hacer")
 TAMANO_MUESTRA = 10
 MAX_GRANDES = 20
 MAX_LISTA = 200
+MIN_REVISION = 20  # lo que la dueña debe revisar (correcciones, cruces) no baja de esto al acortar
 MAX_CARACTERES = 60000  # el cuerpo de un PR admite 65 536; este tope deja margen
 MAX_CITA = 500
 MOTIVOS_SIN_ASOCIAR = {
@@ -71,14 +72,17 @@ def _proyecto(id_: str, por_id: dict[str, Registro]) -> str:
     return f"{id_} {md(r.nombre)}" if r else id_
 
 
-def _lista(items: list[str], tope: int = MAX_LISTA) -> str:
+def _lista(items: list[str], tope: int = MAX_LISTA, resto: str | None = " (están en "
+           "estado/proyectos.csv)") -> str:
     """Viñetas; pasado `tope` se resume el resto (el cuerpo de un PR admite 65 536 caracteres
-    y el primer mes todos los proyectos son nuevos)."""
+    y el primer mes todos los proyectos son nuevos). `resto` es lo que sigue a "… y N más": por
+    defecto dice dónde está el resto de los proyectos; las listas que no son de proyectos lo
+    cambian ("")."""
     if not items:
         return NINGUNO
     visibles = [f"- {i}" for i in items[:tope]]
     if len(items) > tope:
-        visibles.append(f"- … y {len(items) - tope} más (están en estado/proyectos.csv)")
+        visibles.append(f"- … y {len(items) - tope} más{resto or ''}")
     return "\n".join(visibles)
 
 
@@ -351,10 +355,11 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
     )
     secciones = [_seccion(t, c, n) for t, (c, n) in zip(TITULOS, cuerpos, strict=True)]
     nuevas = []  # tras "Proyectos grandes sin proveedor", antes de "Avisos de los datos"
+    tope_revision = max(tope, MIN_REVISION)  # límite propio: el de "nuevos" baja hasta 0
     if correcciones or obsoletas:
         items = [_correccion(c, por_id) for c in correcciones]
         items += [_obsoleta(c, por_id) for c in obsoletas]
-        nuevas.append(_seccion(TITULO_CORRECCIONES, _lista(items, tope), len(items)))
+        nuevas.append(_seccion(TITULO_CORRECCIONES, _lista(items, tope_revision, ""), len(items)))
     if sospechas:
         nuevas.append(_seccion(
             TITULO_SOSPECHAS,
@@ -366,12 +371,13 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
             TITULO_CRUCES_NUEVOS,
             "Nombres comerciales cruzados con un proyecto del mapa a través del reporte del "
             "Ministerio (`datos/cruces.csv`). Un cruce débil solo coincide por región, cifra y "
-            "grupo.\n\n" + _lista([_cruce_nuevo(c, por_id) for c in cruces_nuevos], tope),
+            "grupo.\n\n"
+            + _lista([_cruce_nuevo(c, por_id) for c in cruces_nuevos], tope_revision, ""),
             len(cruces_nuevos)))
     if cruces_perdidos:
         nuevas.append(_seccion(
             TITULO_CRUCES_PERDIDOS,
-            _lista([_cruce_perdido(c, por_id) for c in cruces_perdidos], tope),
+            _lista([_cruce_perdido(c, por_id) for c in cruces_perdidos], tope_revision, ""),
             len(cruces_perdidos)))
     if distintas or confirmadas_ok or por_corregir or dos_filas:
         accion = len(distintas) + len(por_corregir) + len(dos_filas)  # las confirmadas no piden nada
@@ -390,8 +396,10 @@ def texto_alerta(errores: list[str], hoy: date) -> str:
     """Texto del Issue `alerta-dashboard`: los errores, uno por línea."""
     lista = "\n".join(f"- {e}" for e in errores)
     return (f"# Alerta del dashboard: la corrida del {hoy.isoformat()} no generó nada\n\n"
-            "El pipeline encontró errores en los datos de entrada y **no escribió ningún "
-            "archivo**: el dashboard anterior sigue vigente.\n\n"
+            "El pipeline encontró errores en los datos de entrada y **no actualizó el "
+            "dashboard** (HTML, estado, pendientes ni resumen): el dashboard anterior sigue "
+            "vigente. Lo único que pudo cambiar es `datos/registro_ministerio.csv`, que se "
+            "rehace desde el PDF de `entrada/ministerio/`.\n\n"
             f"## {TITULOS_ALERTA[0]}\n\n{lista}\n\n"
             f"## {TITULOS_ALERTA[1]}\n\n"
             "1. Corrige el archivo que indica cada error (el CSV de `entrada/` o un CSV de "

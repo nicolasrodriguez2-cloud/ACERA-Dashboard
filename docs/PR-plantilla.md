@@ -170,8 +170,9 @@ actualiza en vez de abrir otro). Etiqueta `alerta-dashboard`, si existe en el re
 ```markdown
 # Alerta del dashboard: la corrida del AAAA-MM-DD no generó nada
 
-El pipeline encontró errores en los datos de entrada y **no escribió ningún archivo**: el
-dashboard anterior sigue vigente.
+El pipeline encontró errores en los datos de entrada y **no actualizó el dashboard** (HTML,
+estado, pendientes ni resumen): el dashboard anterior sigue vigente. Lo único que pudo cambiar es
+`datos/registro_ministerio.csv`, que se rehace desde el PDF de `entrada/ministerio/`.
 
 ## Errores
 

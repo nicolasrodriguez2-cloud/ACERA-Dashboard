@@ -68,12 +68,7 @@ COLUMNAS = tuple(f.name for f in fields(Correccion))
 _NUMERICAS = ("mwh_mapa", "mwh_corregido", "factor", "duracion_antes", "duracion_despues")
 
 
-def formato(valor: float) -> str:
-    """Cifra al estilo del reporte: "3.010" y "3,01" (punto de miles, coma decimal)."""
-    entero, _, dec = f"{valor:,.3f}".partition(".")
-    dec = dec.rstrip("0")
-    entero = entero.replace(",", ".")
-    return f"{entero},{dec}" if dec else entero
+formato = _cruces.formato_mwh  # una sola función de formato de cifras (ver `cruces`)
 
 
 def banda(config: dict) -> tuple[float, float, float, float]:
@@ -171,8 +166,12 @@ def _fallos_de_factor(c: Correccion, confirmadas: dict[str, tuple[float | None, 
     if any(math.isclose(c.factor, f, rel_tol=1e-9) for f in FACTORES):
         return [] if esperado else [detalle]
     confirmada = (confirmadas or {}).get(c.id_proyecto)
-    if confirmada is None or not _cerca(confirmada[1], c.mwh_corregido, TOLERANCIA_FACTOR):
+    if confirmada is None:
         return [f"factor {c.factor:g} inválido: {MENSAJE_FACTOR_LIBRE}"]
+    if not _cerca(confirmada[1], c.mwh_corregido, TOLERANCIA_FACTOR):
+        return [f"factor {c.factor:g} inválido: la confirmación de la persona dueña en "
+                f"{CSV_CONFIRMADAS.as_posix()} ({formato(confirmada[1])} MWh) no coincide con el "
+                f"MWh propuesto ({formato(c.mwh_corregido)} MWh)"]
     if _cerca(c.factor, 1.0, TOLERANCIA_FACTOR):
         return [f"factor {c.factor:g} inválido: no cambia el MWh del mapa (el factor libre es una "
                 "corrección, no una confirmación)"]

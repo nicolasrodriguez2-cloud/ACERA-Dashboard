@@ -1519,7 +1519,7 @@ def test_las_salinas_confirmada_sin_correccion(raiz, correr, capsys):
     assert main(["cruzar-nombres", "--nombre", "Sistema de Almacenamiento BESS Copihue Nuevo",
                  "--raiz", str(raiz)]) == 0
     codigo, _, err = corregir(raiz, capsys, "--id", id_, "--mwh", "400", "--fuente-url", URL_REPORTE)
-    assert codigo == 1 and "falta confirmación" in err
+    assert codigo == 1 and "no coincide con el MWh propuesto" in err and "falta confirmación" not in err
     assert not (raiz / "datos" / "correcciones_mwh.csv").exists()
 
 
@@ -1631,6 +1631,48 @@ def test_resumen_pr_lista_cruces_nuevos_y_los_que_ya_no_se_sostienen(raiz, corre
     assert "(2)" in perdidos and "«Epsilon»" in perdidos and "«Epsilon Almacenamiento»" in perdidos
     assert "P0005 Epsilon Almacenamiento" in perdidos
     assert leer(raiz, "datos/cruces.csv").count("P0005") == 2  # nada se borra
+
+
+def test_cruces_nuevos_no_dependen_del_mes_calendario_de_hoy(raiz, correr):
+    """Sin base de main, "nuevos" son los de los últimos 45 días: una resubida en enero de la rama
+    abierta de noviembre sigue listándolos."""
+    from acera import cruces
+    con_registro(raiz)
+    cruces.guardar(raiz, _cruce_de_epsilon())  # fecha 2026-11-30
+    cruces.guardar(raiz, _cruce_de_epsilon(nombre_comercial="Epsilon Almacenamiento", fecha="2026-09-15"))
+    assert correr(raiz, "procesar", fecha="2027-01-02")[0] == 0  # 33 días después; el otro, 109
+    nuevos = seccion(leer(raiz, "docs/resumen-pr.md"), "Cruces nuevos (revisar)")
+    assert "(1)" in nuevos and "«Epsilon»" in nuevos and "«Epsilon Almacenamiento»" not in nuevos
+    assert correr(raiz, "procesar", fecha="2026-12-30")[0] == 0
+    assert "(1)" in seccion(leer(raiz, "docs/resumen-pr.md"), "Cruces nuevos (revisar)")
+
+
+def _base_de_main(raiz: Path, tmp_path: Path, cruces_csv: str | None) -> Path:
+    """Una copia de `estado/` como la de main (en `base/estado`), con su `datos/cruces.csv`."""
+    base = tmp_path / "base"
+    shutil.copytree(raiz / "estado", base / "estado")
+    if cruces_csv is not None:
+        (base / "datos").mkdir()
+        (base / "datos" / "cruces.csv").write_text(cruces_csv, encoding="utf-8")
+    return base
+
+
+def test_cruces_nuevos_son_los_que_no_estan_en_el_cruces_csv_de_main(raiz, correr, tmp_path):
+    from acera import cruces
+    con_registro(raiz)
+    cruces.guardar(raiz, _cruce_de_epsilon())
+    ya_en_main = leer(raiz, "datos/cruces.csv")
+    cruces.guardar(raiz, _cruce_de_epsilon(nombre_comercial="Epsilon Almacenamiento"))  # hoy mismo
+    base = _base_de_main(raiz, tmp_path, ya_en_main)
+    for fecha in (FECHA, "2027-03-01"):  # el mes calendario de hoy da igual
+        codigo = correr(raiz, "procesar", "--base-diff", str(base / "estado"), fecha=fecha)[0]
+        assert codigo == 0
+        nuevos = seccion(leer(raiz, "docs/resumen-pr.md"), "Cruces nuevos (revisar)")
+        assert "(1)" in nuevos and "«Epsilon Almacenamiento»" in nuevos and "«Epsilon»" not in nuevos
+    # main sin cruces.csv: todos son nuevos
+    (base / "datos" / "cruces.csv").unlink()
+    assert correr(raiz, "procesar", "--base-diff", str(base / "estado"), fecha="2027-03-01")[0] == 0
+    assert "(2)" in seccion(leer(raiz, "docs/resumen-pr.md"), "Cruces nuevos (revisar)")
 
 
 def test_resumen_pr_sin_cruces_no_trae_las_secciones(raiz, correr):

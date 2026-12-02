@@ -230,7 +230,8 @@ def test_factor_libre_sin_plantilla_de_reporte_en_la_config_se_rechaza():
 def test_factor_libre_rechaza_si_el_registro_no_coincide_con_lo_confirmado():
     # la persona dueña confirmó 90: el 80 del registro no es lo confirmado
     assert capacidades.validar_correccion(copihue(), 20, CONFIG, {"P0088": (20.0, 90.0)}) == [
-        f"factor 0.8 inválido: {MENSAJE_FACTOR}"]
+        "factor 0.8 inválido: la confirmación de la persona dueña en "
+        "datos/capacidades_confirmadas.csv (90 MWh) no coincide con el MWh propuesto (80 MWh)"]
     # lo confirmado y lo corregido coinciden, pero la línea del registro dice otra cifra
     fallos = capacidades.validar_correccion(
         copihue(cita=CITA_COPIHUE.replace("80 MWh", "60 MWh")), 20, CONFIG, CONFIRMA_COPIHUE)

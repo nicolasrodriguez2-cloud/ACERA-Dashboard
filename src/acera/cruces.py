@@ -164,16 +164,18 @@ def _contiene(texto_norm: str, patron_norm: str) -> bool:
     return bool(patron_norm) and f" {patron_norm} " in f" {texto_norm} "
 
 
-def _formato_mwh(valor: float) -> str:
-    entero, _, dec = f"{valor:,.2f}".partition(".")
-    entero = entero.replace(",", ".")
+def formato_mwh(valor: float) -> str:
+    """Cifra al estilo del reporte: "3.010" y "3,01" (punto de miles, coma decimal, hasta 3
+    decimales). La única función de formato de cifras: la usan las citas, los avisos y el PR."""
+    entero, _, dec = f"{valor:,.3f}".partition(".")
     dec = dec.rstrip("0")
+    entero = entero.replace(",", ".")
     return f"{entero},{dec}" if dec else entero
 
 
 def _cita(f: FilaRegistro) -> str:
     nombre = f"{f.nombre} (Ex-{f.nombre_anterior})" if f.nombre_anterior else f.nombre
-    return f"{nombre} | {f.grupo} | {f.region} | {f.comuna} | {_formato_mwh(f.mwh)} MWh"
+    return f"{nombre} | {f.grupo} | {f.region} | {f.comuna} | {formato_mwh(f.mwh)} MWh"
 
 
 def _ancla_grupo(titular_norm: str, grupo: str, grupos: dict[str, tuple[str, ...]],

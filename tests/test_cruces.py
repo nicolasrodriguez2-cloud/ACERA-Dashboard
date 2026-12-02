@@ -116,6 +116,13 @@ def test_la_pista_de_mwh_de_la_fuente_usa_tolerancia_cifras():
                               config={**CONFIG, "tolerancia_cifras": 0.2}), cruces.Cruce)
 
 
+def test_una_sola_funcion_de_formato_de_cifras():
+    from acera import capacidades
+    assert capacidades.formato is cruces.formato_mwh
+    assert cruces.formato_mwh(3010.0) == "3.010" and cruces.formato_mwh(643.875) == "643,875"
+    assert cruces._cita(fila("BESS X", "G", "Atacama", "C", 643.875)).endswith("| 643,875 MWh")
+
+
 def test_dos_candidatos_no_cruzan():
     otro = proyecto("P0807", "BESS Santa Rosa", "Otra SpA", "O'Higgins", 590.0)
     assert evaluar("Observatorio del Verano", proyectos=MAPA + [otro]) == "candidatos_multiples"
@@ -269,6 +276,12 @@ def test_mes_de_url_es_lo_inverso_de_la_url_de_la_fuente():
     assert cruces.mes_de_url(CONFIG, "https://otro.cl/nota.html") is None
     assert cruces.mes_de_url(CONFIG, url.replace("octubre", "brumario")) is None
     assert cruces.mes_de_url({}, url) is None
+
+
+def test_mes_de_url_no_acepta_digitos_no_ascii():
+    url = cruces._url_fuente(CONFIG, "2026-10")
+    assert cruces.mes_de_url(CONFIG, url.replace("2026", "٢٠٢٦")) is None
+    assert not cruces._mes_valido("٢٠٢٦-١٠")
 
 
 def _con_estado(raiz, proyectos):

@@ -1,4 +1,5 @@
 """Texto del PR: tablas seguras, tope de tamaño y avisos de datos."""
+import re
 from datetime import date
 
 from acera import resumen
@@ -260,6 +261,32 @@ def test_las_secciones_de_cruces_respetan_el_tope_de_caracteres():
     assert resumen.TITULO_CRUCES_NUEVOS in texto
 
 
+def test_correcciones_y_cruces_no_dicen_que_el_resto_esta_en_estado_proyectos():
+    cruces = [cruce(f"P{n:04d}", f"Nombre {n}") for n in range(1, 301)]
+    corregidas = [correccion(f"P{n:04d}") for n in range(1, 301)]
+    nuevos = {"nuevos": [f"P{n:04d}" for n in range(1, 301)], "retirados": [],
+              "cambios_estado": [], "posibles_renombres": []}
+    texto = armar([reg(n) for n in range(1, 301)], cmp=nuevos, cruces_nuevos=cruces,
+                  cruces_perdidos=cruces, correcciones=corregidas)
+    for titulo, n in ((resumen.TITULO_CRUCES_NUEVOS, 300), (resumen.TITULO_CRUCES_PERDIDOS, 300),
+                      (resumen.TITULO_CORRECCIONES, 300)):
+        cuerpo = cuerpo_de(texto, titulo, n)
+        assert re.search(r"- … y \d+ más\n", cuerpo) and "estado/proyectos.csv" not in cuerpo, titulo
+    nuevos_cuerpo = cuerpo_de(texto, "Proyectos nuevos", 300)  # esta lista sí está en el estado
+    assert re.search(r"- … y \d+ más \(están en estado/proyectos.csv\)", nuevos_cuerpo)
+
+
+def test_correcciones_y_cruces_tienen_su_propio_limite_cuando_el_resumen_se_acorta():
+    """Con un resumen enorme el tope de las listas de "nuevos" baja a 5, pero lo que la dueña debe
+    revisar (correcciones y cruces) no baja de MIN_REVISION."""
+    muchos = [f"P{n:04d}" for n in range(1, 3000)]
+    nuevos = {"nuevos": muchos, "retirados": [], "cambios_estado": [], "posibles_renombres": []}
+    cruces = [cruce(f"P{n:04d}", f"Nombre {n}") for n in range(1, 31)]
+    texto = armar([reg(n) for n in range(1, 3000)], cmp=nuevos, cruces_nuevos=cruces)
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CRUCES_NUEVOS, 30)
+    assert cuerpo.count("\n- ") >= resumen.MIN_REVISION
+
+
 # --- capacidades distintas (mapa frente a registro) --------------------------------------------
 
 DISTINTAS = [("P0001", "BESS Las Salinas", 800.0, 200.0, 4.0),
@@ -350,3 +377,12 @@ def test_las_capacidades_distintas_respetan_el_tope_de_caracteres():
     assert len(texto) < resumen.MAX_CARACTERES
     assert resumen.TITULO_DISTINTAS in texto
     assert "… y " in texto
+
+
+def test_la_alerta_no_promete_que_no_se_escribio_ningun_archivo():
+    """`registro.actualizar` escribe `datos/registro_ministerio.csv` antes de la publicación: la
+    alerta solo promete que el dashboard anterior sigue vigente."""
+    texto = resumen.texto_alerta(["algo falló"], HOY)
+    assert "no escribió ningún archivo" not in texto
+    assert "no actualizó el dashboard" in texto and "sigue vigente" in texto
+    assert "datos/registro_ministerio.csv" in texto
