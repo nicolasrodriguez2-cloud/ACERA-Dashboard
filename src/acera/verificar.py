@@ -519,14 +519,20 @@ def ejecutar(raiz: Path, desde: date | None, sesion: Sesion, out: TextIO, err: T
     """`verificar-datos`: imprime los fallos (uno por línea) y devuelve 1 si hay alguno. Las
     diferencias de cifras con el proyecto nombrado en la cita no son fallos: se imprimen como
     `aviso: ...` y quedan en `datos/avisos_verificacion.csv`, donde las filas verificadas en esta
-    corrida reemplazan a las anteriores (las que ya no avisan se quitan) y las demás se conservan."""
+    corrida reemplazan a las anteriores (las que ya no avisan se quitan); las demás se conservan
+    mientras su fila siga confirmada en `datos/proveedores.csv` con el mismo valor y la misma URL."""
     avisos: list[AvisoCifras] = []
     verificadas: set[tuple[str, str, str, str]] = set()
     try:
         previos = o_error("datos/avisos_verificacion.csv", lambda: cargar_avisos(raiz))
         fallos = verificar_publicos(raiz, desde, sesion, err, hoy=hoy, avisos=avisos,
                                     verificadas=verificadas)
-        guardar_avisos(raiz, [a for a in previos if a.clave not in verificadas] + avisos)
+        # una fila ya no confirmada, o cuyo valor/URL cambió, no deja un aviso huérfano
+        vigentes = {(d.id_proyecto, d.campo, d.valor, d.fuente_url) for d in o_error(
+            "datos/proveedores.csv", lambda: cargar_proveedores(raiz / "datos" / "proveedores.csv"))
+            if d.estado == "confirmado"}
+        conservados = [a for a in previos if a.clave not in verificadas and a.clave in vigentes]
+        guardar_avisos(raiz, list({a.clave: a for a in [*conservados, *avisos]}.values()))
     except ErrorDatos as e:
         for error in e.errores:
             print(f"ACERA: {error}", file=err)

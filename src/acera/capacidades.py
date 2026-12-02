@@ -361,7 +361,9 @@ def _oficiales_del_registro(raiz: Path, config: dict):
     `datos/registro_ministerio.csv` de ese mes, con el MWh corregido y un cruce fuerte de esa línea).
     Así `validar` no deja pasar un factor libre o un factor 1000 con una cita que no sale del
     registro (sea cual sea su `tipo_fuente`: una URL del Ministerio con tipo prensa o empresa es un
-    error). Los cruces cuentan con la fuerza que tienen HOY (`cruces.vigentes`). Las demás
+    error). Aquí se usan los cruces guardados, no los de hoy: si el registro o el mapa cambian y
+    el cruce deja de re-evaluar, una corrección ya registrada no frena el mes (R13: la deriva va
+    al PR); `verificar-datos` sí exige la fuerza de hoy (`cruces.vigentes`). Las demás
     correcciones no se tocan. Un registro o `cruces.csv` dañado cuenta como
     vacío (lo informan sus propios errores): la corrección falla igual."""
     from acera import verificar  # import tardío: verificar importa este módulo
@@ -370,7 +372,7 @@ def _oficiales_del_registro(raiz: Path, config: dict):
     except ValueError:
         filas = []
     try:
-        cruzados = _cruces.vigentes_de(raiz)  # con la fuerza de hoy, no la guardada
+        cruzados = _cruces.cargar(raiz)  # lo guardado: la deriva del mapa no detiene `validar`
     except ValueError:
         cruzados = []
     tolerancia = _cruces.tolerancia_cifras(config)

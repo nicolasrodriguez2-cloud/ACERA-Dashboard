@@ -374,15 +374,19 @@ def test_errores_url_del_ministerio_con_otro_tipo_de_fuente_se_rechaza(tmp_path)
                for p in capacidades.errores(tmp_path)), capacidades.errores(tmp_path)
 
 
-def test_errores_oficial_con_cruce_guardado_fuerte_pero_debil_hoy_se_rechaza(tmp_path):
-    """R13: editar `fuerza` a mano en cruces.csv no convierte un cruce débil en fuerte."""
-    from acera import cruces
-    f, url = copihue_en_disco(tmp_path, cruce_fuerza="debil")
-    ruta = tmp_path / "datos" / "cruces.csv"
-    ruta.write_text(ruta.read_text(encoding="utf-8").replace(",debil,", ",fuerte,"), encoding="utf-8")
+def test_errores_oficial_ya_registrada_no_se_detiene_por_deriva_del_registro(tmp_path):
+    """R13: llega un registro de otro mes sin la fila de Copihue (o con otro nombre): el cruce ya no
+    re-evalúa hoy, pero una corrección válida ya registrada no frena `validar` (lo cobra el PR y
+    `verificar-datos`)."""
+    from dataclasses import replace
+    from acera import cruces, registro as reg_mod
+    f, url = copihue_en_disco(tmp_path)
     capacidades.guardar(tmp_path, copihue(fuente_url=url, cita=cruces._cita(f)))
     _confirmar_copihue(tmp_path)
-    assert any("no hay un cruce fuerte" in p and "P0088" in p for p in capacidades.errores(tmp_path))
+    assert capacidades.errores(tmp_path) == []
+    reg_mod._guardar(tmp_path, [f, replace(f, mes="2026-11", nombre="BESS Otra Cosa")])
+    assert capacidades.errores(tmp_path) == []
+    assert cruces.vigentes_de(tmp_path) == []  # y el consumidor estricto sí lo ve
 
 
 def test_errores_oficial_de_factor_1000_editado_a_mano_tambien_se_comprueba(tmp_path):

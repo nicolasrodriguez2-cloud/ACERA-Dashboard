@@ -1461,13 +1461,15 @@ def test_verificar_datos_escribe_el_archivo_de_avisos_y_lo_reemplaza(raiz, capsy
              "aviso": "aviso viejo", "fecha": "2026-01-01"}
     with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{PAGINA_GRAN_TENO}</p>")}) as srv:
         url = srv.url("/n")
-        escribir_proveedores(raiz, [fila_cli_gran_teno(url)])
+        # la otra fila existe pero es anterior a --desde: no se verifica en esta corrida
+        escribir_proveedores(raiz, [fila_cli_gran_teno(url), fila(
+            "http://otra/x", id_proyecto="P0001", campo="epc", valor="Tesla", fecha="2026-01-01")])
         ruta = raiz / "datos" / "avisos_verificacion.csv"
         with open(ruta, "w", encoding="utf-8", newline="") as f:  # una fila de esta corrida y otra no
             w = csv.DictWriter(f, fieldnames=COLUMNAS_AVISOS)
             w.writeheader()
             w.writerows([otra, {**vieja, "fuente_url": url}])
-        codigo, out, err = verificar(capsys, raiz)
+        codigo, out, err = verificar(capsys, raiz, "--desde", "2026-06-01")
     assert codigo == 0, out + err
     lineas = [l for l in out.splitlines() if l.startswith("aviso: ")]
     assert len(lineas) == 1 and lineas[0].startswith("aviso: P0102 bateria BYD: cifras de la fuente (")
@@ -1497,6 +1499,21 @@ def test_las_filas_ya_sin_aviso_se_quitan_del_archivo(raiz, capsys):
     assert codigo == 0 and out == "", out + err
     assert "0 fila(s) con aviso de cifras" in err
     assert leer_avisos(raiz) == []
+
+
+def test_un_aviso_cuya_fila_ya_no_esta_confirmada_se_quita(raiz, capsys):
+    """Si la dueña cambia el valor o la URL de la fila, o la pasa a sin_dato, su aviso no queda
+    huérfano en el archivo; y dos filas con la misma clave no duplican el aviso."""
+    con_gran_teno(raiz)
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{PAGINA_GRAN_TENO}</p>")}) as srv:
+        url = srv.url("/n")
+        escribir_proveedores(raiz, [fila_cli_gran_teno(url), fila_cli_gran_teno(url)])
+        assert verificar(capsys, raiz)[0] == 0
+        assert [(a["id_proyecto"], a["valor"]) for a in leer_avisos(raiz)] == [("P0102", "BYD")]
+        # la fila cambia de proveedor: el aviso de BYD ya no corresponde a ninguna fila
+        escribir_proveedores(raiz, [fila_cli_gran_teno(url, valor="Huawei")])
+        verificar(capsys, raiz, "--desde", "2999-01-01")  # nada que verificar en esta corrida
+    assert all(a["valor"] != "BYD" for a in leer_avisos(raiz))
 
 
 def test_una_fila_que_no_se_pudo_verificar_conserva_su_aviso(raiz, capsys):
