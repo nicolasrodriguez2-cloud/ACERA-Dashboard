@@ -7,12 +7,13 @@ import re
 import shutil
 import subprocess
 import sys
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
 import pytest
 
-from acera import fuentes, resumen
+from acera import capacidades, fuentes, resumen
 from acera.cli import main
 from acera.comparar import validar
 from acera.datos import Dato
@@ -1033,3 +1034,375 @@ def test_render_sin_historial_con_el_mismo_csv_no_toca_historial(raiz, correr):
     assert '"mw": 85.0' in leer(raiz, "dashboard.html") and "Sacyr" in leer(raiz, "dashboard.html")
     assert (raiz / "historial/2026-11/dashboard.html").read_bytes() == antes
     assert not (raiz / "historial" / "2026-12").exists()
+
+
+# --- correcciones de capacidad ------------------------------------------------------------------
+
+URL_PRENSA = "https://prensa.example/epsilon-500-mwh"
+CITA_EPSILON = "El sistema Epsilon Almacenamiento de Titular Epsilon tendrá 500 MWh de capacidad"
+ERROR_DE_UNIDAD = ('"","100","500"', '"","100","0,5"')  # Epsilon: 0,005 h en el mapa
+
+
+def con_error_de_unidad(raiz: Path) -> None:
+    editar(raiz, CSV, *ERROR_DE_UNIDAD)
+
+
+def registrar_correccion(raiz: Path, id_: str = "P0005", **cambios) -> capacidades.Correccion:
+    c = capacidades.Correccion(
+        id_proyecto=id_, mwh_mapa=0.5, mwh_corregido=500.0, factor=1000.0, duracion_antes=0.005,
+        duracion_despues=5.0, fuente_url=URL_PRENSA, tipo_fuente="prensa", cita=CITA_EPSILON,
+        fecha=FECHA, fecha_fuente="2026-11-20")
+    c = replace(c, **cambios)
+    capacidades.guardar(raiz, c)
+    return c
+
+
+def sha(raiz: Path, rel: str) -> str:
+    return hashlib.sha256((raiz / rel).read_bytes()).hexdigest()
+
+
+def preparar_correccion(raiz, correr) -> str:
+    """Primer mes con el error de unidad y la corrección ya registrada; devuelve el id de Epsilon."""
+    con_error_de_unidad(raiz)
+    assert correr(raiz, "procesar")[0] == 0
+    id_ = ids_por_nombre(raiz)["Epsilon Almacenamiento"]
+    registrar_correccion(raiz, id_)
+    return id_
+
+
+def mwh_en_html(raiz: Path, nombre: str, html: str = "dashboard.html") -> float:
+    return next(p["mwh"] for p in datos_html(raiz, html)["proyectos"] if p["nombre"] == nombre)
+
+
+def test_no_se_edita_el_csv_del_mapa(raiz, correr):
+    antes = sha(raiz, CSV)
+    id_ = preparar_correccion(raiz, correr)
+    con_error = sha(raiz, CSV)
+    assert correr(raiz, "procesar")[0] == 0
+    assert sha(raiz, CSV) == con_error != antes
+    assert mwh_en_html(raiz, "Epsilon Almacenamiento") == 500.0
+    assert "0,5" in leer(raiz, CSV) and id_ == "P0005"
+    assert sha(raiz, "historial/2026-11/" + "Mapa de Proyectos ACERA.csv") == con_error
+
+
+def test_resumen_json_usa_totales_crudos(raiz, correr):
+    id_ = preparar_correccion(raiz, correr)
+    crudo = leer(raiz, "estado/resumen.json")
+    assert correr(raiz, "procesar")[0] == 0
+    assert leer(raiz, "estado/resumen.json") == crudo  # con la corrección aplicada
+    totales = json.loads(crudo)
+    assert totales["mwh_alm"] == pytest.approx(1120.5)  # 400+200+80+0,5+240+160+40: crudos
+    assert totales["mwh_alm"] == resumen_crudo(raiz)
+    assert "P0005" in leer(raiz, "estado/proyectos.csv")
+    assert "Capacidad de almacenamiento: 1.620,0 MWh" in leer(raiz, "docs/resumen-pr.md")
+    assert id_ in leer(raiz, "estado/proyectos.csv")
+
+
+def resumen_crudo(raiz: Path) -> float:
+    filas = leer_csv(raiz / CSV)
+    return sum(f.mwh or 0 for f in filas if f.tiene_almacenamiento)
+
+
+def test_procesar_no_falla_por_totales_al_corregir(raiz, correr):
+    preparar_correccion(raiz, correr)
+    for _ in range(3):  # el total corregido (+44 %) nunca se compara contra el crudo del mes anterior
+        codigo, out, _ = correr(raiz, "procesar")
+        assert codigo == 0 and "Total de" not in out
+    assert mwh_en_html(raiz, "Epsilon Almacenamiento") == 500.0
+    assert ids_por_nombre(raiz)["Epsilon Almacenamiento"] == "P0005"
+
+
+def test_estado_proyectos_queda_crudo(raiz, correr):
+    preparar_correccion(raiz, correr)
+    correr(raiz, "procesar")
+    with open(raiz / "estado" / "proyectos.csv", encoding="utf-8", newline="") as f:
+        filas = {r["nombre"]: r for r in csv.DictReader(f)}
+    assert float(filas["Epsilon Almacenamiento"]["mwh"]) == 0.5  # lo que dice el mapa
+    assert float(filas["Alfa BESS"]["mwh"]) == 400.0
+
+
+def test_pendientes_usa_mwh_corregido(raiz, correr):
+    con_error_de_unidad(raiz)
+    correr(raiz, "procesar")
+    assert "Epsilon Almacenamiento" not in [p["nombre"] for p in pendientes(raiz)
+                                           if p["motivo"] == "sin_proveedor_grande"]
+    registrar_correccion(raiz, "P0005")
+    correr(raiz, "procesar")  # segundo mes: ya no es "nuevo"
+    p = next(p for p in pendientes(raiz) if p["id"] == "P0005")
+    assert p["mwh"] == 500.0 and p["motivo"] == "sin_proveedor_grande"
+    assert [x["id"] for x in pendientes(raiz)][0] == "P0005"  # En Construcción, el mayor
+
+
+def test_resumen_pr_lista_correcciones_y_sospechas(raiz, correr):
+    con_error_de_unidad(raiz)
+    correr(raiz, "procesar")
+    md = leer(raiz, "docs/resumen-pr.md")
+    assert "## Capacidades corregidas" not in md
+    sospechas = seccion(md, "Sospechas sin confirmar")
+    assert "(1)" in sospechas and "P0005 Epsilon Almacenamiento" in sospechas
+    assert "0,5 MWh" in sospechas and "0,005 h" in sospechas
+    registrar_correccion(raiz, "P0005")
+    correr(raiz, "procesar")
+    md = leer(raiz, "docs/resumen-pr.md")
+    assert "## Sospechas sin confirmar" not in md  # ya tiene corrección
+    corregidas = seccion(md, "Capacidades corregidas (revisar)")
+    assert "(1)" in corregidas and "P0005 Epsilon Almacenamiento" in corregidas
+    for texto in ("0,5 MWh", "500 MWh", "×1000", URL_PRENSA, "prensa", CITA_EPSILON):
+        assert texto in corregidas, texto
+    assert md.index("## Proyectos grandes sin proveedor") < md.index("## Capacidades corregidas") \
+        < md.index("## Avisos de los datos")
+
+
+def test_resumen_pr_correccion_obsoleta_dice_que_ya_no_hace_falta(raiz, correr):
+    con_error_de_unidad(raiz)
+    correr(raiz, "procesar")
+    registrar_correccion(raiz, "P0005")
+    editar(raiz, CSV, *ERROR_DE_UNIDAD[::-1])  # ACERA arregló el mapa: vuelve a 500
+    editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 0.5')  # el salto es real
+    assert correr(raiz, "procesar")[0] == 0
+    corregidas = seccion(leer(raiz, "docs/resumen-pr.md"), "Capacidades corregidas (revisar)")
+    assert "P0005" in corregidas and "ya corregido en el mapa" in corregidas
+    assert mwh_en_html(raiz, "Epsilon Almacenamiento") == 500.0  # no se multiplica otra vez
+
+
+def test_resumen_pr_correccion_con_el_mapa_cambiado_dice_el_mapa_cambio(raiz, correr):
+    con_error_de_unidad(raiz)
+    correr(raiz, "procesar")
+    registrar_correccion(raiz, "P0005")
+    editar(raiz, CSV, *ERROR_DE_UNIDAD[::-1])
+    editar(raiz, CSV, '"","100","500"', '"","100","450"')  # ACERA puso otro valor
+    editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 0.5')
+    assert correr(raiz, "procesar")[0] == 0
+    corregidas = seccion(leer(raiz, "docs/resumen-pr.md"), "Capacidades corregidas (revisar)")
+    assert "el mapa cambió" in corregidas and "450 MWh" in corregidas
+    assert "ya corregido" not in corregidas and mwh_en_html(raiz, "Epsilon Almacenamiento") == 450.0
+
+
+def test_correccion_de_proyecto_retirado_avisa_en_el_pr(raiz, correr):
+    con_error_de_unidad(raiz)
+    correr(raiz, "procesar")
+    registrar_correccion(raiz, "P0005")
+    texto = leer(raiz, CSV)
+    linea = next(ln for ln in texto.splitlines(keepends=True) if "Epsilon Almacenamiento" in ln)
+    (raiz / CSV).write_text(texto.replace(linea, ""), encoding="utf-8")
+    assert correr(raiz, "procesar")[0] == 0
+    avisos = seccion(leer(raiz, "docs/resumen-pr.md"), "Avisos de los datos")
+    assert "P0005" in avisos and "retirado" in avisos
+
+
+def test_correccion_invalida_aborta_procesar_sin_escribir(raiz, correr):
+    con_error_de_unidad(raiz)
+    correr(raiz, "procesar")
+    registrar_correccion(raiz, "P0005", factor=100.0, mwh_corregido=50.0, duracion_despues=0.5,
+                         cita="Epsilon Almacenamiento tendrá 50 MWh de capacidad")
+    antes = foto(raiz)
+    codigo, out, _ = correr(raiz, "procesar")
+    assert codigo == 1 and "factor" in out and "P0005" in out
+    assert foto(raiz) == antes
+
+
+def test_errores_correcciones_factor_invalido_hace_fallar_validar(raiz, correr):
+    preparar_correccion(raiz, correr)
+    assert correr(raiz, "validar")[0] == 0
+    editar(raiz, "datos/correcciones_mwh.csv", ",1000,", ",100,")
+    codigo, out, _ = correr(raiz, "validar")
+    assert codigo == 1 and "correcciones_mwh.csv" in out and "factor" in out and "P0005" in out
+
+
+def test_render_aplica_la_correccion_y_deja_el_estado_crudo(raiz, correr):
+    con_error_de_unidad(raiz)
+    correr(raiz, "procesar")
+    registrar_correccion(raiz, "P0005")
+    codigo, out, _ = correr(raiz, "render")
+    assert codigo == 0 and "Sin cambios" not in out
+    assert mwh_en_html(raiz, "Epsilon Almacenamiento") == 500.0
+    assert mwh_en_html(raiz, "Epsilon Almacenamiento", "dashboard_sin_interno.html") == 500.0
+    assert mwh_en_html(raiz, "Epsilon Almacenamiento", "historial/2026-11/dashboard.html") == 500.0
+    assert "Capacidades corregidas" in leer(raiz, "docs/resumen-pr.md")
+    assert next(p for p in pendientes(raiz) if p["id"] == "P0005")["mwh"] == 500.0
+    with open(raiz / "estado" / "proyectos.csv", encoding="utf-8", newline="") as f:
+        assert next(float(r["mwh"]) for r in csv.DictReader(f) if r["id"] == "P0005") == 0.5
+    assert json.loads(leer(raiz, "estado/resumen.json"))["mwh_alm"] == pytest.approx(1120.5)
+    assert correr(raiz, "render")[1].strip().endswith("Sin cambios")
+
+
+# --- corregir-capacidad ------------------------------------------------------------------------
+
+URL_REPORTE = ("https://energia.gob.cl/sites/default/files/documentos/"
+               "reporte_de_proyectos_-_octubre_2026.pdf")
+
+
+def con_registro(raiz: Path, mwh: float = 500.0) -> None:
+    """Registro del Ministerio de octubre con Epsilon, y el estado ya procesado."""
+    from acera import registro
+    con_error_de_unidad(raiz)
+    editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 0.15, '
+           f'"plantilla_url_reporte": "{URL_REPORTE.replace("octubre_2026", "{mes_nombre}_{anio}")}"')
+    assert main(["procesar", "--raiz", str(raiz), "--fecha", FECHA]) == 0
+    registro._guardar(raiz, [registro.FilaRegistro(
+        mes="2026-10", nombre="Epsilon Almacenamiento", nombre_anterior="", grupo="Titular Epsilon",
+        region="Tarapacá", comuna="Pozo Almonte", mw=100.0, mwh=mwh, estado="construccion",
+        fecha_prevista="2027-03")])
+
+
+def corregir(raiz: Path, capsys, *args: str):
+    capsys.readouterr()
+    codigo = main(["corregir-capacidad", "--raiz", str(raiz), *args])
+    salida = capsys.readouterr()
+    return codigo, salida.out, salida.err
+
+
+def test_cli_corregir_capacidad_registra_con_registro_ministerio(raiz, capsys):
+    con_registro(raiz)
+    assert main(["cruzar-nombres", "--nombre", "Epsilon Almacenamiento", "--raiz", str(raiz)]) == 0
+    assert "fuerte" in capsys.readouterr().out
+    codigo, out, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "500",
+                                "--fuente-url", URL_REPORTE)
+    assert codigo == 0, err
+    assert "P0005" in out and "500" in out and URL_REPORTE in out
+    [c] = capacidades.cargar(raiz)
+    assert (c.id_proyecto, c.mwh_mapa, c.mwh_corregido, c.factor) == ("P0005", 0.5, 500.0, 1000.0)
+    assert c.tipo_fuente == "oficial" and c.fuente_url == URL_REPORTE and c.fecha == date.today().isoformat()
+    assert c.cita.startswith("Epsilon Almacenamiento | Titular Epsilon | Tarapacá") \
+        and c.cita.endswith("500 MWh")
+    assert c.duracion_antes == pytest.approx(0.005) and c.duracion_despues == pytest.approx(5.0)
+    assert capacidades.errores(raiz) == []
+    # otra vez para el mismo id: se rechaza, no se duplica
+    codigo, _, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "500", "--fuente-url", URL_REPORTE)
+    assert codigo == 1 and "ya tiene una corrección" in err
+    assert len(capacidades.cargar(raiz)) == 1
+
+
+def test_cli_corregir_capacidad_rechaza_sin_cruce_fuerte(raiz, capsys):
+    con_registro(raiz)
+    codigo, _, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "500",
+                              "--fuente-url", URL_REPORTE)
+    assert codigo == 1 and "cruce" in err and not (raiz / "datos" / "correcciones_mwh.csv").exists()
+    # un cruce débil tampoco basta
+    from acera import cruces
+    cruces.guardar(raiz, cruces.Cruce(
+        id_proyecto="P0005", nombre_comercial="Epsilon", nombre_registro="Epsilon Almacenamiento",
+        anclas=("region", "mwh", "grupo"), fuerza="debil", estado_distinto=False,
+        mes_registro="2026-10", fuente_url=URL_REPORTE, cita="Epsilon Almacenamiento | x | 500 MWh",
+        fecha=FECHA))
+    codigo, _, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "500",
+                              "--fuente-url", URL_REPORTE)
+    assert codigo == 1 and "débil" in err and not (raiz / "datos" / "correcciones_mwh.csv").exists()
+
+
+def test_cli_corregir_capacidad_rechaza_mwh_distinto_del_registro(raiz, capsys):
+    con_registro(raiz, mwh=700.0)
+    assert main(["cruzar-nombres", "--nombre", "Epsilon Almacenamiento", "--raiz", str(raiz)]) == 0
+    capsys.readouterr()
+    codigo, _, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "500",
+                              "--fuente-url", URL_REPORTE)
+    assert codigo == 1 and "registro" in err and "700" in err
+
+
+def test_cli_corregir_capacidad_con_prensa(raiz, capsys):
+    con_registro(raiz)
+    args = ("--id", "P0005", "--fuente-url", URL_PRENSA, "--tipo-fuente", "prensa",
+            "--cita", CITA_EPSILON, "--fecha-fuente", "2026-11-20")
+    codigo, out, err = corregir(raiz, capsys, *args, "--mwh", "500")
+    assert codigo == 0, err
+    [c] = capacidades.cargar(raiz)
+    assert c.tipo_fuente == "prensa" and c.cita == CITA_EPSILON and c.fecha_fuente == "2026-11-20"
+
+
+def test_cli_corregir_capacidad_rechaza_factor_100_y_cita_con_otra_cifra(raiz, capsys):
+    con_registro(raiz)
+    base = ("--id", "P0005", "--fuente-url", URL_PRENSA, "--tipo-fuente", "prensa",
+            "--fecha-fuente", "2026-11-20")
+    codigo, _, err = corregir(raiz, capsys, *base, "--mwh", "50",
+                              "--cita", "Epsilon Almacenamiento tendrá 50 MWh de capacidad")
+    assert codigo == 1 and "factor" in err
+    codigo, _, err = corregir(raiz, capsys, *base, "--mwh", "500",
+                              "--cita", "Epsilon Almacenamiento tendrá 5.000 MWh de capacidad")
+    assert codigo == 1 and "cita" in err
+    assert not (raiz / "datos" / "correcciones_mwh.csv").exists()
+
+
+def test_cli_corregir_capacidad_pide_lo_que_falta(raiz, capsys):
+    con_registro(raiz)
+    codigo, _, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "500",
+                              "--fuente-url", URL_PRENSA)
+    assert codigo == 2 and "--cita" in err
+    codigo, _, err = corregir(raiz, capsys, "--id", "P9999", "--mwh", "500",
+                              "--fuente-url", URL_PRENSA)
+    assert codigo == 1 and "P9999" in err
+    codigo, _, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "500", "--fuente-url", URL_PRENSA,
+                              "--tipo-fuente", "prensa", "--cita", CITA_EPSILON)
+    assert codigo == 2 and "--fecha-fuente" in err
+
+
+# --- ids estables con el estado crudo ------------------------------------------------------------
+
+def _dos_con_la_misma_clave(raiz: Path) -> None:
+    """Dos filas con el mismo nombre, titular y región (Alfa): A (430 MW, 3,01 MWh con error de
+    unidad) y B (430 MW, 3010 MWh)."""
+    ruta = raiz / CSV
+    texto = ruta.read_text(encoding="utf-8")
+    lineas = texto.splitlines(keepends=True)
+    alfa = next(ln for ln in lineas if ln.startswith('"Alfa BESS"'))
+    a = alfa.replace('"","100","400"', '"","430","3,01"')
+    b = alfa.replace('"","100","400"', '"","430","3010"').replace("id_expediente=9001", "id_expediente=")
+    a = a.replace("id_expediente=9001", "id_expediente=")
+    ruta.write_text(texto.replace(alfa, a + b), encoding="utf-8")
+
+
+def test_dos_proyectos_con_la_misma_clave_mantienen_sus_ids_con_una_correccion(raiz, correr):
+    _dos_con_la_misma_clave(raiz)
+    editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 0.5')
+    assert correr(raiz, "procesar")[0] == 0
+    with open(raiz / "estado" / "proyectos.csv", encoding="utf-8", newline="") as f:
+        ids = {(r["nombre"], float(r["mwh"])): r["id"]
+               for r in csv.DictReader(f) if r["nombre"] == "Alfa BESS"}
+    a, b = ids[("Alfa BESS", 3.01)], ids[("Alfa BESS", 3010.0)]
+    assert a != b
+    registrar_correccion(raiz, a, mwh_mapa=3.01, mwh_corregido=3010.0, duracion_antes=0.007,
+                         duracion_despues=7.0,
+                         cita="El sistema Alfa BESS de Titular Alfa tendrá 3.010 MWh de capacidad")
+    for _ in range(2):
+        assert correr(raiz, "procesar")[0] == 0
+        with open(raiz / "estado" / "proyectos.csv", encoding="utf-8", newline="") as f:
+            ahora = {(r["nombre"], float(r["mwh"])): r["id"]
+                     for r in csv.DictReader(f) if r["nombre"] == "Alfa BESS"}
+        assert ahora == ids
+        md = leer(raiz, "docs/resumen-pr.md")
+        assert "(1)" in seccion(md, "Capacidades corregidas (revisar)")
+        assert "ya corregido" not in md and "ya no hace falta" not in md
+
+
+# --- caso Elena de punta a punta -----------------------------------------------------------------
+
+def test_caso_elena_de_punta_a_punta_por_el_cli(raiz, capsys):
+    """430 MW y 3,01 MWh en el mapa; el registro del Ministerio dice 3.010 MWh."""
+    from acera import registro
+    editar(raiz, CSV, '"","100","500"', '"","430","3,01"')  # Epsilon hace de Elena
+    editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 0.15, '
+           f'"plantilla_url_reporte": "{URL_REPORTE.replace("octubre_2026", "{mes_nombre}_{anio}")}"')
+    assert main(["procesar", "--raiz", str(raiz), "--fecha", FECHA]) == 0
+    assert "P0005 Epsilon Almacenamiento" in seccion(leer(raiz, "docs/resumen-pr.md"), "Sospechas sin confirmar")
+    registro._guardar(raiz, [registro.FilaRegistro(
+        mes="2026-10", nombre="Epsilon Almacenamiento", nombre_anterior="", grupo="Titular Epsilon",
+        region="Tarapacá", comuna="María Elena", mw=None, mwh=3010.0, estado="operacion",
+        fecha_prevista="")])
+    capsys.readouterr()
+    assert main(["cruzar-nombres", "--nombre", "Epsilon Almacenamiento", "--raiz", str(raiz)]) == 0
+    codigo, out, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "3010",
+                                "--fuente-url", URL_REPORTE)
+    assert codigo == 0, err
+    antes = leer(raiz, CSV)
+    assert main(["procesar", "--raiz", str(raiz), "--fecha", FECHA]) == 0
+    assert leer(raiz, CSV) == antes
+    for html in ("dashboard.html", "dashboard_sin_interno.html"):
+        assert mwh_en_html(raiz, "Epsilon Almacenamiento", html) == 3010.0
+    assert next(p for p in pendientes(raiz) if p["id"] == "P0005")["mwh"] == 3010.0
+    md = leer(raiz, "docs/resumen-pr.md")
+    corregidas = seccion(md, "Capacidades corregidas (revisar)")
+    assert "P0005 Epsilon Almacenamiento" in corregidas and "3,01 MWh" in corregidas and "3.010 MWh" in corregidas
+    assert "Sospechas sin confirmar" not in md
+    with open(raiz / "estado" / "proyectos.csv", encoding="utf-8", newline="") as f:
+        assert next(float(r["mwh"]) for r in csv.DictReader(f) if r["id"] == "P0005") == 3.01
+    assert json.loads(leer(raiz, "estado/resumen.json"))["mwh_alm"] == pytest.approx(
+        resumen_crudo(raiz))

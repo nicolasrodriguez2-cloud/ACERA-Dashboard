@@ -1,5 +1,6 @@
 """CLI del flujo mensual: `python3 -m acera.cli {validar,procesar,render}`, más las herramientas
-de investigación `fragmentos`, `verificar-datos` y `archivar-fuente`.
+de investigación `fragmentos`, `verificar-datos`, `archivar-fuente`, `cruzar-nombres` y
+`corregir-capacidad`.
 
 Solo lee argumentos, llama a `pipeline` e imprime; la fecha de la corrida se lee aquí y en
 ningún otro lugar.
@@ -10,7 +11,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from acera import fragmentos, fuentes, pipeline, verificar
+from acera import capacidades, cruces, fragmentos, fuentes, pipeline, verificar
 from acera.red import Sesion
 from acera.resumen import texto_alerta
 
@@ -62,6 +63,26 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--url", required=True, help="URL https de la fuente, tal cual la escribe la fila")
     p.add_argument("--texto", required=True,
                    help="archivo con el texto principal del artículo (UTF-8), o - para stdin")
+    p = sub.add_parser("cruzar-nombres", parents=[solo_raiz],
+                       help="cruza un nombre comercial con un proyecto del mapa vía el registro "
+                            "del Ministerio y lo guarda en datos/cruces.csv")
+    p.add_argument("--nombre", required=True, help="nombre comercial (el de la prensa o la empresa)")
+    p.add_argument("--mwh", type=float, help="MWh que da la fuente (la fila del registro debe coincidir)")
+    p.add_argument("--region", help="región que da la fuente (la fila del registro debe coincidir)")
+    p = sub.add_parser("corregir-capacidad", parents=[solo_raiz],
+                       help="registra en datos/correcciones_mwh.csv el MWh corregido de un "
+                            "proyecto cuyo mapa trae un error de unidad (factor 1000 o 1/1000)")
+    p.add_argument("--id", required=True, help="id del proyecto (p. ej. P0098)")
+    p.add_argument("--mwh", required=True, type=float, help="MWh correcto que da la fuente")
+    p.add_argument("--fuente-url", required=True,
+                   help="URL de la fuente; si es la del reporte del Ministerio y el proyecto "
+                        "tiene un cruce fuerte en datos/cruces.csv, la cita es la línea del registro")
+    p.add_argument("--tipo-fuente", choices=capacidades.TIPOS_FUENTE,
+                   help="clase de fuente (obligatoria salvo con el registro del Ministerio)")
+    p.add_argument("--cita", help="cita literal de la fuente con el MWh (obligatoria salvo con "
+                                  "el registro del Ministerio)")
+    p.add_argument("--fecha-fuente", help="fecha de publicación de la fuente AAAA-MM-DD "
+                                          "(obligatoria salvo con el registro del Ministerio)")
     return parser
 
 
@@ -77,6 +98,13 @@ def main(argv: list[str] | None = None, sesion: Sesion | None = None) -> int:
     if args.cmd == "archivar-fuente":
         return fuentes.ejecutar(raiz, args.url, args.texto, date.today(),  # sin --fecha: el tope mensual no se salta
                                 sesion or Sesion(), sys.stdin, sys.stdout, sys.stderr)
+    if args.cmd == "cruzar-nombres":
+        return cruces.ejecutar(raiz, args.nombre, args.mwh, args.region, date.today(),
+                               sys.stdout, sys.stderr)
+    if args.cmd == "corregir-capacidad":
+        return capacidades.ejecutar(raiz, args.id, args.mwh, args.fuente_url, args.tipo_fuente,
+                                    args.cita, args.fecha_fuente, date.today(),
+                                    sys.stdout, sys.stderr)
     hoy = args.fecha or date.today()
     plantilla = Path(os.environ.get("ACERA_PLANTILLA") or raiz / "plantilla")
     try:

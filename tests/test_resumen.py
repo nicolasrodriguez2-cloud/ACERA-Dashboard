@@ -147,3 +147,51 @@ def test_las_copias_invalidas_se_listan_con_alerta():
     assert "2 fila(s) en 2 fuente(s)" in seccion
     solo = armar([reg(2)], copias_alteradas=alteradas)  # sin copias válidas la sección sale igual
     assert f"## {TITULO_COPIAS}" in solo and "copia alterada: no verificable" in solo
+
+
+# --- capacidades corregidas y sospechas ---------------------------------------------------------
+
+def correccion(id_: str = "P0001", **kw):
+    from acera.capacidades import Correccion
+    base = dict(id_proyecto=id_, mwh_mapa=3.01, mwh_corregido=3010.0, factor=1000.0,
+                duracion_antes=0.007, duracion_despues=7.0, fuente_url="https://x/elena|2",
+                tipo_fuente="prensa", cita="Elena tendrá 3.010 MWh de capacidad",
+                fecha="2026-11-30", fecha_fuente="2026-11-20")
+    return Correccion(**{**base, **kw})
+
+
+def test_sin_correcciones_ni_sospechas_no_hay_secciones_nuevas():
+    texto = armar([reg(1)], correcciones=[], correcciones_obsoletas=[], sospechas=[])
+    assert resumen.TITULO_CORRECCIONES not in texto and resumen.TITULO_SOSPECHAS not in texto
+    assert texto == armar([reg(1)])
+
+
+def test_seccion_de_correcciones_muestra_antes_despues_factor_fuente_y_cita():
+    texto = armar([reg(1, "BESS Elena")], correcciones=[correccion()])
+    cuerpo = texto.split(f"## {resumen.TITULO_CORRECCIONES} (1)")[1].split("\n## ")[0]
+    for esperado in ("P0001 BESS Elena", "antes 3,01 MWh (0,007 h)", "después 3.010 MWh (7 h)",
+                     "×1000", "prensa", "https://x/elena\\|2", "«Elena tendrá 3.010 MWh de capacidad»"):
+        assert esperado in cuerpo, esperado
+    assert texto.index("## Proyectos grandes sin proveedor") < texto.index(
+        f"## {resumen.TITULO_CORRECCIONES}") < texto.index("## Avisos de los datos")
+
+
+def test_correccion_obsoleta_distingue_mapa_cambiado_de_ya_corregido():
+    def cuerpo(mwh):
+        r = reg(1, "BESS Elena")
+        r.mwh = mwh
+        texto = armar([r], correcciones_obsoletas=[correccion()])
+        return texto.split(f"## {resumen.TITULO_CORRECCIONES} (1)")[1].split("\n## ")[0]
+
+    assert "el mapa cambió" in cuerpo(301.0) and "301 MWh" in cuerpo(301.0)
+    assert "ya corregido en el mapa" in cuerpo(3010.0) and "el mapa cambió" not in cuerpo(3010.0)
+    assert "ya no está en el mapa" in armar([], correcciones_obsoletas=[correccion()])
+    assert "ya no hace falta" not in cuerpo(301.0)
+
+
+def test_seccion_de_sospechas_y_su_tope():
+    sospechas = [(f"P{n:04d}", f"Proyecto {n}", 3.01, 0.007) for n in range(1, 301)]
+    texto = armar([reg(1)], sospechas=sospechas)
+    cuerpo = texto.split(f"## {resumen.TITULO_SOSPECHAS} (300)")[1].split("\n## ")[0]
+    assert "- P0001 Proyecto 1 · 3,01 MWh · duración 0,007 h" in cuerpo
+    assert "… y 100 más" in cuerpo

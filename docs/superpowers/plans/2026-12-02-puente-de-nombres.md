@@ -1,0 +1,132 @@
+# Puente de nombres y correcciones de capacidad: plan de implementación
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Que Claude cruce nombres comerciales con proyectos del mapa usando el reporte del Ministerio, y que el pipeline corrija solo los MWh con error de unidad cuando una fuente lo confirma.
+
+**Architecture:** Tres módulos nuevos y sin red (`registro.py` lee el PDF ya convertido a texto, `cruces.py` aplica la regla de cruce, `capacidades.py` detecta y aplica correcciones), conectados al pipeline por `entradas.preparar` (correcciones) y por `verificar.py` (nombres comerciales). Cada comando nuevo escribe un CSV en `datos/` que entra al hash de entradas; ninguno toca el CSV del mapa.
+
+**Tech Stack:** Python 3.13 solo biblioteca estándar, pytest, `pdftotext -layout` (ya usado por `boletin._pdf_a_texto`).
+
+**Spec:** `docs/superpowers/specs/2026-12-02-puente-de-nombres-design.md` (leerlo entero; el diseño base está en `2026-11-30-dashboard-bess-chile-design.md`).
+
+## Global Constraints
+
+- Solo biblioteca estándar; el pipeline no usa red y la CI no cambia de permisos.
+- No escribir "Chile" en `src/`; lo propio del país va en `config/pais.json`.
+- `CLAUDE.md` máximo 60 líneas (hoy 60: no agregarle líneas); la skill `investigar-pendientes-bess/SKILL.md` máximo 270 líneas (hoy 270: el flujo nuevo va en un archivo aparte, Task 5).
+- Escritura atómica de todo archivo nuevo (como `fuentes.guardar`); nunca editar `entrada/Mapa de Proyectos ACERA.csv`.
+- Archivos nuevos que cambian la salida entran a `render.hash_entradas`: `entrada/ministerio/*`, `datos/*.csv` (ya incluye `registro_ministerio.csv`, `cruces.csv`, `correcciones_mwh.csv`, `grupos.csv`).
+- Cruce: un nombre → un proyecto; con 2 o más candidatos no cruza. Tolerancia de cifras 0,15 (`config["tolerancia"]`). Duración plausible 0,5 a 12 h; sospechosa fuera de 0,25 a 16 h; factor de corrección solo 1000 o 1/1000.
+- Resumen del PR: tope 60000 caracteres; las secciones nuevas respetan `MAX_CARACTERES`.
+- Tests: `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` pasan en cada commit.
+
+## Review Focus
+
+- Una fila del reporte que no se puede leer completa se cuenta y se avisa, nunca se adivina; un PDF sin filas BESS o con 30 % menos que el mes anterior hace fallar `validar` (Task 1).
+- Nombres genéricos ("Solar Norte") y ordinales ("BESS Arica" frente a "BESS Arica II") no cruzan entre sí; dos candidatos no cruzan nada (Task 2).
+- Una corrección vieja cuando ACERA ya arregló el mapa no se aplica ni se aplica dos veces; una corrección de un id retirado avisa (Task 3).
+- Aplicar correcciones no dispara el control de totales de `_errores_csv` ni cambia `estado/resumen.json` (siguen siendo los totales crudos) (Task 3).
+- Cifras de las citas con punto de miles ("1.300 MWh"), coma decimal ("3,01 GWh") y GWh se comparan bien al verificar una corrección (Task 3).
+- `cruces.csv` o `correcciones_mwh.csv` editados a mano con un id inexistente o un factor inválido hacen fallar `validar` con mensaje claro (Tasks 2 y 3).
+
+---
+
+### Task 1: Registro del Ministerio
+
+**Files:**
+- Create: `src/acera/registro.py`, `tests/test_registro.py`, `tests/fixtures/reporte_proyectos_2026-10.txt` (extracto del texto de `pdftotext -layout` del reporte de octubre 2026: unas 30 líneas con las tres tablas BESS, un nombre partido en líneas, "(Ex-…)", una fila ilegible)
+- Modify: `src/acera/pipeline.py` (`_construir` y `renderizar`), `src/acera/entradas.py` (`validar_entrada` agrega los errores del registro), `src/acera/render.py` (`hash_entradas` incluye `entrada/ministerio/*`), `config/pais.json`, `src/acera/entradas.py` (`_validar_config` acepta las claves nuevas)
+- El PDF real (subido por la persona dueña) está en `/root/.claude/uploads/bff7f1a3-6058-5752-8ddf-4fd136e2c3f0/217c7ef6-reporte_de_proyectos_-_octubre_2026.pdf`; su texto convertido, en `/tmp/claude-0/-home-user-ACERA-Dashboard/bff7f1a3-6058-5752-8ddf-4fd136e2c3f0/scratchpad/minenergia.txt`. Para el fixture, extraer el extracto de ahí.
+
+**Interfaces:**
+- Produces:
+  - `@dataclass(frozen=True) class FilaRegistro: mes: str; nombre: str; nombre_anterior: str; grupo: str; region: str; comuna: str; mw: float | None; mwh: float; estado: str; fecha_prevista: str` (`estado` ∈ `operacion|pruebas|construccion`; `region` canónica por `normalizar_region`).
+  - `leer_reporte(texto: str, mes: str) -> tuple[list[FilaRegistro], int]` (filas BESS leídas, filas BESS no legibles).
+  - `mes_del_archivo(nombre: str) -> str` (`"reporte_de_proyectos_-_octubre_2026.pdf"` → `"2026-10"`; `ValueError` si no se entiende).
+  - `actualizar(raiz: Path) -> tuple[list[FilaRegistro], list[str]]`: toma el PDF más reciente de `raiz/"entrada"/"ministerio"` por mes, lo convierte con `boletin._pdf_a_texto`, reemplaza ese mes en `datos/registro_ministerio.csv` (conserva los otros meses) y devuelve todas las filas y los avisos.
+  - `cargar(raiz: Path) -> list[FilaRegistro]`; `errores(raiz: Path) -> list[str]` (vacío si no hay carpeta `entrada/ministerio/`).
+  - Config nueva: `config["plantilla_url_reporte"]` (texto con `{mes_nombre}` y `{anio}`; valor `"https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_{mes_nombre}_{anio}.pdf"`).
+
+- [ ] **Step 1: Write the failing tests** en `tests/test_registro.py`: `test_lee_estela_con_nombre_anterior` (la fila `BESS Estela (Ex-BESS PFV Aurora Solar)` da `nombre="BESS Estela"`, `nombre_anterior="BESS PFV Aurora Solar"`, `grupo="Zelestra Energy"`, `region="Tarapacá"`, `comuna="Pozo Almonte"`, `mwh=935.0`, `estado="operacion"` o el que corresponda a su tabla en el extracto); `test_une_nombres_partidos_en_lineas` (`BESS - Parque Fotovoltaico Algarrobal 200 MW` queda en una fila con `mwh=1300.0`); `test_miles_con_punto` (`"1.360"` → 1360.0, `"3.010"` → 3010.0); `test_fila_ilegible_se_cuenta_y_no_se_inventa` (devuelve la fila mala en el segundo valor, `leer_reporte(...)[1] == 1`); `test_ignora_filas_solar` (ninguna fila con tecnología Solar); `test_mes_del_archivo` (casos octubre 2026 → `"2026-10"`, y un nombre sin mes lanza `ValueError`); `test_actualizar_reemplaza_el_mes_y_conserva_los_otros`; `test_errores_sin_filas_bess`; `test_errores_cae_mas_de_30_por_ciento_contra_mes_anterior`; `test_primer_mes_solo_exige_una_fila`.
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_registro.py -q` → FAIL (módulo no existe).
+- [ ] **Step 3: Implement `registro.py`.** El parser lee el encabezado de cada tabla BESS (las columnas de MW cambian entre tablas: guardar `mw` solo cuando el encabezado lo permite, si no `None`); solo filas cuya tecnología dice "BESS"; separar `(Ex-…)`. Escritura atómica con el mismo patrón que `fuentes.guardar`. `datos/registro_ministerio.csv` con las columnas del dataclass.
+- [ ] **Step 4: Wire.** `_construir` y `renderizar` llaman `registro.actualizar(raiz)` antes de ensamblar; sus avisos van a `avisos`. `entradas.validar_entrada` suma `registro.errores(raiz)`. `hash_entradas` incluye `entrada/ministerio/*`. Agregar `plantilla_url_reporte` a `config/pais.json` y a `CLAVES_CONFIG`/`_validar_config` como texto obligatorio con `{mes_nombre}` y `{anio}`.
+- [ ] **Step 5: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
+- [ ] **Step 6: Commit** `git add -A src tests config && git commit -m "registro del Ministerio: lector de tablas BESS y registro_ministerio.csv"`.
+
+### Task 2: Cruces de nombres
+
+**Files:**
+- Create: `src/acera/cruces.py`, `tests/test_cruces.py`, `datos/grupos.csv` (`grupo,titular_contiene` con al menos: `Grenergy,GR ` y `Verano Energy,verano`; el constructor completa con grupos del registro de octubre que tengan sociedades con patrón de nombre claro)
+- Modify: `src/acera/cli.py` (comando `cruzar-nombres`), `config/pais.json` (`palabras_tipo`, `palabras_genericas`), `src/acera/entradas.py` (`_validar_config`)
+
+**Interfaces:**
+- Consumes: `registro.FilaRegistro`, `registro.cargar`, `identidad.Registro` (mapa de proyectos, vía `leer_estado`), `normalizar.normalizar`, `Alias`.
+- Produces:
+  - `nombre_nucleo(texto: str, config: dict) -> frozenset[str]` (palabras distintivas tras `normalizar` y quitar `config["palabras_tipo"]`).
+  - `@dataclass(frozen=True) class Cruce: id_proyecto: str; nombre_comercial: str; nombre_registro: str; anclas: tuple[str, ...]; fuerza: str; estado_distinto: bool; mes_registro: str; fuente_url: str; cita: str; fecha: str`.
+  - `evaluar(nombre: str, registro: list[FilaRegistro], proyectos: list[Registro], grupos: dict[str, tuple[str, ...]], config: dict, hoy: date) -> Cruce | str` (devuelve el motivo de rechazo como texto si no cruza: `"sin_registro"`, `"registro_ambiguo"`, `"sin_candidato"`, `"candidatos_multiples"`, `"anclas_insuficientes"`).
+  - `cargar(raiz) -> list[Cruce]`, `guardar(raiz, cruce: Cruce) -> None` (atómico, sin duplicar el par id/nombre), `errores(raiz) -> list[str]` (id inexistente, fuerza inválida, columnas), `ya_no_se_sostienen(raiz, registro, proyectos, grupos, config) -> list[Cruce]`.
+  - CLI: `acera cruzar-nombres --nombre TEXTO [--mwh N] [--region R] [--raiz R]`: imprime el cruce guardado o `no cruza: <motivo>` (código de salida 0 en ambos; 2 si faltan datos).
+
+- [ ] **Step 1: Write the failing tests** en `tests/test_cruces.py` con datos de octubre 2026: `test_aurora_cruza_estela_por_nombre_anterior` (nombre `Aurora`, mapa con P0099 `BESS Estela` Tarapacá 935 MWh → `Cruce(id_proyecto="P0099", fuerza="fuerte", anclas contiene "nombre" y "region")`); `test_nombre_identico_y_region_basta` (`BESS Elena Fase I` → P0098 aunque el MWh del mapa sea 3,01); `test_observatorio_cruza_layla_como_debil` (mapa P0806 `Parque Fotovoltaico Layla del Verano` titular `LAYLA DE VERANO SPA` O'Higgins 600 MWh, registro `BESS - PFV Observatorio del Verano` Verano Energy O'Higgins 607 → `fuerza="debil"`, `estado_distinto=True`, anclas `("region","mwh","grupo")`); `test_dos_candidatos_no_cruzan` (agrega un segundo proyecto de O'Higgins ±15 % del grupo → devuelve `"candidatos_multiples"`); `test_nombre_generico_no_cruza` (`Solar Norte` → `"anclas_insuficientes"` o `"sin_registro"`); `test_ordinal_no_se_mezcla` (`BESS Arica` no cruza `BESS Arica II`); `test_cuatro_prefijos_de_tipo_se_ignoran` (`Parque Fotovoltaico Planchón` ≡ `BESS Parque Fotovoltaico Planchón`); `test_oasis_paraguas_no_cruza` (`Oasis de Atacama` → `"sin_registro"`); `test_cruce_ya_no_se_sostiene` (cambia el MWh del registro y devuelve el cruce en `ya_no_se_sostienen`); `test_guardar_no_duplica_el_par`; `test_errores_id_inexistente`; `test_cli_cruzar_nombres_sin_cruce_imprime_motivo`.
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_cruces.py -q` → FAIL.
+- [ ] **Step 3: Implement `cruces.py` y el comando.** Regla del spec (sección 2): anclas A1 nombre núcleo igual, A2 región, A3 MWh ±`tolerancia` (también tras ×1000 del MWh del mapa cuando la razón mapa/registro cae en 0,001 ±15 %: ancla "mwh_unidad"), A4 grupo (`grupos.csv`, o palabra distintiva del grupo contenida en el titular → fuerza débil). Pasa con (A1 y A2) o (A2, A3 y A4), único candidato. `fuente_url` se arma con `config["plantilla_url_reporte"]`; `cita` es la línea del registro (`nombre | grupo | region | comuna | mwh`).
+- [ ] **Step 4: Run** `python3 -m pytest -q` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A src tests config datos/grupos.csv && git commit -m "cruces de nombres: regla de cruce, cruzar-nombres y grupos.csv"`.
+
+### Task 3: Correcciones de capacidad
+
+**Files:**
+- Create: `src/acera/capacidades.py`, `tests/test_capacidades.py`
+- Modify: `src/acera/pipeline.py` (nueva función `_corregir(raiz, ent, regs, pares) -> tuple[Entradas, list[Registro], list[Correccion], list[Correccion]]` que usan `_construir` y `renderizar` justo después de que existen los ids; `estado/resumen.json` sigue con los totales de las filas crudas; pasa aplicadas y obsoletas al resumen), `src/acera/entradas.py` (solo `validar_entrada` suma `capacidades.errores`), `src/acera/resumen.py` (secciones), `src/acera/cli.py` (comando `corregir-capacidad`), `config/pais.json` (`duracion_min`, `duracion_max`, `duracion_sospecha_min`, `duracion_sospecha_max` con 0,5 / 12 / 0,25 / 16), `tests/test_cli.py`
+
+**Interfaces:**
+- Consumes: `lectura.Fila` (`mw_alm`, `mwh`, `nombre`, `url_seia`), `cruces.cargar`, `registro.cargar`, `verificar.cifras_coinciden`/`cita_en_texto`, `datos.Dato` y su verificación de fuente (ver `verificar.verificar_publicos`).
+- Produces:
+  - `duracion(mw: float | None, mwh: float | None) -> float | None`.
+  - `factor_sospechado(mw: float | None, mwh: float | None, config: dict) -> float | None` (1000.0 o 0.001 si la duración está fuera de la banda sospechosa y el factor la deja dentro de 0,5 a 12 h; si no, `None`).
+  - `@dataclass(frozen=True) class Correccion: id_proyecto: str; mwh_mapa: float; mwh_corregido: float; factor: float; duracion_antes: float; duracion_despues: float; fuente_url: str; tipo_fuente: str; cita: str; fecha: str; fecha_fuente: str`.
+  - `validar_correccion(c: Correccion, mw: float | None, config: dict) -> list[str]` (fallos: factor ≠ 1000 y ≠ 1/1000, `mwh_corregido != mwh_mapa * factor` ±1 %, duración final fuera de 0,5 a 12 h, cifra de la cita ≠ `mwh_corregido` ±`tolerancia`).
+  - `cargar(raiz) -> list[Correccion]`, `guardar(raiz, c) -> None` (atómico; un id solo una vez), `errores(raiz) -> list[str]`.
+  - `aplicar(filas: list[Fila], correcciones: list[Correccion], pares: dict[int, str]) -> tuple[list[Fila], list[Correccion], list[Correccion]]` (filas corregidas, aplicadas, obsoletas; `pares` es el mismo `fila -> id` que usa `_ensamblar`; una corrección se aplica solo si el `mwh` actual de la fila es igual a `mwh_mapa`) y `aplicar_a_registros(regs: list[Registro], aplicadas: list[Correccion]) -> list[Registro]` (copias con `mwh` corregido).
+  - `sospechas(filas, ids, correcciones, config) -> list[tuple[str, str, float, float]]` (id, nombre, mwh, duración) de las sospechosas sin corrección.
+  - CLI: `acera corregir-capacidad --id P0098 --mwh 3010 --fuente-url URL --tipo-fuente oficial|empresa|prensa --cita "..." --fecha-fuente AAAA-MM-DD [--raiz R]`; si la fuente es el registro del Ministerio (`--fuente-url` igual a la URL armada del mes y proyecto cruzado fuerte), la cita es la línea del registro y no hace falta descargar nada.
+
+- [ ] **Step 1: Write the failing tests** en `tests/test_capacidades.py` y `tests/test_cli.py`: `test_duracion_elena_es_sospechosa` (430 MW, 3,01 MWh → factor 1000.0); `test_cochrane_no_se_corrige` (20 MW, 4 MWh → `None`); `test_duracion_normal_no_es_sospechosa` (100 MW, 400 MWh → `None`); `test_correccion_rechaza_factor_100`; `test_correccion_rechaza_cita_con_otra_cifra`; `test_cifra_con_punto_de_miles_en_la_cita` (cita "...3.010 MWh..." para `mwh_corregido=3010.0` pasa); `test_cifra_en_gwh_en_la_cita` (cita "...3,01 GWh..." pasa); `test_aplicar_corrige_solo_si_el_mapa_no_cambio`; `test_aplicar_no_corrige_dos_veces` (mapa ya en 3010 → obsoleta); `test_correccion_de_id_retirado_avisa`; `test_no_se_edita_el_csv_del_mapa` (hash del CSV igual antes y después de `procesar`); `test_resumen_json_usa_totales_crudos` (los totales de `estado/resumen.json` no cambian con la corrección); `test_procesar_no_falla_por_totales_al_corregir` (una corrección de +3000 MWh no dispara `_errores_csv`); `test_pendientes_usa_mwh_corregido` (P0098 sale ordenado con 3010); `test_resumen_pr_lista_correcciones_y_sospechas`; `test_cli_corregir_capacidad_registra_con_registro_ministerio`; `test_cli_corregir_capacidad_rechaza_sin_cruce_fuerte`; `test_errores_correcciones_factor_invalido_hace_fallar_validar`.
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_capacidades.py -q` → FAIL.
+- [ ] **Step 3: Implement `capacidades.py` y conectarlo.** `entradas.preparar` no cambia (valida las filas crudas como hoy). Los ids nacen después, en `_comparacion`: `pipeline._corregir` corrige las filas con `aplicar(ent.filas, cargar(raiz), pares)` y los `regs` con `aplicar_a_registros`, y el resto de `_construir`/`renderizar` (`_ensamblar`, pendientes, resumen del PR, `escribir_estado` NO: `estado/proyectos.csv` y `estado/resumen.json` quedan crudos, porque la identidad entre meses empareja por (tecnologia, mw_alm, mwh) y un estado corregido puede intercambiar ids); el resto (`_ensamblar`, pendientes, resumen del PR, dashboard) recibe los corregidos. `resumen.py` agrega dos secciones: "Capacidades corregidas (revisar)" (id, nombre, antes, después, factor, fuente, cita, y "ya no hace falta" para obsoletas) y "Sospechas sin confirmar" (primeras `MAX_LISTA`).
+- [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A src tests config && git commit -m "correcciones de capacidad: deteccion, corregir-capacidad y aplicacion en preparar"`.
+
+**Entrega visible (la hace el controlador, no el implementador):** con las tareas 1 a 3 revisadas, en `datos/2026-12`: copiar el PDF de octubre a `entrada/ministerio/`, `procesar`, correr `cruzar-nombres` y `corregir-capacidad` con los proyectos del registro, regenerar y mostrar a la persona dueña el dashboard y la sección "Capacidades corregidas".
+
+### Task 4: Nombres comerciales en la verificación y cruces en el PR
+
+**Files:**
+- Modify: `src/acera/verificar.py` (`verificar_publicos` y `verificar_fila`), `src/acera/resumen.py` (sección "Cruces nuevos (revisar)" y "Cruces que ya no se sostienen"), `src/acera/pipeline.py`, `tests/test_verificar.py`, `tests/test_resumen.py`
+
+**Interfaces:**
+- Consumes: `cruces.cargar`, `cruces.ya_no_se_sostienen`.
+- Produces: `verificar_fila(..., conocidos=...)` sin cambio de firma; los nombres comerciales de `cruces.csv` entran al conjunto `proyecto` de `verificar_fila` (vía `Alias` o un parámetro nuevo `nombres_extra: Iterable[str] = ()`), y no se usan como `conocidos` de otros proyectos.
+
+- También en esta tarea: `verificar-datos` comprueba las filas de `datos/correcciones_mwh.csv` con `tipo_fuente` prensa o empresa (la cita aparece en el texto de la fuente, también por copia archivada si `robots.txt` bloquea, y la cifra coincide con `mwh_corregido` ±`tolerancia`); las de tipo oficial que citan el registro del Ministerio se comprueban contra `registro_ministerio.csv` (el mes y la línea existen). Fallos y "no verificable" salen con el mismo formato que las filas de proveedor.
+
+- [ ] **Step 1: Write the failing tests:** `test_verificar_datos_comprueba_correccion_de_prensa` (cita ausente de la fuente → fallo; cita presente con 3.010 MWh y `mwh_corregido=3010` → pasa), `test_verificar_datos_correccion_oficial_exige_linea_en_el_registro`, `test_verificar_acepta_nombre_comercial_con_cruce` (fila de P0099 con cita "Zelestra signs ... Sungrow ... Aurora hybrid project..." pasa solo si `cruces.csv` tiene el par `P0099/Aurora`); `test_verificar_rechaza_nombre_comercial_sin_cruce`; `test_nombre_comercial_de_otro_proyecto_sigue_siendo_ajeno`; `test_resumen_pr_lista_cruces_nuevos_con_fuerza_y_estado_distinto`; `test_resumen_pr_lista_cruces_que_ya_no_se_sostienen`; `test_cruce_no_altera_identidad_entre_meses` (los ids de `procesar` no cambian con o sin `cruces.csv`).
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_verificar.py tests/test_resumen.py -q` → FAIL.
+- [ ] **Step 3: Implement.** `verificar_publicos` carga `cruces.cargar(raiz)` y los pasa a `verificar_fila`; las dos secciones nuevas del resumen se arman con `cruces.ya_no_se_sostienen`; `validar_entrada` suma `cruces.errores` y `capacidades.errores`.
+- [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A src tests && git commit -m "verificar acepta nombres comerciales con cruce; cruces en el resumen del PR"`.
+
+### Task 5: Protocolo, skill y documentación
+
+**Files:**
+- Create: `.claude/skills/investigar-pendientes-bess/referencias/cruces-y-capacidades.md` (flujo: subir PDF, `cruzar-nombres`, cuándo usar el nombre comercial en la cita, `corregir-capacidad`, fuentes, tope de búsquedas, qué NO hacer con paraguas como "Oasis de Atacama")
+- Modify: `.claude/skills/investigar-pendientes-bess/SKILL.md` (máximo 6 líneas que enlazan el archivo nuevo; sigue ≤270), `tests/test_skill.py` (nuevo test: el archivo existe, está enlazado y nombra `cruzar-nombres` y `corregir-capacidad`), `README.md`, `docs/PR-plantilla.md` (las tres secciones nuevas del PR y la subida mensual de `entrada/ministerio/`), `docs/superpowers/specs/2026-12-02-puente-de-nombres-design.md` (marcar "Implementado")
+
+- [ ] **Step 1: Write the failing test** `test_skill_enlaza_cruces_y_capacidades` en `tests/test_skill.py`: el enlace está en SKILL.md, el archivo existe, nombra los dos comandos y `SKILL.md` tiene ≤270 líneas.
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_skill.py -q` → FAIL.
+- [ ] **Step 3: Write** el archivo de referencia, el enlace y los cambios de `README.md` y `docs/PR-plantilla.md`.
+- [ ] **Step 4: Run** `python3 -m pytest -q` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A .claude docs README.md tests && git commit -m "skill y docs: flujo de cruces y correcciones de capacidad"`.

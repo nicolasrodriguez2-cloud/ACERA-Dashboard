@@ -3,10 +3,13 @@
 Las secciones de `resumen_pr` y `texto_alerta` están documentadas en docs/PR-plantilla.md; una
 prueba exige que ambos listados de títulos coincidan.
 """
+import math
 import random
 import re
 from datetime import date
 
+from acera.capacidades import Correccion
+from acera.capacidades import formato as formato_cifra
 from acera.datos import Dato
 from acera.identidad import Registro
 
@@ -25,6 +28,8 @@ TITULOS = (
     "Muestra para auditar",
 )
 TITULO_COPIAS = "Fuentes archivadas (revisar a mano)"  # solo si hay copias: no está en TITULOS
+TITULO_CORRECCIONES = "Capacidades corregidas (revisar)"  # solo si hay correcciones: no está en TITULOS
+TITULO_SOSPECHAS = "Sospechas sin confirmar"  # solo si hay sospechas: no está en TITULOS
 TITULOS_ALERTA = ("Errores", "Qué hacer")
 TAMANO_MUESTRA = 10
 MAX_GRANDES = 20
@@ -126,6 +131,41 @@ def _seccion_copias(copiadas: dict[str, list[Dato]],
             + _lista(items, len(items)))
 
 
+def _mwh(valor: float) -> str:
+    return f"{formato_cifra(valor)} MWh"
+
+
+def _horas(valor: float) -> str:
+    return f"{valor:.3g}".replace(".", ",") + " h"
+
+
+def _correccion(c: Correccion, por_id: dict[str, Registro]) -> str:
+    return (f"{_proyecto(c.id_proyecto, por_id)} · antes {_mwh(c.mwh_mapa)} ({_horas(c.duracion_antes)}) "
+            f"→ después {_mwh(c.mwh_corregido)} ({_horas(c.duracion_despues)}) · "
+            f"×{f'{c.factor:g}'.replace('.', ',')} · fuente: {md(c.tipo_fuente)}, {_url(c.fuente_url)} · "
+            f"cita: «{md(_corto(c.cita))}»")
+
+
+def _obsoleta(c: Correccion, por_id: dict[str, Registro]) -> str:
+    """Corrección que no se aplicó: el mapa ya trae el MWh corregido, trae otro valor, o el
+    proyecto ya no está."""
+    r = por_id.get(c.id_proyecto)
+    if r is None or r.retirado or r.mwh is None:
+        motivo = "el proyecto ya no está en el mapa"
+    elif math.isclose(r.mwh, c.mwh_corregido, rel_tol=1e-9):
+        motivo = "ya corregido en el mapa"
+    else:
+        motivo = f"el mapa cambió: ahora trae {_mwh(r.mwh)}"
+    return (f"{_proyecto(c.id_proyecto, por_id)} · corrección de {_mwh(c.mwh_mapa)} a "
+            f"{_mwh(c.mwh_corregido)}: **no se aplica** ({motivo}); revisa si hay que borrarla de "
+            "datos/correcciones_mwh.csv")
+
+
+def _sospecha(s: tuple[str, str, float, float]) -> str:
+    id_, nombre, mwh, duracion = s
+    return f"{id_} {md(nombre)} · {_mwh(mwh)} · duración {_horas(duracion)}"
+
+
 def _tabla_muestra(filas: list[Dato], por_id: dict[str, Registro],
                    max_filas: int = TAMANO_MUESTRA) -> str:
     if not filas:
@@ -145,7 +185,10 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
                avisos: list[str], publicos: list[Dato], totales: dict,
                umbral_mwh: float, avisos_datos: list[str] | None = None,
                copiadas: dict[str, list[Dato]] | None = None,
-               copias_alteradas: dict[str, tuple[list[Dato], str]] | None = None) -> str:
+               copias_alteradas: dict[str, tuple[list[Dato], str]] | None = None,
+               correcciones: list[Correccion] | None = None,
+               correcciones_obsoletas: list[Correccion] | None = None,
+               sospechas: list[tuple[str, str, float, float]] | None = None) -> str:
     """Texto del PR. `cmp` y `revividos` ya vienen con los ids definitivos de `regs`.
 
     "Proyectos grandes sin proveedor": los pendientes de al menos `umbral_mwh` sea cual sea su
@@ -154,11 +197,17 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
 
     `copiadas` (url -> filas públicas confirmadas cuya fuente tiene una copia archivada válida) y
     `copias_alteradas` (url -> (filas, motivo) si la copia es inválida) añaden la sección
-    "Fuentes archivadas (revisar a mano)" antes de la muestra; sin ninguna no se imprime."""
+    "Fuentes archivadas (revisar a mano)" antes de la muestra; sin ninguna no se imprime.
+
+    `correcciones` (aplicadas) y `correcciones_obsoletas` arman "Capacidades corregidas (revisar)":
+    antes, después, factor, fuente y cita, y "no se aplica" para las obsoletas. `sospechas`
+    (id, nombre, MWh, duración) arma "Sospechas sin confirmar". Las dos van después de "Proyectos
+    grandes sin proveedor" y solo se imprimen si traen algo."""
     for tope in (MAX_LISTA, 100, 50, 25, 10, 5, 2, 1, 0):
         texto = _resumen(hoy, regs, cmp, revividos, sin_asociar, discrepancias, pendientes,
                          avisos, publicos, totales, umbral_mwh, avisos_datos or [], tope,
-                         copiadas or {}, copias_alteradas or {})
+                         copiadas or {}, copias_alteradas or {}, correcciones or [],
+                         correcciones_obsoletas or [], sospechas or [])
         if len(texto) < MAX_CARACTERES:
             return texto
     corte = texto[:MAX_CARACTERES - 200].rsplit("\n", 1)[0]
@@ -169,7 +218,8 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
              sin_asociar: list[dict], discrepancias: list[dict], pendientes: list[dict],
              avisos: list[str], publicos: list[Dato], totales: dict, umbral_mwh: float,
              avisos_datos: list[str], tope: int, copiadas: dict[str, list[Dato]],
-             alteradas: dict[str, tuple[list[Dato], str]]) -> str:
+             alteradas: dict[str, tuple[list[Dato], str]], correcciones: list[Correccion],
+             obsoletas: list[Correccion], sospechas: list[tuple[str, str, float, float]]) -> str:
     por_id = {r.id: r for r in regs}
     nuevos = [f"{_proyecto(i, por_id)} · {md(por_id[i].titular)} · {md(por_id[i].region)} · "
               f"{_num(por_id[i].mwh)}" for i in cmp["nuevos"] if i in por_id]
@@ -203,6 +253,18 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
         (_tabla_muestra(muestra(publicos, hoy), por_id, min(TAMANO_MUESTRA, max(tope, 1))), None),
     )
     secciones = [_seccion(t, c, n) for t, (c, n) in zip(TITULOS, cuerpos, strict=True)]
+    nuevas = []  # tras "Proyectos grandes sin proveedor", antes de "Avisos de los datos"
+    if correcciones or obsoletas:
+        items = [_correccion(c, por_id) for c in correcciones]
+        items += [_obsoleta(c, por_id) for c in obsoletas]
+        nuevas.append(_seccion(TITULO_CORRECCIONES, _lista(items, tope), len(items)))
+    if sospechas:
+        nuevas.append(_seccion(
+            TITULO_SOSPECHAS,
+            "Duración (MWh / MW) fuera de lo plausible y sin corrección registrada: "
+            "ver `corregir-capacidad`.\n\n" + _lista([_sospecha(s) for s in sospechas], tope),
+            len(sospechas)))
+    secciones[TITULOS.index("Avisos de los datos"):TITULOS.index("Avisos de los datos")] = nuevas
     if copiadas or alteradas:  # entre "Avisos del boletín" y "Muestra para auditar"
         secciones.insert(-1, _seccion(TITULO_COPIAS, _seccion_copias(copiadas, alteradas, por_id)))
     return (f"# Resumen de la corrida {hoy.isoformat()}\n\n" + "\n".join(secciones)
