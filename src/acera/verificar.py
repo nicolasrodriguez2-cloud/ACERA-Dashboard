@@ -5,7 +5,9 @@ se ata a la `cita` y a su ventana de ±300 caracteres en la fuente, no a la pág
 cita debe aparecer, tener al menos 6 palabras, nombrar al proveedor y hablar del rol de la fila
 (batería, EPC o BoP); el proyecto debe estar en la cita o su ventana (un nombre que es parte de
 otro proyecto más largo no cuenta, y una cita que nombra a otro proyecto sin nombrar al
-objetivo falla); las cifras de MW/MWh de la ventana no pueden contradecir al CSV. El titular
+objetivo falla); las cifras de MW/MWh de la ventana no pueden contradecir al CSV, salvo que la cita misma nombre
+al proyecto y quien llama pida `avisos`: entonces la diferencia es un aviso para la persona dueña y
+no un fallo (decisión del 2026-12-02; ver `verificar_fila`). El titular
 junto a la región solo cuenta con cifras coherentes y si no hay otro proyecto activo suyo en esa
 región. Una fuente que no se puede descargar no se da por buena: queda "no verificable" y la
 mira una persona. Única excepción: si la descarga falló porque robots.txt bloquea al descargador
@@ -38,7 +40,7 @@ from typing import TextIO
 from acera import capacidades, cruces
 from acera import registro as _registro
 from acera.capacidades import Correccion
-from acera.datos import Dato, cargar_proveedores
+from acera.datos import AvisoCifras, Dato, cargar_avisos, cargar_proveedores, guardar_avisos
 from acera.entradas import ErrorDatos, o_error
 from acera.fragmentos import Documento
 from acera.fuentes import CopiaAlterada, leer_copia, ruta_copia
@@ -49,6 +51,7 @@ from acera.red import Descarga, Sesion
 TOLERANCIA = cruces.TOLERANCIA_CIFRAS  # `config["tolerancia_cifras"]`, ver `cruces.tolerancia_cifras`
 CONTEXTO_CIFRAS = 300  # caracteres a cada lado de la cita que forman su ventana
 MIN_PALABRAS_CITA = 6
+MAX_CIFRAS_AVISO = 6  # cifras de la fuente que lista el aviso de cifras distintas
 
 _NUMERO = r"(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
 _UNIDAD = (r"(gwh|mwh|kwh|gw|mw|kw|megawatts?[\s-]*horas?|megavatios?[\s-]*horas?"
@@ -184,7 +187,8 @@ def _ventana(texto: str, ini: int, fin: int) -> str:
 def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *,
                    conocidos: Iterable[str] = (), hermanos_en_region: int = 0,
                    nombres_extra: Iterable[str] = (),
-                   tolerancia: float = TOLERANCIA) -> list[str]:
+                   tolerancia: float = TOLERANCIA,
+                   avisos: list[str] | None = None) -> list[str]:
     """Fallos de una fila pública confirmada frente al texto de su fuente (vacía si pasa).
 
     Cada comprobación va atada a la cita, no a la página entera (una página con varios
@@ -196,6 +200,11 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
       titular junto a la región solo cuenta si además las cifras de esa ventana coinciden con las
       del proyecto;
     - las cifras de MW/MWh de esa ventana no contradicen al CSV (sin cifras no bloquea).
+    Si se pasa `avisos` y el proyecto está nombrado DENTRO de la cita (su nombre, un alias o un
+    nombre comercial), la diferencia de cifras no es un fallo: se agrega a `avisos` ("cifras de la
+    fuente (...) distintas de las del mapa (...)") para que la persona dueña la revise. Si el
+    proyecto solo se identifica por la ventana o por el titular con la región, o si no se pasa
+    `avisos` (None), las cifras distintas siguen siendo un fallo; los demás fallos no cambian.
     Si la cita aparece varias veces, basta una aparición cuya ventana cumpla lo anterior.
     Las filas internas y las sin_dato no se verifican.
     """
@@ -253,13 +262,31 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
         fallos.append(f"junto a la cita la fuente no menciona al proyecto {reg.nombre} (ni a su "
                       f"alias); el titular con la región solo vale con cifras coherentes y sin "
                       f"otro proyecto suyo en la región")
-    if cifras_malas:
-        fallos.append("las cifras junto a la cita ("
-                      + ", ".join(f"{v:g} {u.replace('mwh', 'MWh').replace('mw', 'MW')}"
-                                  for u, v in _cifras(cifras_malas[0]))
-                      + f") no coinciden (±{tolerancia:.0%}) con las del proyecto "
+    if cifras_malas and avisos is not None and en_cita:
+        avisos.append(f"cifras de la fuente ({_texto_cifras(cifras_malas[0], MAX_CIFRAS_AVISO)}) "
+                      f"distintas de las del mapa ({_cifra_mapa(reg.mw_alm, 'MW')}, "
+                      f"{_cifra_mapa(reg.mwh, 'MWh')})")
+    elif cifras_malas:
+        fallos.append(f"las cifras junto a la cita ({_texto_cifras(cifras_malas[0])}) no coinciden "
+                      f"(±{tolerancia:.0%}) con las del proyecto "
                       f"({reg.mw_alm or 'sin dato'} MW, {reg.mwh or 'sin dato'} MWh)")
     return fallos
+
+
+def _texto_cifras(ventana: str, tope: int | None = None) -> str:
+    """"939 MWh, 402 MW..." con las cifras de MW/MWh del texto, las primeras `tope` si se da."""
+    cifras = _cifras(ventana)
+    texto = ", ".join(f"{v:g} {u.replace('mwh', 'MWh').replace('mw', 'MW')}"
+                      for u, v in cifras[:tope])
+    return texto + ("…" if tope is not None and len(cifras) > tope else "")
+
+
+def _cifra_mapa(valor: float | None, unidad: str) -> str:
+    """"800,0 MWh" (coma decimal, punto de miles) o "sin dato MWh"."""
+    if not valor:
+        return f"sin dato {unidad}"
+    texto = f"{valor:,.1f}" if valor >= 10 else f"{valor:,.3f}".rstrip("0").ljust(3, "0")
+    return texto.translate(str.maketrans(",.", ".,")) + f" {unidad}"
 
 
 def verificar_correccion(c: Correccion, texto_fuente: str, reg: Registro, alias: Alias, *,
@@ -347,8 +374,9 @@ def _con_copia(raiz: Path, url: str, descarga: Descarga,
     return copia.cuerpo, "", True
 
 
-def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion,
-                       err: TextIO) -> list[str]:
+def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: TextIO, *,
+                       hoy: date | None = None, avisos: list[AvisoCifras] | None = None,
+                       verificadas: set[tuple[str, str, str, str]] | None = None) -> list[str]:
     """Líneas de fallo de las filas públicas confirmadas y de las correcciones de capacidad (de
     `desde` en adelante, si se da).
 
@@ -357,6 +385,11 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion,
     una copia archivada válida, la fila se verifica contra la copia ("verificada contra copia
     archivada"); el resumen final cuenta cuántas filas pasaron solo así. Las correcciones oficiales
     del reporte del Ministerio se comprueban contra `datos/registro_ministerio.csv`, sin red.
+
+    Con `avisos` (lista que se llena), una diferencia de cifras cuando la cita nombra al proyecto
+    no es un fallo sino un `AvisoCifras` con fecha `hoy` (hoy por defecto); sin `avisos` sigue
+    siendo un fallo. `verificadas` (si se da) recibe la clave de cada fila que llegó a compararse
+    con el texto de su fuente: solo esas filas se reemplazan en `datos/avisos_verificacion.csv`.
     """
     datos = o_error("datos/proveedores.csv", lambda: cargar_proveedores(
         raiz / "datos" / "proveedores.csv"))
@@ -386,6 +419,7 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion,
     tolerancia = cruces.tolerancia_cifras(config)
     filas_registro = o_error("datos/registro_ministerio.csv",
                              lambda: _registro.cargar(raiz)) if correcciones else []
+    fecha_aviso = (hoy or date.today()).isoformat()
 
     fallos: list[str] = []
     textos: dict[str, tuple[str | None, str, bool]] = {}  # url -> (texto, motivo, es_copia)
@@ -422,12 +456,18 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion,
             continue
         conocidos = {n for i, ns in nombres.items() if i != reg.id for n in ns}
         hermanos = titulares[(clave_titular(alias, reg.titular), reg.region)]
+        de_cifras: list[str] | None = None if avisos is None else []
         de_la_fila = [f"{_etiqueta(d)}: {f} ({d.fuente_url})"
                       for f in verificar_fila(d, texto, reg, alias, conocidos=conocidos,
                                               hermanos_en_region=hermanos,
                                               nombres_extra=comerciales.get(reg.id, ()),
-                                              tolerancia=tolerancia)]
+                                              tolerancia=tolerancia, avisos=de_cifras)]
         fallos += de_la_fila
+        if verificadas is not None:
+            verificadas.add((d.id_proyecto, d.campo, d.valor, d.fuente_url))
+        for aviso in de_cifras or ():
+            avisos.append(AvisoCifras(d.id_proyecto, d.campo, d.valor, d.fuente_url, aviso,
+                                      fecha_aviso))
         if es_copia and not de_la_fila:
             solo_copia += 1
             print(f"verificada contra copia archivada: {_etiqueta(d)} ({d.fuente_url})",
@@ -461,18 +501,33 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion,
     print(f"Verificación: {len(filas)} fila(s) pública(s) confirmada(s), "
           f"{len(correcciones)} corrección(es) de capacidad, "
           f"{len(textos)} fuente(s) distinta(s), {len(fallos)} fallo(s), "
-          f"{solo_copia} fila(s) verificada(s) solo contra copia archivada.", file=err)
+          f"{solo_copia} fila(s) verificada(s) solo contra copia archivada, "
+          f"{len({a.clave for a in avisos or ()})} fila(s) con aviso de cifras.", file=err)
     return fallos
 
 
-def ejecutar(raiz: Path, desde: date | None, sesion: Sesion, out: TextIO, err: TextIO) -> int:
-    """`verificar-datos`: imprime los fallos (uno por línea) y devuelve 1 si hay alguno."""
+def ejecutar(raiz: Path, desde: date | None, sesion: Sesion, out: TextIO, err: TextIO,
+             hoy: date | None = None) -> int:
+    """`verificar-datos`: imprime los fallos (uno por línea) y devuelve 1 si hay alguno. Las
+    diferencias de cifras con el proyecto nombrado en la cita no son fallos: se imprimen como
+    `aviso: ...` y quedan en `datos/avisos_verificacion.csv`, donde las filas verificadas en esta
+    corrida reemplazan a las anteriores (las que ya no avisan se quitan) y las demás se conservan."""
+    avisos: list[AvisoCifras] = []
+    verificadas: set[tuple[str, str, str, str]] = set()
     try:
-        fallos = verificar_publicos(raiz, desde, sesion, err)
+        previos = o_error("datos/avisos_verificacion.csv", lambda: cargar_avisos(raiz))
+        fallos = verificar_publicos(raiz, desde, sesion, err, hoy=hoy, avisos=avisos,
+                                    verificadas=verificadas)
+        guardar_avisos(raiz, [a for a in previos if a.clave not in verificadas] + avisos)
     except ErrorDatos as e:
         for error in e.errores:
             print(f"ACERA: {error}", file=err)
         return 1
+    except OSError as e:
+        print(f"ACERA: no se pudo escribir datos/avisos_verificacion.csv: {e}", file=err)
+        return 1
     for linea in fallos:
         print(linea, file=out)
+    for a in sorted(avisos, key=lambda a: a.clave):
+        print(f"aviso: {a.id_proyecto} {a.campo} {a.valor}: {a.aviso}", file=out)
     return 1 if fallos else 0

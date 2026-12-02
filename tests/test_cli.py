@@ -1845,3 +1845,65 @@ def test_un_registro_con_mwh_cero_no_rompe_procesar(raiz, correr):
     con_registro_distinto(raiz, mwh_registro=0.0)
     assert correr(raiz, "procesar")[0] == 0
     assert "Capacidades distintas" not in leer(raiz, "docs/resumen-pr.md")
+
+
+# --- avisos de cifras (datos/avisos_verificacion.csv) -------------------------------------------
+
+COLUMNAS_AVISOS = "id_proyecto,campo,valor,fuente_url,aviso,fecha"
+
+
+def _avisos_csv(raiz: Path, *lineas: str) -> None:
+    (raiz / "datos" / "avisos_verificacion.csv").write_text(
+        "\n".join([COLUMNAS_AVISOS, *lineas]) + "\n", encoding="utf-8")
+
+
+def test_validar_rechaza_un_archivo_de_avisos_con_id_inexistente(raiz, correr):
+    assert correr(raiz, "procesar")[0] == 0
+    _avisos_csv(raiz, "P0001,bateria,BYD,https://x/a,cifras de la fuente (1 MWh) distintas,2026-11-30")
+    assert correr(raiz, "validar")[0] == 0
+    _avisos_csv(raiz, "P9999,bateria,BYD,https://x/a,cifras de la fuente (1 MWh) distintas,2026-11-30")
+    codigo, out, _ = correr(raiz, "validar")
+    assert codigo == 1 and "avisos_verificacion.csv" in out and "línea 2" in out and "P9999" in out
+
+
+def test_validar_revisa_columnas_campo_y_fecha_del_archivo_de_avisos(raiz, correr):
+    assert correr(raiz, "procesar")[0] == 0
+    (raiz / "datos" / "avisos_verificacion.csv").write_text("id_proyecto,aviso\nP0001,x\n",
+                                                            encoding="utf-8")
+    codigo, out, _ = correr(raiz, "validar")
+    assert codigo == 1 and "avisos_verificacion.csv" in out and "columnas" in out
+    _avisos_csv(raiz, "P0001,epcista,BYD,https://x/a,aviso,2026-11-30",
+                "P0001,bateria,BYD,https://x/a,aviso,30-11-2026",
+                "P0001,bateria,BYD,https://x/a,,2026-11-30",
+                "P0001,bateria,BYD")
+    codigo, out, _ = correr(raiz, "validar")
+    assert codigo == 1
+    for esperado in ("línea 2", "campo", "línea 3", "fecha", "línea 4", "aviso", "línea 5", "columnas"):
+        assert esperado in out, esperado
+
+
+def test_validar_sin_archivo_de_avisos_no_dice_nada(raiz, correr):
+    assert correr(raiz, "procesar")[0] == 0
+    assert not (raiz / "datos" / "avisos_verificacion.csv").exists()
+    assert correr(raiz, "validar")[0] == 0
+
+
+def test_el_pr_lista_las_filas_con_cifras_distintas_y_el_archivo_entra_al_hash(raiz, correr):
+    assert correr(raiz, "procesar")[0] == 0
+    assert resumen.TITULO_CIFRAS not in leer(raiz, "docs/resumen-pr.md")
+    antes = hash_entradas(raiz)
+    _avisos_csv(raiz, 'P0001,bateria,BYD,https://x/gran-teno,"cifras de la fuente (939 MWh) '
+                      'distintas de las del mapa (200,0 MW)",2026-11-30')
+    assert hash_entradas(raiz) != antes
+    assert correr(raiz, "render")[0] == 0
+    cuerpo = seccion(leer(raiz, "docs/resumen-pr.md"), resumen.TITULO_CIFRAS)
+    assert "(1)" in cuerpo and "P0001" in cuerpo and "https://x/gran-teno" in cuerpo
+    assert "939 MWh" in cuerpo
+    (raiz / "datos" / "avisos_verificacion.csv").write_text("columna_mala\nx\n", encoding="utf-8")
+    codigo, out, _ = correr(raiz, "render")
+    assert codigo == 1 and "avisos_verificacion.csv" in out
+
+
+def test_plantilla_documenta_la_seccion_de_cifras_distintas():
+    texto = (REPO / "docs" / "PR-plantilla.md").read_text(encoding="utf-8")
+    assert f"## {resumen.TITULO_CIFRAS}" in texto

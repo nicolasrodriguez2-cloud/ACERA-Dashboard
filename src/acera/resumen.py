@@ -11,7 +11,7 @@ from datetime import date
 from acera.capacidades import Correccion
 from acera.capacidades import formato as formato_cifra
 from acera.cruces import Cruce
-from acera.datos import Dato
+from acera.datos import AvisoCifras, Dato
 from acera.identidad import Registro
 
 TITULOS = (
@@ -34,6 +34,7 @@ TITULO_SOSPECHAS = "Sospechas sin confirmar"  # solo si hay sospechas: no está 
 TITULO_CRUCES_NUEVOS = "Cruces nuevos (revisar)"  # solo si hay cruces nuevos: no está en TITULOS
 TITULO_CRUCES_PERDIDOS = "Cruces que ya no se sostienen"  # solo si los hay: no está en TITULOS
 TITULO_DISTINTAS = "Capacidades distintas (mapa frente a registro)"  # solo si las hay: no está en TITULOS
+TITULO_CIFRAS = "Filas con cifras distintas a las del mapa (revisar)"  # solo si las hay: no está en TITULOS
 TITULOS_ALERTA = ("Errores", "Qué hacer")
 TAMANO_MUESTRA = 10
 MAX_GRANDES = 20
@@ -244,6 +245,11 @@ def _cruce_perdido(c: Cruce, por_id: dict[str, Registro]) -> str:
             "proveedor. Revisa si hay que quitarlo de datos/cruces.csv")
 
 
+def _cifras_distintas(a: AvisoCifras, por_id: dict[str, Registro]) -> str:
+    return (f"{_proyecto(a.id_proyecto, por_id)} · {md(a.campo)} {md(a.valor)} · fuente: "
+            f"{_url(a.fuente_url)} · {md(_corto(a.aviso))}")
+
+
 def _tabla_muestra(filas: list[Dato], por_id: dict[str, Registro],
                    max_filas: int = TAMANO_MUESTRA) -> str:
     if not filas:
@@ -272,7 +278,8 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
                capacidades_distintas: list[tuple[str, str, float, float, float]] | None = None,
                capacidades_confirmadas: list[tuple[str, str, float, float]] | None = None,
                capacidades_por_corregir: list[tuple[str, str, float, float, float]] | None = None,
-               capacidades_dos_filas: list | None = None) -> str:
+               capacidades_dos_filas: list | None = None,
+               cifras_distintas: list[AvisoCifras] | None = None) -> str:
     """Texto del PR. `cmp` y `revividos` ya vienen con los ids definitivos de `regs`.
 
     "Proyectos grandes sin proveedor": los pendientes de al menos `umbral_mwh` sea cual sea su
@@ -297,7 +304,12 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
     (id, nombre, MWh del registro, MWh confirmado: la persona dueña dijo que el mapa es correcto) y
     `capacidades_por_corregir` (id, nombre, MWh del mapa, MWh del registro, MWh confirmado: falta
     `corregir-capacidad`) arman "Capacidades distintas (mapa frente a registro)", tras los cruces y
-    solo si alguna lista trae algo (ver `capacidades.distintas` y `capacidades.separar_confirmadas`)."""
+    solo si alguna lista trae algo (ver `capacidades.distintas` y `capacidades.separar_confirmadas`).
+
+    `cifras_distintas` (los `AvisoCifras` de `datos/avisos_verificacion.csv`: filas de proveedor
+    cuya cita nombra al proyecto pero cuya fuente trae cifras distintas de las del mapa) arma "Filas
+    con cifras distintas a las del mapa (revisar)" tras las capacidades distintas; con límite propio
+    (no baja de MIN_REVISION) y sin imprimirse vacía."""
     for tope in (MAX_LISTA, 100, 50, 25, 10, 5, 2, 1, 0):
         texto = _resumen(hoy, regs, cmp, revividos, sin_asociar, discrepancias, pendientes,
                          avisos, publicos, totales, umbral_mwh, avisos_datos or [], tope,
@@ -305,7 +317,7 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
                          correcciones_obsoletas or [], sospechas or [], cruces_nuevos or [],
                          cruces_perdidos or [], capacidades_distintas or [],
                          capacidades_confirmadas or [], capacidades_por_corregir or [],
-                         capacidades_dos_filas or [])
+                         capacidades_dos_filas or [], cifras_distintas or [])
         if len(texto) < MAX_CARACTERES:
             return texto
     corte = texto[:MAX_CARACTERES - 200].rsplit("\n", 1)[0]
@@ -320,7 +332,7 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
              obsoletas: list[Correccion], sospechas: list[tuple[str, str, float, float]],
              cruces_nuevos: list[Cruce], cruces_perdidos: list[Cruce],
              distintas: list, confirmadas_ok: list, por_corregir: list,
-             dos_filas: list) -> str:
+             dos_filas: list, cifras_distintas: list[AvisoCifras]) -> str:
     por_id = {r.id: r for r in regs}
     nuevos = [f"{_proyecto(i, por_id)} · {md(por_id[i].titular)} · {md(por_id[i].region)} · "
               f"{_num(por_id[i].mwh)}" for i in cmp["nuevos"] if i in por_id]
@@ -385,6 +397,14 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
             TITULO_DISTINTAS,
             _seccion_distintas(distintas, confirmadas_ok, por_corregir, dos_filas, tope),
             accion or None))
+    if cifras_distintas:
+        nuevas.append(_seccion(
+            TITULO_CIFRAS,
+            "La cita nombra al proyecto y al proveedor, pero la fuente trae cifras de MW o MWh "
+            "distintas de las del mapa (`datos/avisos_verificacion.csv`, escrito por "
+            "`verificar-datos`). Compara la fuente con el mapa.\n\n"
+            + _lista([_cifras_distintas(a, por_id) for a in cifras_distintas], tope_revision, ""),
+            len(cifras_distintas)))
     secciones[TITULOS.index("Avisos de los datos"):TITULOS.index("Avisos de los datos")] = nuevas
     if copiadas or alteradas:  # entre "Avisos del boletín" y "Muestra para auditar"
         secciones.insert(-1, _seccion(TITULO_COPIAS, _seccion_copias(copiadas, alteradas, por_id)))

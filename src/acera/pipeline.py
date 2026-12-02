@@ -18,7 +18,7 @@ from acera import capacidades, cruces, registro
 from acera.boletin import (actualizar_matriz, actualizar_potencia, ultima_potencia,
                            ultimo_valor)
 from acera.comparar import comparar
-from acera.datos import Dato, asociar_byd, resolver
+from acera.datos import Dato, asociar_byd, cargar_avisos, resolver
 from acera.entradas import (NOMBRE_CSV, Entradas, ErrorDatos, o_error, preparar, totales)
 from acera.entradas import validar_entrada as _validar_entradas
 from acera.fuentes import errores_copias, filas_con_copia
@@ -360,6 +360,7 @@ def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[R
     cruces_nuevos, cruces_perdidos = _cruces_del_pr(raiz, ent.config, regs_crudos, hoy, base_diff)
     distintas, confirmadas_ok, por_corregir, dos_filas = _capacidades_del_pr(
         raiz, ent.config, regs, hoy)
+    cifras_distintas = o_error("datos/avisos_verificacion.csv", lambda: cargar_avisos(raiz))
     texto = resumen_pr(
         hoy, regs=regs, cmp=cmp, revividos=revividos, sin_asociar=ens.sin_asociar,
         discrepancias=ens.discrepancias, pendientes=pendientes, avisos=avisos,
@@ -370,7 +371,8 @@ def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[R
         sospechas=capacidades.sospechas(ent.filas, pares, aplicadas, ent.config),
         cruces_nuevos=cruces_nuevos, cruces_perdidos=cruces_perdidos,
         capacidades_distintas=distintas, capacidades_confirmadas=confirmadas_ok,
-        capacidades_por_corregir=por_corregir, capacidades_dos_filas=dos_filas)
+        capacidades_por_corregir=por_corregir, capacidades_dos_filas=dos_filas,
+        cifras_distintas=cifras_distintas)
     return pendientes, texto
 
 

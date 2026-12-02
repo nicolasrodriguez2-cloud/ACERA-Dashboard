@@ -112,6 +112,17 @@ el mapa) o «falta corregir» (el confirmado difiere del mapa: `corregir-capacid
 - Capacidad confirmada, falta corregir (usa `corregir-capacidad`): Pxxxx Nombre · mapa N MWh ·
   registro N MWh · confirmado N MWh
 
+## Filas con cifras distintas a las del mapa (revisar) (N)
+
+Solo aparece si `verificar-datos` dejó avisos en `datos/avisos_verificacion.csv`: una fila de
+proveedor cuya cita nombra al proyecto (por su nombre, un alias o un nombre comercial con cruce) y al
+proveedor, pero cuya fuente trae cifras de MW o MWh distintas de las del mapa (más de
+`tolerancia_cifras`). No es un fallo: la fila se confirma y la persona dueña compara la fuente con el
+mapa. Si el proyecto solo se identifica por la ventana de la cita o por titular y región, la
+diferencia de cifras sigue bloqueando.
+
+- Pxxxx Nombre · campo valor · fuente: URL · cifras de la fuente (N MWh, …) distintas de las del mapa (N MW, N MWh)
+
 ## Avisos de los datos (N)
 
 - Estado desconocido «X» en N proyecto(s) del CSV (no está en `estados` de config/pais.json)
@@ -156,7 +167,8 @@ Notas:
   `sha256_texto` que no coincide) la fila sale con "copia alterada: no verificable", y `validar`
   falla además si hay una copia inválida o un mes con más copias que `tope_copias_mes`.
 - "Capacidades corregidas (revisar)", "Sospechas sin confirmar", "Cruces nuevos (revisar)",
-  "Cruces que ya no se sostienen" y "Capacidades distintas (mapa frente a registro)" son condicionales como "Fuentes archivadas": no están en
+  "Cruces que ya no se sostienen", "Capacidades distintas (mapa frente a registro)" y "Filas con cifras
+  distintas a las del mapa (revisar)" son condicionales como "Fuentes archivadas": no están en
   `TITULOS`, llevan número de elementos y, si no hay ninguno, no se imprimen. Van entre
   "Proyectos grandes sin proveedor" y "Avisos de los datos".
 - La última línea es siempre `N pendientes por investigar`; la Action la repite en un

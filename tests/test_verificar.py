@@ -767,14 +767,15 @@ def test_copia_con_robots_que_prohibe_tambien_sirve_sin_saltarse_el_robots(raiz,
 
 
 def test_la_copia_se_compara_con_la_misma_logica_que_el_texto_web(raiz, capsys):
-    """Una copia con cifras que contradicen al CSV falla igual que lo haría la página."""
+    """Una copia con cifras que contradicen al CSV se trata igual que la página: la cita nombra
+    al proyecto, así que es un aviso de cifras (no un fallo)."""
     with Servidor(ROBOTS_PROHIBE) as srv:
         copiar(raiz, srv.url("/n"), NOTA.replace("100 MW y 400 MWh", "500 MW y 900 MWh"))
         escribir_proveedores(raiz, [fila(srv.url("/n"))])
         codigo, out, err = verificar(capsys, raiz)
-    assert codigo == 1 and "no coinciden" in out
-    assert "verificada contra copia archivada" not in err
-    assert "0 fila(s) verificada(s) solo contra copia" in err
+    assert codigo == 0 and "aviso: P0001 bateria BYD: cifras de la fuente (500 MW, 900 MWh)" in out
+    assert "verificada contra copia archivada" in err  # el aviso no es un fallo
+    assert "1 fila(s) con aviso de cifras" in err
 
 
 def test_cita_ausente_en_la_copia_es_fallo(raiz, capsys):
@@ -1021,11 +1022,12 @@ def test_la_cifra_se_compara_con_el_mwh_corregido_si_el_mapa_trae_error_de_unida
     with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{nota}</p>")}) as srv:
         escribir_proveedores(raiz, [fila_aurora() | {"fuente_url": srv.url("/n")}])
         codigo, out, _ = verificar(capsys, raiz)
-        assert codigo == 1 and "no coinciden" in out  # sin corrección: 0,935 MWh frente a 935
+        assert codigo == 0 and "aviso: P0099 bateria Sungrow" in out  # 0,935 MWh frente a 935
+        assert "distintas de las del mapa (250,0 MW, 0,935 MWh)" in out
         guardar(raiz, replace(c, fuente_url=srv.url("/n"), tipo_fuente="prensa",
                               cita="BESS Estela tendrá 935 MWh de capacidad"))
         codigo, out, err = verificar(capsys, raiz)
-    assert codigo == 0, out + err
+    assert codigo == 0 and "aviso:" not in out, out + err
 
 
 # --- correcciones de capacidad (datos/correcciones_mwh.csv) ---------------------------------------
@@ -1301,13 +1303,185 @@ def test_verificar_datos_usa_tolerancia_cifras_y_no_la_de_totales(raiz, capsys):
     nota = NOTA.replace("100 MW y 400 MWh", "150 MW y 480 MWh")  # 20 % sobre los 400 MWh del proyecto
 
     def correr(**claves):
+        """Cuántos avisos de cifras da la corrida (la cita nombra al proyecto: no hay fallo)."""
         (raiz / "config").mkdir(exist_ok=True)
         (raiz / "config" / "pais.json").write_text(
             json.dumps({"tolerancia": 0.15, **claves}), encoding="utf-8")
         with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{nota}</p>")}) as srv:
             escribir_proveedores(raiz, [fila(srv.url("/n"))])
-            return verificar(capsys, raiz)[0]
+            codigo, out, _ = verificar(capsys, raiz)
+        assert codigo == 0
+        return out.count("aviso: ")
 
     assert correr() == 1
     assert correr(tolerancia=0.5) == 1  # la tolerancia de totales no cambia la verificación
     assert correr(tolerancia_cifras=0.25) == 0
+
+
+# --- cifras distintas: aviso (no rechazo) cuando la cita nombra el proyecto -------------------------
+
+PAGINA_GRAN_TENO = ("The Central Oasis complex totals 2600 MWh and 241 MW. "
+                    f"{CITA_POSESIVO} Gran Teno has 939 MWh of storage and 108 MW, Planchón 402 MWh "
+                    "and 49 MW, Tamango 168 MWh and 340 MW, and Monte Águila 1.1 GWh. More text.")
+CONOCIDOS_OASIS = ["Parque Fotovoltaico Planchón", "BESS Tamango", "Parque Fotovoltaico Monte Águila"]
+
+
+def gran_teno() -> Registro:
+    return registro(id="P0102", nombre="BESS Gran Teno", nombre_norm="bess gran teno",
+                    region="Maule", mw_alm=200.0, mwh=800.0)
+
+
+def fila_gran_teno(**kw) -> Dato:
+    return dato(id_proyecto="P0102", cita=CITA_POSESIVO, **kw)
+
+
+def test_cifras_distintas_con_proyecto_nombrado_en_la_cita_son_aviso():
+    """Caso real (ess-news): la prensa da 939 MWh y el mapa 800; la cita nombra "Gran Teno"
+    (nombre comercial con cruce) y a BYD: no se rechaza, se avisa a la persona dueña."""
+    avisos: list[str] = []
+    fallos = verificar_fila(fila_gran_teno(), PAGINA_GRAN_TENO, gran_teno(), ALIAS,
+                            conocidos=CONOCIDOS_OASIS, nombres_extra=["Gran Teno"], avisos=avisos)
+    assert fallos == []
+    assert len(avisos) == 1
+    assert "cifras de la fuente (" in avisos[0] and "939 MWh" in avisos[0]
+    assert "distintas de las del mapa (200,0 MW, 800,0 MWh)" in avisos[0]
+
+
+def test_cifras_distintas_sin_nombre_en_la_cita_siguen_siendo_fallo():
+    """El proyecto solo está en la ventana (la cita no lo nombra): la regla de cifras bloquea."""
+    cita = "BYD suministrará las baterías del nuevo proyecto de almacenamiento"
+    texto = f"Colbún informó sobre Kimal BESS. {cita}, de 900 MW y 2.000 MWh, en la zona."
+    avisos: list[str] = []
+    fallos = verificar_fila(dato(cita=cita), texto, registro(), ALIAS, avisos=avisos)
+    assert any("las cifras junto a la cita" in f and "no coinciden" in f for f in fallos)
+    assert avisos == []
+
+
+def test_sin_parametro_avisos_conserva_el_rechazo():
+    fallos = verificar_fila(fila_gran_teno(), PAGINA_GRAN_TENO, gran_teno(), ALIAS,
+                            conocidos=CONOCIDOS_OASIS, nombres_extra=["Gran Teno"])
+    assert len(fallos) == 1 and "las cifras junto a la cita" in fallos[0]
+    assert "no coinciden (±15%) con las del proyecto (200.0 MW, 800.0 MWh)" in fallos[0]
+
+
+def test_el_aviso_no_oculta_otros_fallos():
+    """Si además la cita no nombra al proveedor, la fila sigue fallando."""
+    avisos: list[str] = []
+    fallos = verificar_fila(fila_gran_teno(valor="CATL"), PAGINA_GRAN_TENO, gran_teno(), ALIAS,
+                            conocidos=CONOCIDOS_OASIS, nombres_extra=["Gran Teno"], avisos=avisos)
+    assert any("no nombra al proveedor CATL" in f for f in fallos)
+    assert not any("cifras" in f for f in fallos)
+
+
+def test_cifras_que_coinciden_no_dan_aviso():
+    avisos: list[str] = []
+    texto = PAGINA_GRAN_TENO.replace("939 MWh", "800 MWh")
+    assert verificar_fila(fila_gran_teno(), texto, gran_teno(), ALIAS, conocidos=CONOCIDOS_OASIS,
+                          nombres_extra=["Gran Teno"], avisos=avisos) == []
+    assert avisos == []
+
+
+# --- subcomando: archivo datos/avisos_verificacion.csv ------------------------------------------
+
+COLUMNAS_AVISOS = ["id_proyecto", "campo", "valor", "fuente_url", "aviso", "fecha"]
+
+
+def con_gran_teno(raiz: Path) -> None:
+    """P0102 BESS Gran Teno (200 MW, 800 MWh, Maule) con el nombre comercial "Gran Teno"."""
+    from acera import cruces
+    escribir_estado(raiz / "estado", [registro(), registro(id="P0002", nombre="Sol Norte",
+                                                           nombre_norm="sol norte"), gran_teno()])
+    cruces.guardar(raiz, cruce(id_="P0102", nombre="Gran Teno", nombre_registro="BESS Gran Teno",
+                               cita="BESS Gran Teno | Grenergy | Maule | Teno | 800 MWh"))
+
+
+def fila_cli_gran_teno(url: str, **kw) -> dict:
+    return fila(url, id_proyecto="P0102", cita=CITA_POSESIVO, **kw)
+
+
+def leer_avisos(raiz: Path) -> list[dict]:
+    with open(raiz / "datos" / "avisos_verificacion.csv", encoding="utf-8", newline="") as f:
+        lector = csv.DictReader(f)
+        assert lector.fieldnames == COLUMNAS_AVISOS
+        return list(lector)
+
+
+def test_verificar_datos_escribe_el_archivo_de_avisos_y_lo_reemplaza(raiz, capsys):
+    con_gran_teno(raiz)
+    otra = {"id_proyecto": "P0001", "campo": "epc", "valor": "Tesla", "fuente_url": "http://otra/x",
+            "aviso": "cifras de la fuente (1 MWh) distintas de las del mapa (100,0 MW, 400,0 MWh)",
+            "fecha": "2026-01-01"}
+    vieja = {"id_proyecto": "P0102", "campo": "bateria", "valor": "BYD", "fuente_url": "",
+             "aviso": "aviso viejo", "fecha": "2026-01-01"}
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{PAGINA_GRAN_TENO}</p>")}) as srv:
+        url = srv.url("/n")
+        escribir_proveedores(raiz, [fila_cli_gran_teno(url)])
+        ruta = raiz / "datos" / "avisos_verificacion.csv"
+        with open(ruta, "w", encoding="utf-8", newline="") as f:  # una fila de esta corrida y otra no
+            w = csv.DictWriter(f, fieldnames=COLUMNAS_AVISOS)
+            w.writeheader()
+            w.writerows([otra, {**vieja, "fuente_url": url}])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 0, out + err
+    lineas = [l for l in out.splitlines() if l.startswith("aviso: ")]
+    assert len(lineas) == 1 and lineas[0].startswith("aviso: P0102 bateria BYD: cifras de la fuente (")
+    assert "939 MWh" in lineas[0] and lineas[0].endswith("distintas de las del mapa (200,0 MW, 800,0 MWh)")
+    assert "1 fila(s) con aviso de cifras" in err
+    filas = {(f["id_proyecto"], f["campo"], f["valor"]): f for f in leer_avisos(raiz)}
+    assert set(filas) == {("P0102", "bateria", "BYD"), ("P0001", "epc", "Tesla")}
+    nueva = filas[("P0102", "bateria", "BYD")]
+    assert nueva["fuente_url"] == url and "aviso viejo" not in nueva["aviso"]
+    assert "939 MWh" in nueva["aviso"] and nueva["fecha"] == date.today().isoformat()
+    assert filas[("P0001", "epc", "Tesla")] == otra  # no se verificó en esta corrida: se conserva
+    assert not list((raiz / "datos").glob(".*tmp*")) and not list((raiz / "datos").glob("tmp*"))
+
+
+def test_las_filas_ya_sin_aviso_se_quitan_del_archivo(raiz, capsys):
+    con_gran_teno(raiz)
+    pagina_ok = PAGINA_GRAN_TENO.replace("939 MWh", "800 MWh")  # ahora la fuente coincide
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{pagina_ok}</p>")}) as srv:
+        url = srv.url("/n")
+        escribir_proveedores(raiz, [fila_cli_gran_teno(url)])
+        with open(raiz / "datos" / "avisos_verificacion.csv", "w", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=COLUMNAS_AVISOS)
+            w.writeheader()
+            w.writerow({"id_proyecto": "P0102", "campo": "bateria", "valor": "BYD",
+                        "fuente_url": url, "aviso": "aviso viejo", "fecha": "2026-01-01"})
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 0 and out == "", out + err
+    assert "0 fila(s) con aviso de cifras" in err
+    assert leer_avisos(raiz) == []
+
+
+def test_una_fila_que_no_se_pudo_verificar_conserva_su_aviso(raiz, capsys):
+    con_gran_teno(raiz)
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": (500, {}, b"error")}) as srv:
+        url = srv.url("/n")
+        escribir_proveedores(raiz, [fila_cli_gran_teno(url)])
+        previo = {"id_proyecto": "P0102", "campo": "bateria", "valor": "BYD", "fuente_url": url,
+                  "aviso": "aviso previo", "fecha": "2026-01-01"}
+        with open(raiz / "datos" / "avisos_verificacion.csv", "w", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=COLUMNAS_AVISOS)
+            w.writeheader()
+            w.writerow(previo)
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 1 and "no verificable" in out
+    assert leer_avisos(raiz) == [previo]
+
+
+def test_sin_avisos_ni_archivo_previo_no_se_crea_el_archivo(raiz, capsys):
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{NOTA}</p>")}) as srv:
+        escribir_proveedores(raiz, [fila(srv.url("/n"))])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 0 and not (raiz / "datos" / "avisos_verificacion.csv").exists()
+    assert "0 fila(s) con aviso de cifras" in err
+
+
+def test_cifras_distintas_con_el_proyecto_solo_en_la_ventana_siguen_fallando_en_el_cli(raiz, capsys):
+    cita = "BYD suministrará las baterías del nuevo proyecto de almacenamiento"
+    nota = f"Colbún informó sobre Kimal BESS. {cita}, de 900 MW y 2.000 MWh, en la zona."
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{nota}</p>")}) as srv:
+        escribir_proveedores(raiz, [fila(srv.url("/n"), cita=cita)])
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 1 and "las cifras junto a la cita" in out and "aviso:" not in out
+    assert not (raiz / "datos" / "avisos_verificacion.csv").exists()

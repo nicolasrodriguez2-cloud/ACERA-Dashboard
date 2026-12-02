@@ -386,3 +386,48 @@ def test_la_alerta_no_promete_que_no_se_escribio_ningun_archivo():
     assert "no escribió ningún archivo" not in texto
     assert "no actualizó el dashboard" in texto and "sigue vigente" in texto
     assert "datos/registro_ministerio.csv" in texto
+
+
+# --- filas con cifras distintas a las del mapa --------------------------------------------------
+
+def cifras(id_="P0001", **kw):
+    from acera.datos import AvisoCifras
+    base = dict(id_proyecto=id_, campo="bateria", valor="BYD", fuente_url="https://x/gran-teno",
+                aviso="cifras de la fuente (939 MWh, 402 MWh) distintas de las del mapa "
+                      "(200,0 MW, 800,0 MWh)", fecha="2026-11-30")
+    return AvisoCifras(**{**base, **kw})
+
+
+def test_sin_cifras_distintas_no_hay_seccion():
+    assert resumen.TITULO_CIFRAS == "Filas con cifras distintas a las del mapa (revisar)"
+    assert resumen.TITULO_CIFRAS not in armar([reg(1)])
+    assert armar([reg(1)], cifras_distintas=[]) == armar([reg(1)])
+
+
+def test_resumen_del_pr_lista_las_cifras_distintas():
+    texto = armar([reg(1, "BESS Gran Teno")], cifras_distintas=[cifras()])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CIFRAS, 1)
+    assert "P0001 BESS Gran Teno" in cuerpo and "BYD" in cuerpo and "bateria" in cuerpo
+    assert "https://x/gran-teno" in cuerpo
+    assert "cifras de la fuente (939 MWh, 402 MWh) distintas de las del mapa" in cuerpo
+    # fuera de TITULOS, entre "Proyectos grandes sin proveedor" y "Avisos de los datos"
+    assert resumen.TITULO_CIFRAS not in resumen.TITULOS
+    assert texto.index("## Proyectos grandes sin proveedor") < texto.index(f"## {resumen.TITULO_CIFRAS}") \
+        < texto.index("## Avisos de los datos")
+
+
+def test_las_cifras_distintas_escapan_el_marcado_y_no_rompen_la_lista():
+    texto = armar([reg(1, "BESS *Raro* [x]")], cifras_distintas=[
+        cifras(valor="Foo_Bar <b>", aviso="línea uno\nlínea dos | `x`")])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CIFRAS, 1)
+    assert "\\*Raro\\*" in cuerpo and "Foo\\_Bar \\<b\\>" in cuerpo and "\\`x\\`" in cuerpo
+    assert "línea uno línea dos" in cuerpo
+
+
+def test_las_cifras_distintas_respetan_el_tope_de_caracteres_y_tienen_limite_propio():
+    muchas = [cifras(f"P{n:04d}", aviso="cifras " + "x" * 400) for n in range(1, 2000)]
+    texto = armar([reg(1)], cifras_distintas=muchas)
+    assert len(texto) < resumen.MAX_CARACTERES
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CIFRAS, 1999)
+    assert cuerpo.count("\n- P") >= resumen.MIN_REVISION - 1 and re.search(r"- … y \d+ más\n", cuerpo)
+    assert "estado/proyectos.csv" not in cuerpo

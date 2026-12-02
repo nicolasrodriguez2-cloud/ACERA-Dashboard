@@ -33,7 +33,11 @@ PYTHONPATH=src python3 -m acera.cli cruzar-nombres --nombre "Aurora" [--mwh N] [
   Teno": `por` = `nucleo`) y por los nombres comerciales guardados (`por` = `comercial`); un
   núcleo de dos pendientes no se usa y el resumen lo dice, y "Arica" no coincide con "Arica II".
 - Con un cruce guardado, `verificar-datos` acepta el nombre comercial como nombre del proyecto; el
-  resto de la regla de confirmación no cambia (misma frase, verbo, ±15 %, segundo verificador).
+  resto de la regla de confirmación no cambia (misma frase, verbo, ±15 %, segundo verificador),
+  salvo las cifras: si la cita misma nombra el proyecto (nombre, alias o nombre comercial), una
+  diferencia entre la fuente y el mapa es un aviso (`datos/avisos_verificacion.csv`, sección "Filas
+  con cifras distintas a las del mapa (revisar)" del PR) y no un fallo; si el proyecto solo está en
+  la ventana o se identifica por titular y región, sigue bloqueando.
 
 ## Nombres paraguas
 
