@@ -1,0 +1,286 @@
+"""Correcciones de capacidad (MWh): detección, validación, `datos/correcciones_mwh.csv` y aplicación."""
+import csv
+from dataclasses import replace
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from acera import capacidades, entradas
+from acera.capacidades import Correccion
+from acera.identidad import Registro, escribir_estado
+from acera.lectura import Fila
+from acera.normalizar import normalizar
+
+RAIZ = Path(__file__).resolve().parent.parent
+CONFIG = {"tolerancia": 0.15}
+URL = "https://prensa.example/elena-3010-mwh"
+CITA = "El proyecto BESS Elena Fase I de Grenergy tendrá 3.010 MWh de almacenamiento"
+
+
+def correccion(**kw) -> Correccion:
+    base = dict(id_proyecto="P0098", mwh_mapa=3.01, mwh_corregido=3010.0, factor=1000.0,
+                duracion_antes=0.007, duracion_despues=7.0, fuente_url=URL, tipo_fuente="prensa",
+                cita=CITA, fecha="2026-12-02", fecha_fuente="2026-11-20")
+    return Correccion(**{**base, **kw})
+
+
+def fila(n, nombre, mw_alm, mwh, region="Antofagasta") -> Fila:
+    return Fila(fila=n, nombre=nombre, estado="En Operación", titular="Titular SpA",
+                fecha_estado="", tecnologia="BESS", segmento="", sistema="SEN", region=region,
+                clasificacion="", url_seia="", incluye_almacenamiento=True, mw=None,
+                mw_alm=mw_alm, mwh=mwh)
+
+
+def proyecto(id_, nombre, mw_alm, mwh, retirado=False) -> Registro:
+    return Registro(id=id_, clave_url="", nombre=nombre, titular="Titular SpA",
+                    nombre_norm=normalizar(nombre), titular_norm="titular spa",
+                    region="Antofagasta", tecnologia="BESS", estado="En Operación",
+                    mw_alm=mw_alm, mwh=mwh, retirado=retirado)
+
+
+# --- detección ---------------------------------------------------------------------------------
+
+def test_duracion_elena_es_sospechosa():
+    assert capacidades.duracion(430, 3.01) == pytest.approx(0.007, abs=1e-4)
+    assert capacidades.factor_sospechado(430, 3.01, CONFIG) == 1000.0
+
+
+def test_factor_un_milesimo_cuando_el_mapa_trae_kwh():
+    assert capacidades.factor_sospechado(100, 400000, CONFIG) == 0.001
+
+
+def test_cochrane_no_se_corrige():
+    assert capacidades.factor_sospechado(20, 4, CONFIG) is None  # 0,2 h: sospechosa, pero ×1000 da 200 h
+
+
+def test_duracion_normal_no_es_sospechosa():
+    assert capacidades.factor_sospechado(100, 400, CONFIG) is None
+    assert capacidades.factor_sospechado(None, 400, CONFIG) is None
+    assert capacidades.factor_sospechado(100, None, CONFIG) is None
+    assert capacidades.duracion(0, 5) is None and capacidades.duracion(10, 0) is None
+
+
+def test_bandas_de_la_configuracion():
+    # con una banda más ancha, 0,2 h ya no es sospechosa
+    assert capacidades.factor_sospechado(
+        20, 4, {**CONFIG, "duracion_sospecha_min": 0.1}) is None
+    # y con una duración máxima mayor, el factor 1000 (200 h) sí cabe
+    assert capacidades.factor_sospechado(
+        20, 4, {**CONFIG, "duracion_max": 300}) == 1000.0
+
+
+# --- validación --------------------------------------------------------------------------------
+
+def test_correccion_valida_pasa():
+    assert capacidades.validar_correccion(correccion(), 430, CONFIG) == []
+
+
+def test_correccion_rechaza_factor_100():
+    c = correccion(mwh_mapa=30.1, factor=100.0)
+    fallos = capacidades.validar_correccion(c, 430, CONFIG)
+    assert any("factor" in f and "1000" in f for f in fallos)
+
+
+def test_correccion_rechaza_mwh_que_no_es_mapa_por_factor():
+    fallos = capacidades.validar_correccion(correccion(mwh_corregido=2000.0, cita="Tendrá 2.000 MWh"),
+                                            430, CONFIG)
+    assert any("mwh_corregido" in f for f in fallos)
+
+
+def test_correccion_rechaza_duracion_final_fuera_de_banda():
+    fallos = capacidades.validar_correccion(correccion(), 1, CONFIG)  # 3010 MWh con 1 MW: 3010 h
+    assert any("duración final" in f for f in fallos)
+    assert any("sin MW" in f or "MW de almacenamiento" in f
+               for f in capacidades.validar_correccion(correccion(), None, CONFIG))
+
+
+def test_correccion_rechaza_cita_con_otra_cifra():
+    fallos = capacidades.validar_correccion(
+        correccion(cita="El proyecto BESS Elena Fase I tendrá 301 MWh de almacenamiento"),
+        430, CONFIG)
+    assert any("cita" in f for f in fallos)
+    assert any("cita" in f for f in capacidades.validar_correccion(
+        correccion(cita="El proyecto BESS Elena Fase I de Grenergy está en Antofagasta"),
+        430, CONFIG))
+
+
+def test_cifra_con_punto_de_miles_en_la_cita():
+    c = correccion(cita="Grenergy construirá el BESS Elena Fase I de 3.010 MWh en Antofagasta")
+    assert capacidades.validar_correccion(c, 430, CONFIG) == []
+    c = correccion(mwh_mapa=1.3, mwh_corregido=1300.0, duracion_antes=0.003, duracion_despues=3.0,
+                   cita="El BESS Parque Fotovoltaico Algarrobal tendrá 1.300 MWh de almacenamiento")
+    assert capacidades.validar_correccion(c, 433, CONFIG) == []
+
+
+def test_cifra_en_gwh_en_la_cita():
+    c = correccion(cita="Grenergy construirá el BESS Elena Fase I de 3,01 GWh en Antofagasta")
+    assert capacidades.validar_correccion(c, 430, CONFIG) == []
+
+
+def test_formato_de_cifras():
+    assert capacidades.formato(3010.0) == "3.010"
+    assert capacidades.formato(3.01) == "3,01"
+    assert capacidades.formato(1234567.5) == "1.234.567,5"
+
+
+# --- correcciones_mwh.csv ----------------------------------------------------------------------
+
+def test_guardar_y_cargar_ida_y_vuelta(tmp_path):
+    c = correccion()
+    capacidades.guardar(tmp_path, c)
+    assert capacidades.cargar(tmp_path) == [c]
+    assert not list((tmp_path / "datos").glob(".tmp-*"))
+    capacidades.guardar(tmp_path, c)  # idéntica: no hace nada
+    assert capacidades.cargar(tmp_path) == [c]
+
+
+def test_un_id_solo_una_vez(tmp_path):
+    capacidades.guardar(tmp_path, correccion())
+    with pytest.raises(ValueError, match="P0098 ya tiene una corrección"):
+        capacidades.guardar(tmp_path, correccion(mwh_corregido=3011.0))
+    capacidades.guardar(tmp_path, correccion(id_proyecto="P0099"))
+    assert [c.id_proyecto for c in capacidades.cargar(tmp_path)] == ["P0098", "P0099"]
+
+
+def test_cargar_sin_archivo_es_vacio(tmp_path):
+    assert capacidades.cargar(tmp_path) == []
+    assert capacidades.errores(tmp_path) == []
+
+
+def estado(tmp_path, *proyectos):
+    escribir_estado(tmp_path / "estado", list(proyectos))
+
+
+def test_errores_de_un_archivo_valido(tmp_path):
+    estado(tmp_path, proyecto("P0098", "BESS Elena Fase I", 430, 3.01))
+    capacidades.guardar(tmp_path, correccion())
+    assert capacidades.errores(tmp_path) == []
+
+
+def test_errores_correcciones_factor_invalido(tmp_path):
+    estado(tmp_path, proyecto("P0098", "BESS Elena Fase I", 430, 3.01))
+    capacidades.guardar(tmp_path, correccion())
+    ruta = tmp_path / "datos" / "correcciones_mwh.csv"
+    texto = ruta.read_text(encoding="utf-8")
+    ruta.write_text(texto.replace(",1000,", ",100,"), encoding="utf-8")
+    problemas = capacidades.errores(tmp_path)
+    assert any("P0098" in p and "factor" in p and "1000" in p for p in problemas)
+
+
+def test_errores_id_inexistente_tipo_y_columnas(tmp_path):
+    estado(tmp_path, proyecto("P0098", "BESS Elena Fase I", 430, 3.01))
+    capacidades.guardar(tmp_path, correccion())
+    ruta = tmp_path / "datos" / "correcciones_mwh.csv"
+    texto = ruta.read_text(encoding="utf-8")
+    ruta.write_text(texto.replace("P0098", "P9999"), encoding="utf-8")
+    assert any("P9999" in p and "no existe" in p for p in capacidades.errores(tmp_path))
+    ruta.write_text(texto.replace(",prensa,", ",rumor,"), encoding="utf-8")
+    assert any("tipo_fuente" in p for p in capacidades.errores(tmp_path))
+    ruta.write_text("id_proyecto,mwh\nP0098,3010\n", encoding="utf-8")
+    assert any("columnas" in p for p in capacidades.errores(tmp_path))
+    ruta.write_text(texto.replace("3010", "mucho"), encoding="utf-8")
+    assert any("números" in p for p in capacidades.errores(tmp_path))
+
+
+def test_errores_id_repetido_a_mano(tmp_path):
+    estado(tmp_path, proyecto("P0098", "BESS Elena Fase I", 430, 3.01))
+    capacidades.guardar(tmp_path, correccion())
+    ruta = tmp_path / "datos" / "correcciones_mwh.csv"
+    lineas = ruta.read_text(encoding="utf-8").splitlines()
+    ruta.write_text("\n".join(lineas + [lineas[1]]) + "\n", encoding="utf-8")
+    assert any("más de una vez" in p for p in capacidades.errores(tmp_path))
+
+
+# --- aplicación --------------------------------------------------------------------------------
+
+FILAS = [fila(2, "Alfa", 100, 400.0), fila(3, "BESS Elena Fase I", 430, 3.01),
+         fila(4, "Gamma", 20, 80.0)]
+PARES = {2: "P0001", 3: "P0098", 4: "P0003"}
+
+
+def test_aplicar_corrige_solo_si_el_mapa_no_cambio():
+    c = correccion()
+    filas, aplicadas, obsoletas = capacidades.aplicar(FILAS, [c], PARES)
+    assert [f.mwh for f in filas] == [400.0, 3010.0, 80.0]
+    assert aplicadas == [c] and obsoletas == []
+    assert FILAS[1].mwh == 3.01  # la lista original no se toca
+    assert filas[1].mw_alm == 430 and filas[1].nombre == "BESS Elena Fase I"
+    # el mapa cambió (ACERA lo arregló a otro valor): la corrección no se aplica
+    cambiado = [FILAS[0], replace(FILAS[1], mwh=3.5), FILAS[2]]
+    filas, aplicadas, obsoletas = capacidades.aplicar(cambiado, [c], PARES)
+    assert filas[1].mwh == 3.5 and aplicadas == [] and obsoletas == [c]
+
+
+def test_aplicar_usa_el_numero_de_fila_del_csv_no_la_posicion():
+    # `pares` es fila -> id con el número de línea del CSV (empieza en 2), no el índice de la lista
+    filas, aplicadas, _ = capacidades.aplicar(FILAS, [correccion(id_proyecto="P0003", mwh_mapa=80.0,
+                                                                  mwh_corregido=80000.0)], PARES)
+    assert [f.mwh for f in filas] == [400.0, 3.01, 80000.0] and len(aplicadas) == 1
+
+
+def test_aplicar_no_corrige_dos_veces():
+    ya_corregido = [FILAS[0], replace(FILAS[1], mwh=3010.0), FILAS[2]]  # ACERA arregló el mapa
+    c = correccion()
+    filas, aplicadas, obsoletas = capacidades.aplicar(ya_corregido, [c], PARES)
+    assert filas[1].mwh == 3010.0 and aplicadas == [] and obsoletas == [c]
+    # y aplicar el resultado de aplicar otra vez no lo multiplica de nuevo
+    una_vez, _, _ = capacidades.aplicar(FILAS, [c], PARES)
+    dos_veces, aplicadas, obsoletas = capacidades.aplicar(una_vez, [c], PARES)
+    assert dos_veces[1].mwh == 3010.0 and obsoletas == [c] and aplicadas == []
+
+
+def test_correccion_de_id_retirado_avisa():
+    c = correccion()
+    filas, aplicadas, obsoletas = capacidades.aplicar(FILAS[:1], [c], {2: "P0001"})
+    assert aplicadas == [] and obsoletas == [c]  # el id ya no está entre los vigentes
+    regs = [proyecto("P0001", "Alfa", 100, 400.0),
+            proyecto("P0098", "BESS Elena Fase I", 430, 3.01, retirado=True)]
+    avisos = capacidades.avisos(obsoletas, regs)
+    assert len(avisos) == 1 and "P0098" in avisos[0] and "retirado" in avisos[0]
+    assert "no existe" in capacidades.avisos([c], regs[:1])[0]
+    assert capacidades.avisos([c], [proyecto("P0098", "Elena", 430, 3010.0)]) == []  # obsoleta normal
+
+
+def test_aplicar_a_registros():
+    regs = [proyecto("P0001", "Alfa", 100, 400.0), proyecto("P0098", "Elena", 430, 3.01),
+            proyecto("P0098", "Elena", 430, 3.01, retirado=True)]
+    nuevos = capacidades.aplicar_a_registros(regs, [correccion()])
+    assert [r.mwh for r in nuevos] == [400.0, 3010.0, 3.01]  # el retirado no se corrige
+    assert regs[1].mwh == 3.01  # copias
+
+
+# --- sospechas ---------------------------------------------------------------------------------
+
+def test_sospechas_ordenadas_y_sin_las_corregidas():
+    filas = [fila(2, "Alfa", 100, 400.0),
+             fila(3, "Elena", 430, 3.01),
+             fila(4, "Cochrane", 20, 4.0),
+             fila(5, "Pequeña", 10, 0.02),
+             fila(6, "Sin MWh", 30, None)]
+    ids = {2: "P0001", 3: "P0098", 4: "P0004", 5: "P0005", 6: "P0006"}
+    s = capacidades.sospechas(filas, ids, [], CONFIG)
+    assert [x[0] for x in s] == ["P0098", "P0005", "P0004"]  # los corregibles primero, por tamaño
+    assert s[0][1:3] == ("Elena", 3.01) and s[0][3] == pytest.approx(0.007, abs=1e-4)
+    con = capacidades.sospechas(filas, ids, [correccion()], CONFIG)
+    assert [x[0] for x in con] == ["P0005", "P0004"]
+
+
+# --- configuración -----------------------------------------------------------------------------
+
+@pytest.mark.parametrize("clave, valor", [("duracion_min", 0), ("duracion_max", "doce"),
+                                           ("duracion_sospecha_min", -1),
+                                           ("duracion_sospecha_max", None)])
+def test_config_de_duraciones_se_valida(clave, valor):
+    config = {**entradas.leer_config(RAIZ / "config" / "pais.json"), clave: valor}
+    assert any(clave in p for p in entradas._validar_config(config))
+
+
+def test_config_de_duraciones_es_opcional_y_el_repo_las_trae():
+    config = entradas.leer_config(RAIZ / "config" / "pais.json")
+    for clave, valor in capacidades.DURACIONES.items():
+        assert config[clave] == valor
+    sin = {k: v for k, v in config.items() if not k.startswith("duracion_")}
+    assert entradas._validar_config(sin) == []
+    orden = {**config, "duracion_min": 20}
+    assert any("duracion_min" in p for p in entradas._validar_config(orden))

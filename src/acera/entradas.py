@@ -12,7 +12,7 @@ from pathlib import Path
 from acera.comparar import validar
 from acera.datos import Dato, cargar_proveedores
 from acera.lectura import EsquemaError, Fila, leer_csv
-from acera import registro
+from acera import capacidades, registro
 from acera.normalizar import Alias, normalizar_region
 from acera.render import canonizar_datos, leer_config
 
@@ -112,6 +112,15 @@ def _validar_config(config: dict) -> list[str]:
     for clave in ("palabras_tipo", "palabras_genericas"):  # opcionales: cruces usa valores por defecto
         if clave in config and not _lista_de_texto(config[clave]):
             malo(clave, "una lista no vacía de textos")
+    for clave in capacidades.DURACIONES:  # opcionales: capacidades usa valores por defecto
+        if clave in config and not _numero_positivo(config[clave]):
+            malo(clave, "un número mayor que 0")
+    if all(_numero_positivo(config[c]) for c in capacidades.DURACIONES if c in config):
+        lo, hi, smin, smax = capacidades.banda(config)
+        if not smin <= lo < hi <= smax:
+            problemas.append("config/pais.json: las duraciones deben cumplir duracion_sospecha_min "
+                             "<= duracion_min < duracion_max <= duracion_sospecha_max (se leyó "
+                             f"{smin:g}, {lo:g}, {hi:g}, {smax:g})")
     return problemas
 
 
@@ -190,5 +199,7 @@ def preparar(raiz: Path, base_diff: Path | None) -> tuple[Entradas | None, list[
 def validar_entrada(raiz: Path, base_diff: Path | None = None) -> list[str]:
     """Errores de las entradas (lista vacía si todo está bien). `base_diff` aporta el resumen
     contra el que se comparan los totales; si no existe, solo se exige un CSV no vacío. Suma los
-    errores del reporte del Ministerio (`entrada/ministerio/`, ver `registro.errores`)."""
-    return preparar(Path(raiz), base_diff)[1] + registro.errores(Path(raiz))
+    errores del reporte del Ministerio (`entrada/ministerio/`, ver `registro.errores`) y los de
+    `datos/correcciones_mwh.csv` (ver `capacidades.errores`)."""
+    return (preparar(Path(raiz), base_diff)[1] + registro.errores(Path(raiz))
+            + capacidades.errores(Path(raiz)))

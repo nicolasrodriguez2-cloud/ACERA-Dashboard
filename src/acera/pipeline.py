@@ -10,11 +10,11 @@ import json
 import shutil
 import tempfile
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 
-from acera import registro
+from acera import capacidades, registro
 from acera.boletin import actualizar_matriz, ultimo_valor
 from acera.comparar import comparar
 from acera.datos import Dato, asociar_byd, resolver
@@ -215,6 +215,28 @@ def _comparacion(ent: Entradas, previos_diff: list[Registro],
     return regs, pares, cmp, revividos
 
 
+def _corregir(raiz: Path, ent: Entradas, regs: list[Registro], pares: dict[int, str]
+              ) -> tuple[Entradas, list[Registro], list[capacidades.Correccion],
+                         list[capacidades.Correccion]]:
+    """(entradas, regs, aplicadas, obsoletas) con el MWh corregido de `datos/correcciones_mwh.csv`.
+
+    Va justo después de `_comparacion`: los ids nacen ahí y la corrección se busca por id. `pares`
+    es el mismo `fila -> id` (número de línea del CSV) que usa `_ensamblar`. Lo corregido lo ven el
+    dashboard, los pendientes, el resumen del PR y `estado/proyectos.csv`; el CSV del mapa no se
+    toca y `estado/resumen.json` sigue con los totales de las filas crudas (`ent` original), que
+    son los que compara `_errores_csv` el mes siguiente. Una corrección que se iba a aplicar y no
+    pasa `validar_correccion` (factor, duración o cita) detiene la corrida."""
+    correcciones = o_error("datos/correcciones_mwh.csv", lambda: capacidades.cargar(raiz))
+    filas, aplicadas, obsoletas = capacidades.aplicar(ent.filas, correcciones, pares)
+    mw = {r.id: r.mw_alm for r in regs if not r.retirado}
+    fallos = [f"datos/correcciones_mwh.csv ({c.id_proyecto}): {f}" for c in aplicadas
+              for f in capacidades.validar_correccion(c, mw[c.id_proyecto], ent.config)]
+    if fallos:
+        raise ErrorDatos(fallos)
+    return (replace(ent, filas=filas), capacidades.aplicar_a_registros(regs, aplicadas),
+            aplicadas, obsoletas)
+
+
 def _avisos_datos(ent: Entradas, regs: list[Registro]) -> list[str]:
     """Problemas que no detienen la corrida pero que la dueña debe ver en el PR: proyectos
     con un `Estado` que `config/pais.json` no conoce (no aparecen en el filtro del dashboard) y
@@ -235,14 +257,17 @@ def _avisos_datos(ent: Entradas, regs: list[Registro]) -> list[str]:
 
 
 def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[Registro],
-                          cmp: dict, revividos: list[str], avisos: list[str],
-                          hoy: date) -> tuple[list[dict], str]:
+                          cmp: dict, revividos: list[str], avisos: list[str], hoy: date,
+                          pares: dict[int, str], aplicadas: list[capacidades.Correccion],
+                          obsoletas: list[capacidades.Correccion]) -> tuple[list[dict], str]:
     """`pendientes.json` y `docs/resumen-pr.md`; los comparten `procesar` y `render` para que
     lo que lee Claude y lo que ve la dueña salgan siempre de los mismos datos.
 
     Los pendientes se calculan SOLO con datos públicos (`ent.publicos`): los internos entran a
     `resolver` y `construir_datos`, pero no deciden qué se investiga.
 
+    `ent` y `regs` ya traen el MWh corregido (`_corregir`); `pares` es `fila -> id`, y `aplicadas`
+    y `obsoletas` son las correcciones de capacidad que sí y que ya no se aplican.
     """
     umbral = ent.config["umbral_mwh"]
     pendientes = generar_pendientes(regs, ent.publicos, cmp, hoy, umbral,
@@ -252,8 +277,10 @@ def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[R
         hoy, regs=regs, cmp=cmp, revividos=revividos, sin_asociar=ens.sin_asociar,
         discrepancias=ens.discrepancias, pendientes=pendientes, avisos=avisos,
         publicos=ent.publicos, totales=totales(ent.filas), umbral_mwh=umbral,
-        avisos_datos=_avisos_datos(ent, regs), copiadas=copiadas,
-        copias_alteradas=alteradas)
+        avisos_datos=_avisos_datos(ent, regs) + capacidades.avisos(obsoletas, regs),
+        copiadas=copiadas, copias_alteradas=alteradas, correcciones=aplicadas,
+        correcciones_obsoletas=obsoletas,
+        sospechas=capacidades.sospechas(ent.filas, pares, aplicadas, ent.config))
     return pendientes, texto
 
 
@@ -261,13 +288,14 @@ def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
                previos_diff: list[Registro], previos_ids: list[Registro]) -> Resultado:
     filas = ent.filas
     regs, pares, cmp, revividos = _comparacion(ent, previos_diff, previos_ids)
+    resumen = totales(filas)  # de las filas crudas: lo que compara `_errores_csv` el mes siguiente
+    ent, regs, aplicadas, obsoletas = _corregir(raiz, ent, regs, pares)
 
     matriz, avisos = _actualizar_matriz(raiz, tmp)
     avisos += registro.actualizar(raiz)[1]  # antes de ensamblar y de calcular el hash de entradas
     ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
     pendientes, texto_resumen = _pendientes_y_resumen(
-        raiz, ent, ens, regs, cmp, revividos, avisos, hoy)
-    resumen = totales(filas)
+        raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas)
 
     escribir_estado(tmp / "estado", regs)
     _escribir(tmp / "estado" / "resumen.json",
@@ -288,6 +316,16 @@ def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
               f"{len(cmp['cambios_estado'])} cambios de estado).",
               f"{len(pendientes)} pendientes por investigar"]
     return Resultado("\n".join(lineas + [f"Aviso: {a}" for a in avisos]))
+
+
+def _refrescar_mwh_del_estado(tmp: Path, previos: list[Registro], regs: list[Registro]) -> None:
+    """Si una corrección de capacidad se registró o dejó de aplicarse después de `procesar`,
+    reescribe `estado/proyectos.csv` con el MWh de `regs` en los proyectos vigentes. Es lo único
+    que cambia: `render` no toca ids ni ningún otro campo del estado."""
+    mwh = {r.id: r.mwh for r in regs if not r.retirado}
+    nuevos = [replace(r, mwh=mwh[r.id]) if not r.retirado and r.id in mwh else r for r in previos]
+    if nuevos != previos:
+        escribir_estado(tmp / "estado", nuevos)
 
 
 def renderizar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None = None,
@@ -325,6 +363,7 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None
         raise ErrorDatos(["El CSV cambió desde la última corrida de `procesar` (hay proyectos "
                           "nuevos o retirados): ejecuta `procesar` para asignar los ids."])
 
+    ent, regs, aplicadas, obsoletas = _corregir(raiz, ent, regs, pares)
     marca_previa = _hash_guardado(raiz / "estado") is not None
     tmp = Path(tempfile.mkdtemp(prefix=TMP_PREFIJO, dir=raiz))
     try:
@@ -336,7 +375,9 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None
         huella = hash_entradas(raiz)  # el registro pudo cambiar: el hash guardado es el final
         ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
         pendientes, texto_resumen = _pendientes_y_resumen(
-            raiz, ent, ens, regs, cmp, revividos, avisos, hoy)
+            raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas)
+        if Path(base_ids).resolve() == (raiz / "estado").resolve():
+            _refrescar_mwh_del_estado(tmp, previos, regs)
         destinos = [tmp]
         carpeta = _historial_del_csv(raiz)
         if carpeta is not None:
