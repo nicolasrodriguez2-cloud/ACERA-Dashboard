@@ -233,7 +233,7 @@ _Ninguno._
 
 _Ninguno._
 
-## Proyectos grandes sin proveedor (170)
+## Proyectos grandes sin proveedor (164)
 
 - P0083 BESS Bolero · Bolero SpA · Antofagasta · 446,6 MWh
 - P0131 BESS - Tamaya · ENGIE Energía Chile S.A. · Antofagasta · 418,0 MWh
@@ -247,15 +247,15 @@ _Ninguno._
 - P0121 BESS Parque Fotovoltaico Don Humberto · Enel Green Power Chile S.A. · Metropolitana · 121,4 MWh
 - P0090 BESS de Generación Solar SpA · Generación Solar SpA · Antofagasta · 121,0 MWh
 - P0122 BESS Parque Fotovoltaico El Manzano · Enel Green Power Chile S.A. · Metropolitana · 120,5 MWh
-- P0098 BESS Elena Fase I · Solar Elena SpA · Antofagasta · 3.010,0 MWh
 - P0732 Parque Fotovoltaico Cristales · Cristales SpA · Antofagasta · 1.360,0 MWh
-- P0099 BESS Estela · Tamarugal Solar SpA · Tarapacá · 935,0 MWh
 - P0100 BESS Estepa II · Estepa Solar SpA · Antofagasta · 920,0 MWh
 - P0086 BESS Chaca · Colbún S.A. · Arica y Parinacota · 912,0 MWh
 - P0078 BESS Arenales · Punta del Sol SpA · Antofagasta · 900,0 MWh
 - P0110 BESS Lile · ENGIE Energía Chile S.A. · Antofagasta · 798,0 MWh
 - P0128 BESS Taira · PS Tocopilla SpA · Antofagasta · 618,8 MWh
-- … y 150 más en pendientes.json
+- P0130 BESS Tamarico 33kV · Tamarico Solar Dos SpA · Atacama · 449,5 MWh
+- P0127 BESS Sol de Los Andes · Sol de Los Andes SpA · Atacama · 448,5 MWh
+- … y 144 más en pendientes.json
 
 ## Capacidades corregidas (revisar) (7)
 
@@ -309,7 +309,7 @@ Duración (MWh / MW) fuera de lo plausible y sin corrección registrada: ver `co
 - P0596 Optimización Planta Solar Sol del Loa · 10,4 MWh · duración 0,0163 h
 - P0087 BESS Cochrane · 4 MWh · duración 0,2 h
 
-## Cruces nuevos (revisar) (7)
+## Cruces nuevos (revisar) (12)
 
 Nombres comerciales cruzados con un proyecto del mapa a través del reporte del Ministerio (`datos/cruces.csv`). Un cruce débil solo coincide por región, cifra y grupo.
 
@@ -320,6 +320,11 @@ Nombres comerciales cruzados con un proyecto del mapa a través del reporte del 
 - «BESS DUNE» → P0096 BESS DUNE · anclas: nombre, region, mwh\_unidad · fuerza: fuerte · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS DUNE \| Generadora Metropolitana \| Antofagasta \| María Elena \| 1.334 MWh»
 - «BESS Parque Fotovoltaico Malgarida II» → P0124 BESS Parque Fotovoltaico Malgarida II · anclas: nombre, region, mwh\_unidad · fuerza: fuerte · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS Parque Fotovoltaico Malgarida II \| Acciona \| Atacama \| Diego de Almagro \| 1.000 MWh»
 - «Sandstone BESS IV» → P1671 Sandstone BESS IV · anclas: nombre, region, mwh\_unidad · fuerza: fuerte · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «Sandstone BESS IV (Ex-Patache BESS) \| Copenhagen Infrastructure Partners (CIP) \| Tarapacá \| Iquique \| 1.500 MWh»
+- «Gran Teno» → P0102 BESS Gran Teno · anclas: nombre, region, mwh, grupo · fuerza: fuerte · **estado distinto** (el mapa y el registro no están en la misma etapa) · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS Gran Teno \| Grenergy \| Maule \| Teno \| 800 MWh»
+- «Planchón» → P0858 Parque Fotovoltaico Planchón · anclas: nombre, region, mwh, grupo · fuerza: fuerte · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS Parque Fotovoltaico Planchón \| Grenergy \| Maule \| Teno \| 300 MWh»
+- «Tamango» → P0129 BESS Tamango · anclas: nombre, region, mwh, grupo · fuerza: fuerte · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS Tamango \| Grenergy \| Maule \| Retiro \| 140 MWh»
+- «Monte Águila» → P0836 Parque Fotovoltaico Monte Águila · anclas: nombre, region, mwh, grupo · fuerza: fuerte · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS Monte Águila \| Grenergy \| Biobío \| Cabrero \| 960 MWh»
+- «Aurora» → P0099 BESS Estela · anclas: nombre, region, mwh · fuerza: fuerte · **estado distinto** (el mapa y el registro no están en la misma etapa) · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS Estela (Ex-BESS PFV Aurora Solar) \| Zelestra Energy \| Tarapacá \| Pozo Almonte \| 935 MWh»
 
 ## Capacidades distintas (mapa frente a registro) (2)
 
@@ -327,6 +332,14 @@ MWh del mapa frente al del registro del Ministerio, solo para proyectos que cruz
 
 - P0109 BESS Las Salinas · mapa 800 MWh · registro 200 MWh · razón 4,0 (mapa/registro)
 - P0088 BESS Copihue Nuevo · mapa 100 MWh · registro 80 MWh · razón 1,25 (mapa/registro)
+
+## Filas con cifras distintas a las del mapa (revisar) (3)
+
+La cita nombra al proyecto y al proveedor, pero la fuente trae cifras de MW o MWh distintas de las del mapa (`datos/avisos_verificacion.csv`, escrito por `verificar-datos`). Compara la fuente con el mapa.
+
+- P0102 BESS Gran Teno · bateria BYD · fuente: https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ · cifras de la fuente (2600 MWh, 241 MW, 939 MWh, 108 MW, 402 MW, 49 MW…) distintas de las del mapa (200,0 MW, 800,0 MWh)
+- P0129 BESS Tamango · bateria BYD · fuente: https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ · cifras de la fuente (2600 MWh, 241 MW, 939 MWh, 108 MW, 402 MW, 49 MW…) distintas de las del mapa (28,0 MW, 140,0 MWh)
+- P0858 Parque Fotovoltaico Planchón · bateria BYD · fuente: https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ · cifras de la fuente (2600 MWh, 241 MW, 939 MWh, 108 MW, 402 MW, 49 MW…) distintas de las del mapa (75,0 MW, 300,0 MWh)
 
 ## Avisos de los datos (0)
 
@@ -346,8 +359,12 @@ _Ninguno._
 
 | Proyecto | Campo | Valor | Tipo de fuente | URL | Cita |
 |---|---|---|---|---|---|
+| P0836 Parque Fotovoltaico Monte Águila | bateria | BYD | prensa | https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ | The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, and Monte Águila. |
+| P0129 BESS Tamango | bateria | BYD | prensa | https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ | The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, and Monte Águila. |
+| P0858 Parque Fotovoltaico Planchón | bateria | BYD | prensa | https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ | The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, and Monte Águila. |
+| P0102 BESS Gran Teno | bateria | BYD | prensa | https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ | The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, and Monte Águila. |
+| P0089 BESS Coya | bateria | Sungrow | empresa | https://www.aap.com.au/aapreleases/cision20221213ae63678/ | DC-Coupled with the Coya solar plant, the BESS Coya will also be installed with 232 units of Sungrow liquid cooled ESS containers. |
 | P0084 BESS - Capricornio | bateria | Sungrow | prensa | https://www.energy-storage.news/engie-chile-commissions-48mw-264mwh-bess-capricornio-in-antofagasta/ | Utility and independent power producer (IPP) Engie has started commercial operations of its 48MW/264MWh battery energy storage system (BESS) Capricornio project in the northern region of Antofagasta, Chile. This is the company’s fourth operational BESS project in the country in the company after Arica (with a 2MW/2MWh capacity and operational since 2019), Coya (139MW/638MWh in March 2024) and Tamaya (68MW/418MWh) in October 2024. Engie invested US$73 million in the construction of its fourth op… |
 | P0471 Librillo BESS | bateria | Sungrow | prensa | https://www.energias-renovables.com/almacenamiento/sungrow-y-sonnedix-impulsan-uno-de-los-20260528 | Las compañías Sungrow y Sonnedix han firmado un acuerdo para el suministro de un sistema de almacenamiento energético de 643,8 MWh destinado al proyecto Sonnedix Librillo BESS, en Chile, una de las mayores iniciativas standalone de baterías anunciadas recientemente en el país. |
-| P0089 BESS Coya | bateria | Sungrow | empresa | https://www.aap.com.au/aapreleases/cision20221213ae63678/ | DC-Coupled with the Coya solar plant, the BESS Coya will also be installed with 232 units of Sungrow liquid cooled ESS containers. |
 
-383 pendientes por investigar
+377 pendientes por investigar

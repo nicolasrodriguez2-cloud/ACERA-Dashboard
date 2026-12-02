@@ -224,27 +224,11 @@
     "motivo": "nuevo"
   },
   {
-    "id": "P0098",
-    "nombre": "BESS Elena Fase I",
-    "titular": "Solar Elena SpA",
-    "mwh": 3010.0,
-    "region": "Antofagasta",
-    "motivo": "nuevo"
-  },
-  {
     "id": "P0732",
     "nombre": "Parque Fotovoltaico Cristales",
     "titular": "Cristales SpA",
     "mwh": 1360.0,
     "region": "Antofagasta",
-    "motivo": "nuevo"
-  },
-  {
-    "id": "P0099",
-    "nombre": "BESS Estela",
-    "titular": "Tamarugal Solar SpA",
-    "mwh": 935.0,
-    "region": "Tarapacá",
     "motivo": "nuevo"
   },
   {
@@ -456,14 +440,6 @@
     "motivo": "nuevo"
   },
   {
-    "id": "P0836",
-    "nombre": "Parque Fotovoltaico Monte Águila",
-    "titular": "GR PALI AIKE SPA",
-    "mwh": 960.0,
-    "region": "Biobío",
-    "motivo": "nuevo"
-  },
-  {
     "id": "P0240",
     "nombre": "Copiapó Solar",
     "titular": "Copiapó Solar SpA",
@@ -485,14 +461,6 @@
     "titular": "La Serena Ocho SpA",
     "mwh": 840.0,
     "region": "Coquimbo",
-    "motivo": "nuevo"
-  },
-  {
-    "id": "P0102",
-    "nombre": "BESS Gran Teno",
-    "titular": "GR Algarrobo SpA",
-    "mwh": 800.0,
-    "region": "Maule",
     "motivo": "nuevo"
   },
   {
@@ -576,14 +544,6 @@
     "motivo": "nuevo"
   },
   {
-    "id": "P0858",
-    "nombre": "Parque Fotovoltaico Planchón",
-    "titular": "GR Rapanui SpA",
-    "mwh": 300.0,
-    "region": "Maule",
-    "motivo": "nuevo"
-  },
-  {
     "id": "P0082",
     "nombre": "BESS Azabache",
     "titular": "Enel Green Power Chile S.A.",
@@ -605,14 +565,6 @@
     "titular": "Enel Green Power Chile",
     "mwh": 144.0,
     "region": "Antofagasta",
-    "motivo": "nuevo"
-  },
-  {
-    "id": "P0129",
-    "nombre": "BESS Tamango",
-    "titular": "GR Liun SpA",
-    "mwh": 140.0,
-    "region": "Maule",
     "motivo": "nuevo"
   },
   {
