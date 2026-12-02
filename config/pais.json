@@ -15,6 +15,7 @@
   "plantilla_url_reporte": "https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_{mes_nombre}_{anio}.pdf",
   "palabras_tipo": ["bess", "pfv", "pmgd", "parque", "fotovoltaico", "proyecto", "sistema",
                     "almacenamiento", "energía", "central", "planta", "de", "del", "la", "el", "ex"],
+  "palabras_etapa": ["fase", "etapa", "phase", "stage"],
   "palabras_genericas": ["solar", "sur", "norte", "este", "oeste", "fase", "etapa", "energy", "power",
                          "renewables", "renovables", "group", "grupo"]
 }

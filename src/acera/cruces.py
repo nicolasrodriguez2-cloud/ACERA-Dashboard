@@ -122,6 +122,12 @@ def frase_nucleo(texto: str, config: dict, min_largo: int = 5) -> str | None:
     return frase
 
 
+def es_buscable(texto: str, config: dict, min_largo: int = 5) -> bool:
+    """El nombre sirve para buscarlo en un artículo: su núcleo trae una palabra distintiva y mide
+    al menos `min_largo` caracteres (el mismo filtro de `frase_nucleo`)."""
+    return frase_nucleo(texto, config, min_largo) is not None
+
+
 def es_ordinal(palabra: str) -> bool:
     """La palabra normalizada es un ordinal de etapa ("ii", "iv", "2")."""
     return _es_ordinal(palabra)

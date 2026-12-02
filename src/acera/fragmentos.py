@@ -10,9 +10,10 @@ fragmento. Eso es lo único que Claude lee de un artículo.
 La prensa casi nunca escribe el nombre completo del mapa ("BESS Gran Teno", "Parque Fotovoltaico
 Monte Águila"): por eso, además del nombre completo, los alias y el titular, se busca el nombre
 núcleo (sin las palabras de tipo de `config/pais.json`) y los nombres comerciales guardados en
-`datos/cruces.csv`. Un núcleo de dos o más proyectos pendientes no se usa, y uno sin palabra
-distintiva o de menos de 5 caracteres tampoco; un ordinal distinto ("Arica" frente a "Arica II")
-nunca coincide.
+`datos/cruces.csv`. Un nombre de dos o más proyectos pendientes (núcleo o comercial) no se usa, y
+uno sin palabra distintiva o de menos de 5 caracteres tampoco; un ordinal distinto ("Arica" frente
+a "Arica II", "Gran Teno Phase 2") nunca coincide, pero una medida ("Gran Teno 1,2 GWh", "5 %") no
+es un ordinal.
 
 Fin de frase: `.`, `!` o `?` seguidos de espacio o del final del texto, y los saltos de línea. Un
 punto no corta entre dígitos ("1.234"), tras una abreviatura ("S.A.", "SpA.", "Ltda.") ni si lo
@@ -23,7 +24,8 @@ import re
 import sys
 import unicodedata
 from bisect import bisect_left, bisect_right
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
+from functools import lru_cache
 from pathlib import Path
 from typing import TextIO
 from urllib.parse import urlsplit
@@ -45,9 +47,22 @@ _ABREVIATURAS = frozenset({
     "spa", "sa", "ltda", "ltd", "inc", "corp", "co", "cia", "cía", "llc", "gmbh", "sr", "sra",
     "srta", "dr", "dra", "ing", "lic", "prof", "mr", "mrs", "ms", "vs", "aprox", "núm", "num"})
 _INICIALES = re.compile(r"(?:[A-Za-z]{1,3}\.)+[A-Za-z]{1,3}|[A-Z]")  # "S.A", "EE.UU", "J"
-# Sobre texto normalizado: la palabra que sigue a un nombre (tras "fase"/"etapa") y, si es una
-# cifra, la unidad que le sigue. "Planchón 402 MWh" y "Gran Teno 2027" no traen un ordinal.
-_PALABRA_SIGUIENTE = re.compile(r"(?:(?:fase|etapa) )?([a-z0-9_]+)(?: (mwh?|gwh?|kwh?)(?= |$))?")
+# Palabras que anuncian una etapa ("Gran Teno fase 2", "Gran Teno Phase II"); `palabras_etapa` en
+# `config/pais.json` las reemplaza.
+PALABRAS_ETAPA = ("fase", "etapa", "phase", "stage")
+# Sobre texto normalizado: la palabra que sigue a un nombre (tras una palabra de etapa) y, si es una
+# cifra, sus decimales ("1,2" se normaliza a "1 2") y la unidad que le sigue. "Planchón 402 MWh",
+# "Gran Teno 1,2 GWh" y "Gran Teno 2027" no traen un ordinal.
+_UNIDAD = r"(mwh?|gwh?|kwh?)(?= |$)"
+# Sobre el texto original: un porcentaje ("Gran Teno 5 %") tampoco es un ordinal.
+_PORCENTAJE = re.compile(r"\s*\d+(?:[.,]\d+)?\s*(?:%|por\s+ciento)", re.I)
+
+
+@lru_cache(maxsize=8)
+def _palabra_siguiente(etapas: tuple[str, ...]) -> re.Pattern:
+    palabras = "|".join(re.escape(e) for e in sorted(set(etapas), key=len, reverse=True) if e)
+    previa = f"(?:(?:{palabras}) )?" if palabras else ""
+    return re.compile(rf"{previa}([a-z0-9_]+)(?: (\d+))?(?: {_UNIDAD})?")
 
 
 def _es_abreviatura(texto: str, punto: int) -> bool:
@@ -127,12 +142,15 @@ class Documento:
         m = patron.match(self._norm, k)
         return (m, self._mapa[m.end() - 1] + 1) if m and m.end() > k else None
 
-    def sigue_ordinal(self, fin: int) -> bool:
-        """Tras la posición `fin` viene un ordinal de etapa ("II", "3", "fase 2"): otro proyecto."""
-        sigue = self.tras(fin, _PALABRA_SIGUIENTE)
+    def sigue_ordinal(self, fin: int, etapas: Iterable[str] = PALABRAS_ETAPA) -> bool:
+        """Tras la posición `fin` viene un ordinal de etapa ("II", "3", "fase 2", "Phase 2"): otro
+        proyecto. Una cifra con unidad ("402 MWh", "1,2 GWh"), un año o un porcentaje no lo es."""
+        if _PORCENTAJE.match(self.texto, fin):
+            return False
+        sigue = self.tras(fin, _palabra_siguiente(tuple(normalizar(e) for e in etapas)))
         if not sigue:
             return False
-        palabra, unidad = sigue[0].group(1), sigue[0].group(2)
+        palabra, unidad = sigue[0].group(1), sigue[0].group(3)
         if palabra.isdigit() and (unidad or len(palabra) > 2):  # capacidad o año, no etapa
             return False
         return cruces.es_ordinal(palabra)
@@ -202,8 +220,8 @@ class Documento:
 
 
 def _ventanas(doc: Documento, nombres: list[str], ancho: int, ancho_max: int,
-              ocupadas: list[tuple[int, int]],
-              sin_ordinal: bool = False) -> Iterator[tuple[int, int]]:
+              ocupadas: list[tuple[int, int]], sin_ordinal: bool = False,
+              etapas: Iterable[str] = PALABRAS_ETAPA) -> Iterator[tuple[int, int]]:
     """Ventanas, en orden de aparición, de las coincidencias que ninguna de `ocupadas` cubre.
 
     Con `sin_ordinal`, una coincidencia seguida de un ordinal ("Arica" en "Arica II") se descarta.
@@ -214,7 +232,7 @@ def _ventanas(doc: Documento, nombres: list[str], ancho: int, ancho_max: int,
     """
     spans = sorted(s for nombre in nombres for s in doc.buscar(nombre))
     if sin_ordinal:
-        spans = [(ini, fin) for ini, fin in spans if not doc.sigue_ordinal(fin)]
+        spans = [(ini, fin) for ini, fin in spans if not doc.sigue_ordinal(fin, etapas)]
     hasta = -1  # el final más lejano de las ventanas ya entregadas
     for ini, fin in spans:
         if fin <= hasta or any(a <= ini and fin <= b for a, b in ocupadas):
@@ -233,14 +251,15 @@ def fragmentos(texto: str, nombres: list[str], ancho: int = ANCHO,
 
 def fragmentos_de_proyecto(doc: Documento, pendiente: dict, alias: Alias, ancho: int = ANCHO,
                            tope: int = TOPE_POR_PROYECTO, ancho_max: int = ANCHO_MAX,
-                           extra: dict[str, list[str]] | None = None) -> list[dict]:
+                           extra: dict[str, list[str]] | None = None,
+                           etapas: Iterable[str] = PALABRAS_ETAPA) -> list[dict]:
     """[{por, fragmento}] de un proyecto pendiente, hasta `tope`.
 
     `por` es nombre (el del proyecto), alias (otras formas de `alias.csv`), nucleo (el nombre sin
     palabras de tipo), comercial (un nombre comercial guardado en `datos/cruces.csv`) o titular
     (señal más débil). Se llena en ese orden; una coincidencia ya cubierta por una ventana anterior
     no se repite. `extra` trae los nombres de `nucleo` y `comercial` (ver `nombres_extra`); esos
-    dos no coinciden si les sigue un ordinal.
+    dos no coinciden si les sigue un ordinal (tras alguna de las palabras de `etapas`).
     """
     extra = extra or {}
     nombre = pendiente["nombre"]
@@ -255,7 +274,7 @@ def fragmentos_de_proyecto(doc: Documento, pendiente: dict, alias: Alias, ancho:
     ocupadas: list[tuple[int, int]] = []
     for por, nombres in grupos:
         for ventana in _ventanas(doc, nombres, ancho, ancho_max, ocupadas,
-                                 sin_ordinal=por in ("nucleo", "comercial")):
+                                 sin_ordinal=por in ("nucleo", "comercial"), etapas=etapas):
             if len(salida) == tope:
                 return salida
             ocupadas.append(ventana)
@@ -277,38 +296,45 @@ def nombres_extra(pendientes: list[dict], config: dict,
                   guardados: list[cruces.Cruce]) -> tuple[dict[str, dict[str, list[str]]], list[str]]:
     """({id: {nucleo: [frase], comercial: [nombres]}}, avisos) de los proyectos pendientes.
 
-    El núcleo es `cruces.frase_nucleo` del nombre. Uno que comparten 2 o más pendientes ("Algarrobal"
-    de dos proyectos) no se usa, para no atribuir el fragmento a ambos, y queda en los avisos; lo
-    mismo con un nombre comercial guardado para 2 o más pendientes. Los comerciales son los de
-    `datos/cruces.csv` de cada proyecto pendiente.
+    El núcleo es `cruces.frase_nucleo` del nombre. Los comerciales son los de `datos/cruces.csv` de
+    cada proyecto pendiente, con el mismo filtro (`cruces.es_buscable`: al menos 5 caracteres de
+    núcleo y una palabra distintiva); los vacíos, cortos o genéricos se omiten. Un nombre que
+    comparten 2 o más pendientes, sea como núcleo o como comercial ("Aurora" comercial de uno y
+    núcleo de "BESS Aurora"), no se usa para ninguno, para no atribuir el fragmento a todos, y
+    queda en los avisos.
     """
     ids = {p["id"] for p in pendientes}
-    candidatos: dict[str, list[str]] = {}
+    candidatos: dict[str, list[tuple[str, str]]] = {}  # frase -> [(id, tipo)]
+
+    def agregar(frase: str, id_: str, tipo: str) -> None:
+        de = candidatos.setdefault(frase, [])
+        if (id_, tipo) not in de:
+            de.append((id_, tipo))
+
     for p in pendientes:
         frase = cruces.frase_nucleo(p["nombre"], config)
         if frase:
-            candidatos.setdefault(frase, []).append(p["id"])
-    comerciales: dict[str, list[str]] = {}
+            agregar(frase, p["id"], "nucleo")
     for c in guardados:
-        if c.id_proyecto in ids:
-            ids_de = comerciales.setdefault(normalizar(c.nombre_comercial), [])
-            if c.id_proyecto not in ids_de:
-                ids_de.append(c.id_proyecto)
+        if c.id_proyecto in ids and cruces.es_buscable(c.nombre_comercial, config):
+            agregar(normalizar(c.nombre_comercial), c.id_proyecto, "comercial")
     extra: dict[str, dict[str, list[str]]] = {i: {"nucleo": [], "comercial": []} for i in ids}
     avisos: list[str] = []
-    for tipo, tabla in (("nucleo", candidatos), ("comercial", comerciales)):
-        for frase, de in tabla.items():
-            if len(de) == 1:
-                extra[de[0]][tipo].append(frase)
-            else:
-                etiqueta = "núcleo" if tipo == "nucleo" else "nombre comercial"
-                avisos.append(f"{etiqueta} {frase!r} de {', '.join(de)} no se usa (varios proyectos)")
+    for frase, de in candidatos.items():
+        if len({i for i, _ in de}) == 1:
+            for i, tipo in de:
+                extra[i][tipo].append(frase)
+            continue
+        etiquetas = {"nucleo": "núcleo", "comercial": "nombre comercial"}
+        quienes = ", ".join(f"{i} ({etiquetas[tipo]})" for i, tipo in de)
+        avisos.append(f"{frase!r} de {quienes} no se usa (varios proyectos)")
     return extra, avisos
 
 
 def buscar_en_urls(urls: list[str], pendientes: list[dict], alias: Alias, sesion: Sesion,
                    err: TextIO = sys.stderr,
-                   extra: dict[str, dict[str, list[str]]] | None = None
+                   extra: dict[str, dict[str, list[str]]] | None = None,
+                   etapas: Iterable[str] = PALABRAS_ETAPA
                    ) -> tuple[list[dict], list[tuple[str, str]]]:
     """[{url, id, por, fragmento}] de todas las URL y la lista de (url, motivo) omitidas.
 
@@ -325,7 +351,8 @@ def buscar_en_urls(urls: list[str], pendientes: list[dict], alias: Alias, sesion
         doc = Documento(d.texto)
         antes = len(resultados)
         for p in pendientes:
-            for f in fragmentos_de_proyecto(doc, p, alias, extra=(extra or {}).get(p["id"])):
+            for f in fragmentos_de_proyecto(doc, p, alias, extra=(extra or {}).get(p["id"]),
+                                            etapas=etapas):
                 resultados.append({"url": d.url_final, "id": p["id"], **f})
         print(f"leída {url}: {len(resultados) - antes} fragmento(s)", file=err)
     return resultados, omitidas
@@ -378,7 +405,8 @@ def ejecutar(raiz: Path, urls: str, pendientes: Path, alias: Path | None, sesion
         print(f"ACERA: {e}", file=err)
         return 1
     urls_unicas = leer_urls(texto_urls)
-    resultados, omitidas = buscar_en_urls(urls_unicas, lista, tabla, sesion, err, extra)
+    resultados, omitidas = buscar_en_urls(urls_unicas, lista, tabla, sesion, err, extra,
+                                          config.get("palabras_etapa", PALABRAS_ETAPA))
     print(json.dumps(resultados, ensure_ascii=False, indent=2), file=out)
     motivos: dict[str, list[str]] = {}
     for url, motivo in omitidas:
