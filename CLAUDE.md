@@ -5,6 +5,9 @@ ACERA" (CSV) y del boletín mensual. Un pipeline Python (solo biblioteca estánd
 mecánico; Claude solo investiga qué proveedor de baterías y qué EPC/BoP tiene cada proyecto grande.
 La persona dueña del repo revisa cada PR y lo fusiona; Claude nunca.
 
+Para ahorrar tokens: cargar siempre la skill `/caveman:caveman` y responder con ella (código y citas
+literales no cambian); se apaga solo si la persona dueña dice "stop caveman" o "talk normal".
+
 ## Reglas que no se negocian
 
 - Nunca fusionar ni hacer push a `main`, nunca `--force`. Se trabaja y se hace commit solo en la
