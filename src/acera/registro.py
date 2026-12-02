@@ -208,6 +208,20 @@ def _fila_principal(m: re.Match, enc: _Encabezado, previas: list[tuple], mes: st
                         valores.get("fecha", ""))
 
 
+def _celda_bess_ilegible(linea: str, enc: "_Encabezado | None") -> bool:
+    """La línea trae la tecnología BESS (a la derecha de la región, o tras sistema y 2+ espacios si
+    no hay encabezado legible) aunque `_PRINCIPAL` no pudo leerla: es una fila BESS rota."""
+    if enc is not None:
+        return bool(re.search(r"\bBESS\b", linea[enc.c_region:]))
+    return bool(re.search(r"\s{2,}[^\W\d_]+\s+BESS\b", linea))
+
+
+def _numero_propio(linea: str, enc: _Encabezado) -> bool:
+    """La línea empieza con su número de fila (antes de la columna Nombre)."""
+    primero = next(iter(_segmentos(linea)), None)
+    return bool(primero and primero[1] <= enc.c_nombre and _NUMERO_FILA.fullmatch(primero[2]))
+
+
 def _leer_tabla(lineas: list[str], estado: str, mes: str) -> tuple[list[FilaRegistro], int]:
     """Filas BESS de una tabla ya recortada (sin la línea "Tabla N.") y las que no se leyeron."""
     cabecera: list[str] = []
@@ -242,6 +256,15 @@ def _leer_tabla(lineas: list[str], estado: str, mes: str) -> tuple[list[FilaRegi
             continue
         m = _PRINCIPAL.match(linea)
         if m is None:
+            if _celda_bess_ilegible(linea, enc):
+                # fila BESS con las cifras rotas ("s/i", ausentes): se cuenta ya, sin esperar a la
+                # fila siguiente (que, si no es BESS, borraría las líneas sueltas)
+                sueltas = sum(len(nums) for nums, _, _ in previas)
+                propio = enc is not None and _numero_propio(linea, enc)
+                malas += descartar_sueltas() + 1 if propio else max(sueltas, 1)
+                previas.clear()
+                sin_leer = False
+                continue
             if enc is None:
                 continue
             clasificado = _clasificar(linea, enc)

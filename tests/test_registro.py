@@ -1,6 +1,7 @@
 """Lector del reporte mensual del Ministerio y `datos/registro_ministerio.csv`."""
 import csv
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -107,6 +108,33 @@ def test_ignora_filas_solar(texto):
     assert malas == 1
     assert not [f for f in filas if "Falso" in f.nombre or f.nombre == "Parque Fotovoltaico Cristales"]
     assert len(filas) == 10
+
+
+SOLAR = ("     4     Parque Fotovoltaico Falso                              Alguien                             "
+         "Atacama                     Copiapó               SEN             Solar                        "
+         "   50             200")
+
+
+def fila_bess_ilegible(texto: str, cifras: str) -> str:
+    """La línea de BESS Lile con otro nombre y las cifras cambiadas (que no empiezan con dígito)."""
+    lile = next(l for l in texto.split("\n") if "BESS Lile" in l)
+    return re.sub(r"(BESS Ión-Litio\s+).*$", lambda m: m.group(1) + cifras,
+                  lile.replace("BESS Lile", "BESS Roto"))
+
+
+@pytest.mark.parametrize("cifras", ["s/i  s/i", ""])
+@pytest.mark.parametrize("despues", ["solar", "bess", "fin_de_tabla"])
+def test_fila_bess_ilegible_se_cuenta_aunque_siga_una_fila_no_bess(texto, cifras, despues):
+    lile = next(l for l in texto.split("\n") if "BESS Lile" in l)
+    rota = fila_bess_ilegible(texto, cifras)
+    esperado = {"solar": [rota, SOLAR, lile], "bess": [rota, lile],
+                "fin_de_tabla": [lile, rota]}[despues]
+    nuevo = texto.replace(lile, "\n".join(esperado))
+    assert rota in nuevo
+    filas, malas = registro.leer_reporte(nuevo, MES)
+    assert malas == 2  # Violetas y la fila rota
+    assert len(filas) == 10
+    assert all(f.nombre not in ("BESS Roto", "Parque Fotovoltaico Falso") for f in filas)
 
 
 def test_sin_tablas_bess_no_hay_filas():
