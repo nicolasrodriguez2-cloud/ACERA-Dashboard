@@ -1,5 +1,6 @@
 """Verificación de las filas confirmadas contra el texto de su fuente."""
 import csv
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -895,3 +896,294 @@ def test_copia_invalida_con_robots_que_bloquea_es_fallo_copia_alterada(raiz, cap
         codigo, out, err = verificar(capsys, raiz)
     assert codigo == 1 and "copia alterada" in out and "via debe ser firecrawl" in out
     assert "verificada contra copia archivada" not in err
+
+
+# --- nombres comerciales (datos/cruces.csv) -------------------------------------------------------
+
+CITA_AURORA = ("Zelestra signs a deal with Sungrow to supply the batteries of its Aurora "
+               "hybrid project")
+NOTA_AURORA = (f"{CITA_AURORA}, with 935 MWh of storage, in the Tarapacá region.")
+
+
+def estela(**kw) -> Registro:
+    base = dict(id="P0099", nombre="BESS Estela", nombre_norm="bess estela",
+                titular="Tamarugal Solar SpA", titular_norm="tamarugal solar",
+                region="Tarapacá", mw_alm=250.0, mwh=935.0)
+    return registro(**{**base, **kw})
+
+
+def cruce(id_="P0099", nombre="Aurora", **kw):
+    from acera.cruces import Cruce
+    base = dict(id_proyecto=id_, nombre_comercial=nombre, nombre_registro="BESS Estela",
+                anclas=("nombre", "region"), fuerza="fuerte", estado_distinto=False,
+                mes_registro="2026-10", fuente_url="https://x/reporte.pdf",
+                cita="BESS Estela (Ex-BESS PFV Aurora Solar) | Zelestra Energy | Tarapacá | "
+                     "Pozo Almonte | 935 MWh", fecha="2026-12-02")
+    return Cruce(**{**base, **kw})
+
+
+def fila_aurora(**kw) -> dict:
+    return fila("http://x/n", id_proyecto="P0099", valor="Sungrow", cita=CITA_AURORA, **kw)
+
+
+def con_estela(raiz: Path) -> None:
+    escribir_estado(raiz / "estado", [registro(), estela()])
+
+
+def test_verificar_fila_acepta_nombres_extra_solo_para_ese_proyecto():
+    d = dato(id_proyecto="P0099", valor="Sungrow", cita=CITA_AURORA)
+    reg = estela()
+    assert verificar_fila(d, NOTA_AURORA, reg, Alias({})) != []
+    assert verificar_fila(d, NOTA_AURORA, reg, Alias({}), nombres_extra=("Aurora",)) == []
+    # y no se vuelve "conocido" de otro: la cita de Kimal que solo dice Aurora sigue sin nombrarlo
+    d_kimal = dato(valor="Sungrow", cita=CITA_AURORA)
+    assert verificar_fila(d_kimal, NOTA_AURORA, registro(), Alias({})) != []
+
+
+def test_verificar_acepta_nombre_comercial_con_cruce(raiz, capsys):
+    from acera import cruces
+    con_estela(raiz)
+    cruces.guardar(raiz, cruce())
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{NOTA_AURORA}</p>")}) as srv:
+        escribir_proveedores(raiz, [fila_aurora() | {"fuente_url": srv.url("/n")}])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 0 and out == "", out + err
+
+
+def test_verificar_rechaza_nombre_comercial_sin_cruce(raiz, capsys):
+    con_estela(raiz)
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{NOTA_AURORA}</p>")}) as srv:
+        escribir_proveedores(raiz, [fila_aurora() | {"fuente_url": srv.url("/n")}])
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 1 and "no menciona al proyecto BESS Estela" in out
+
+
+def test_nombre_comercial_de_otro_proyecto_sigue_siendo_ajeno(raiz, capsys):
+    from acera import cruces
+    con_estela(raiz)
+    cruces.guardar(raiz, cruce())  # Aurora es de P0099, no de Kimal (P0001)
+    nota = ("Se informó que BYD suministrará las baterías del proyecto Aurora, "
+            "de 100 MW y 400 MWh, en la región de Antofagasta.")
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{nota}</p>")}) as srv:
+        escribir_proveedores(raiz, [fila(srv.url("/n"), cita=nota.split(",")[0])])
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 1 and "no menciona al proyecto Kimal BESS" in out
+    assert "nombra otro proyecto" not in out  # Aurora no se vuelve "conocido" de nadie
+
+
+def test_cruce_dañado_hace_fallar_verificar_con_mensaje(raiz, capsys):
+    con_estela(raiz)
+    (raiz / "datos" / "cruces.csv").write_text("id_proyecto,nombre\nP0099,Aurora\n", encoding="utf-8")
+    escribir_proveedores(raiz, [fila("http://x/n")])
+    codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 1 and "cruces.csv" in err and "columnas" in err
+
+
+def test_la_cifra_se_compara_con_el_mwh_corregido_si_el_mapa_trae_error_de_unidad(raiz, capsys):
+    from acera.capacidades import Correccion, guardar
+    escribir_estado(raiz / "estado", [registro(), estela(mwh=0.935, mw_alm=250.0)])
+    nota = f"{CITA_AURORA}, with 935 MWh of storage. BESS Estela tendrá 935 MWh de capacidad."
+    c = Correccion(id_proyecto="P0099", mwh_mapa=0.935, mwh_corregido=935.0, factor=1000.0,
+                   duracion_antes=0.004, duracion_despues=3.7, fuente_url="http://x/c",
+                   tipo_fuente="oficial", cita="x", fecha="2026-12-02", fecha_fuente="")
+    from acera import cruces
+    cruces.guardar(raiz, cruce())
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{nota}</p>")}) as srv:
+        escribir_proveedores(raiz, [fila_aurora() | {"fuente_url": srv.url("/n")}])
+        codigo, out, _ = verificar(capsys, raiz)
+        assert codigo == 1 and "no coinciden" in out  # sin corrección: 0,935 MWh frente a 935
+        guardar(raiz, replace(c, fuente_url=srv.url("/n"), tipo_fuente="prensa",
+                              cita="BESS Estela tendrá 935 MWh de capacidad"))
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 0, out + err
+
+
+# --- correcciones de capacidad (datos/correcciones_mwh.csv) ---------------------------------------
+
+CITA_ELENA = "Elena BESS tendrá 3.010 MWh de capacidad"
+NOTA_ELENA = f"Grenergy informó que {CITA_ELENA} en la región de Antofagasta."
+
+
+def elena(**kw) -> Registro:
+    return registro(id="P0003", nombre="Elena BESS", nombre_norm="elena bess", titular="Grenergy",
+                    titular_norm="grenergy", region="Antofagasta", mw_alm=430.0, mwh=3.01, **kw)
+
+
+def correccion(url: str, **kw):
+    from acera.capacidades import Correccion
+    base = dict(id_proyecto="P0003", mwh_mapa=3.01, mwh_corregido=3010.0, factor=1000.0,
+                duracion_antes=0.007, duracion_despues=7.0, fuente_url=url, tipo_fuente="prensa",
+                cita=CITA_ELENA, fecha="2026-12-02", fecha_fuente="2026-11-20")
+    return Correccion(**{**base, **kw})
+
+
+def registrar(raiz: Path, c) -> None:
+    from acera import capacidades
+    escribir_estado(raiz / "estado", [registro(), elena()])
+    escribir_proveedores(raiz, [])
+    capacidades.guardar(raiz, c)
+
+
+def test_verificar_datos_comprueba_correccion_de_prensa(raiz, capsys):
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{NOTA_ELENA}</p>"),
+                   "/otra": html("<p>Grenergy habló de otra cosa.</p>")}) as srv:
+        registrar(raiz, correccion(srv.url("/otra")))  # la cita no está en la fuente
+        codigo, out, _ = verificar(capsys, raiz)
+        assert codigo == 1 and "P0003" in out and "la cita no aparece en la fuente" in out
+        assert srv.url("/otra") in out
+        (raiz / "datos" / "correcciones_mwh.csv").unlink()
+        registrar(raiz, correccion(srv.url("/n")))  # la cita está y dice 3.010 MWh
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 0 and out == "", out + err
+    assert "1 corrección" in err
+
+
+@pytest.mark.parametrize("cita, esperado", [
+    ("Elena BESS tendrá 5.000 MWh de capacidad", "no coinciden"),
+    ("El nuevo sistema tendrá 3.010 MWh de capacidad", "no nombra al proyecto"),
+    ("Elena BESS tendrá una capacidad enorme", "ninguna cifra"),
+    ("Kimal BESS tendrá 3.010 MWh de capacidad", "nombra otro proyecto"),
+])
+def test_correccion_con_cita_que_no_nombra_o_no_coincide_falla(raiz, capsys, cita, esperado):
+    nota = f"Grenergy informó que {cita} en la región de Antofagasta."
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{nota}</p>")}) as srv:
+        registrar(raiz, correccion(srv.url("/n"), cita=cita))
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 1 and esperado in out and "P0003" in out
+
+
+@pytest.mark.parametrize("cita", ["Elena BESS tendrá 3,01 GWh de capacidad",
+                                  "Elena BESS tendrá 3010 MWh de capacidad"])
+def test_correccion_entiende_gwh_con_coma_y_mwh_sin_punto(raiz, capsys, cita):
+    nota = f"Grenergy informó que {cita} en la región de Antofagasta."
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{nota}</p>")}) as srv:
+        registrar(raiz, correccion(srv.url("/n"), cita=cita))
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 0, out + err
+
+
+def test_correccion_acepta_el_nombre_comercial_con_cruce(raiz, capsys):
+    from acera import cruces
+    cita = "Aurora tendrá 3.010 MWh de capacidad"
+    nota = f"Grenergy informó que {cita} en la región de Antofagasta."
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{nota}</p>")}) as srv:
+        registrar(raiz, correccion(srv.url("/n"), cita=cita))
+        codigo, out, _ = verificar(capsys, raiz)
+        assert codigo == 1 and "no nombra al proyecto" in out
+        cruces.guardar(raiz, cruce(id_="P0003"))
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 0, out + err
+
+
+def test_correccion_con_fuente_inaccesible_es_no_verificable(raiz, capsys):
+    with Servidor(BLOQUEADO) as srv:
+        registrar(raiz, correccion(srv.url("/n")))
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 1 and "no verificable" in out and "P0003" in out and "403" in out
+
+
+def test_correccion_con_robots_que_bloquea_se_verifica_contra_la_copia(raiz, capsys):
+    with Servidor({"/robots.txt": html("User-agent: *\nDisallow: /n", "text/plain"),
+                   "/n": html("<p>otra cosa</p>")}) as srv:
+        copiar(raiz, srv.url("/n"), NOTA_ELENA)
+        registrar(raiz, correccion(srv.url("/n")))
+        codigo, out, err = verificar(capsys, raiz)
+        assert codigo == 0 and out == "", out + err
+        assert "verificada contra copia archivada" in err and "P0003" in err
+        assert srv.rutas_pedidas == ["/robots.txt"]
+        # una copia sin la cita sigue siendo fallo
+        copiar(raiz, srv.url("/n"), "Grenergy habló de otra cosa.", fecha="2026-12-02")
+        codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 1 and "la cita no aparece en la fuente" in out
+
+
+def test_correccion_a_un_id_que_no_existe_se_reporta(raiz, capsys):
+    from acera import capacidades
+    escribir_proveedores(raiz, [])
+    capacidades.guardar(raiz, correccion("http://x/n", id_proyecto="P7777"))
+    codigo, out, _ = verificar(capsys, raiz)
+    assert codigo == 1 and "P7777" in out and "no está en estado/proyectos.csv" in out
+
+
+def test_desde_tambien_filtra_las_correcciones(raiz, capsys):
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/otra": html("<p>nada</p>")}) as srv:
+        registrar(raiz, correccion(srv.url("/otra"), fecha="2026-11-01"))
+        codigo, out, _ = verificar(capsys, raiz, "--desde", "2026-12-01")
+        assert codigo == 0 and srv.rutas_pedidas == []
+        codigo, out, _ = verificar(capsys, raiz, "--desde", "2026-11-01")
+    assert codigo == 1
+
+
+# --- correcciones oficiales: la línea del registro del Ministerio ---------------------------------
+
+URL_PLANTILLA = ("https://energia.gob.cl/sites/default/files/documentos/"
+                 "reporte_de_proyectos_-_{mes_nombre}_{anio}.pdf")
+URL_OCTUBRE = URL_PLANTILLA.format(mes_nombre="octubre", anio="2026")
+
+
+class SinRed:
+    """Un descargador que falla si alguien intenta bajar algo: el registro es un archivo local."""
+    def descargar(self, url):
+        raise AssertionError(f"no debía descargar {url}")
+
+
+def con_registro(raiz: Path, mwh: float = 3010.0):
+    """Config con la plantilla, registro de octubre con Elena, cruce fuerte y corrección oficial."""
+    import json
+    from acera import cruces, registro as reg_mod
+    (raiz / "config").mkdir(exist_ok=True)
+    (raiz / "config" / "pais.json").write_text(
+        json.dumps({"tolerancia": 0.15, "plantilla_url_reporte": URL_PLANTILLA}), encoding="utf-8")
+    f = reg_mod.FilaRegistro(mes="2026-10", nombre="BESS Elena Fase I", nombre_anterior="",
+                             grupo="Grenergy", region="Antofagasta", comuna="María Elena",
+                             mw=None, mwh=mwh, estado="operacion", fecha_prevista="")
+    reg_mod._guardar(raiz, [f])
+    cita = cruces._cita(f)
+    cruces.guardar(raiz, cruce(id_="P0003", nombre="Elena", nombre_registro=f.nombre, cita=cita,
+                               fuente_url=URL_OCTUBRE))
+    registrar(raiz, correccion(URL_OCTUBRE, tipo_fuente="oficial", cita=cita, fecha_fuente=""))
+    return f
+
+
+def verificar_sin_red(capsys, raiz: Path):
+    capsys.readouterr()
+    codigo = main(["verificar-datos", "--raiz", str(raiz)], sesion=SinRed())
+    salida = capsys.readouterr()
+    return codigo, salida.out, salida.err
+
+
+def test_verificar_datos_correccion_oficial_exige_linea_en_el_registro(raiz, capsys):
+    from acera import registro as reg_mod
+    f = con_registro(raiz)
+    codigo, out, err = verificar_sin_red(capsys, raiz)  # la línea existe: pasa, sin red
+    assert codigo == 0 and out == "", out + err
+    reg_mod._guardar(raiz, [replace(f, mwh=700.0)])  # el registro ya no dice 3.010 MWh
+    codigo, out, _ = verificar_sin_red(capsys, raiz)
+    assert codigo == 1 and "P0003" in out and "registro_ministerio.csv" in out
+    reg_mod._guardar(raiz, [replace(f, mes="2026-09")])  # el mes citado ya no está
+    codigo, out, _ = verificar_sin_red(capsys, raiz)
+    assert codigo == 1 and "2026-10" in out and "registro_ministerio.csv" in out
+    (raiz / "datos" / "registro_ministerio.csv").unlink()  # sin registro
+    codigo, out, _ = verificar_sin_red(capsys, raiz)
+    assert codigo == 1 and "registro_ministerio.csv" in out
+
+
+def test_correccion_oficial_con_la_linea_de_otro_proyecto_falla(raiz, capsys):
+    from acera import cruces
+    f = con_registro(raiz)
+    ruta = raiz / "datos" / "cruces.csv"
+    ruta.write_text(ruta.read_text(encoding="utf-8").replace("P0003", "P0001"), encoding="utf-8")
+    codigo, out, _ = verificar_sin_red(capsys, raiz)
+    assert codigo == 1 and "cruce fuerte" in out
+    assert cruces.cargar(raiz)[0].nombre_registro == f.nombre
+
+
+def test_correccion_oficial_con_cita_que_no_es_la_linea_del_registro_falla(raiz, capsys):
+    from acera import capacidades
+    con_registro(raiz)
+    ruta = raiz / "datos" / "correcciones_mwh.csv"
+    ruta.write_text(ruta.read_text(encoding="utf-8").replace("Grenergy", "Otro grupo"),
+                    encoding="utf-8")
+    codigo, out, _ = verificar_sin_red(capsys, raiz)
+    assert codigo == 1 and "registro_ministerio.csv" in out
+    assert capacidades.cargar(raiz)[0].tipo_fuente == "oficial"

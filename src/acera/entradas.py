@@ -12,7 +12,7 @@ from pathlib import Path
 from acera.comparar import validar
 from acera.datos import Dato, cargar_proveedores
 from acera.lectura import EsquemaError, Fila, leer_csv
-from acera import capacidades, registro
+from acera import capacidades, cruces, registro
 from acera.normalizar import Alias, normalizar_region
 from acera.render import canonizar_datos, leer_config
 
@@ -199,7 +199,8 @@ def preparar(raiz: Path, base_diff: Path | None) -> tuple[Entradas | None, list[
 def validar_entrada(raiz: Path, base_diff: Path | None = None) -> list[str]:
     """Errores de las entradas (lista vacía si todo está bien). `base_diff` aporta el resumen
     contra el que se comparan los totales; si no existe, solo se exige un CSV no vacío. Suma los
-    errores del reporte del Ministerio (`entrada/ministerio/`, ver `registro.errores`) y los de
-    `datos/correcciones_mwh.csv` (ver `capacidades.errores`)."""
+    errores del reporte del Ministerio (`entrada/ministerio/`, ver `registro.errores`), los de
+    `datos/cruces.csv` (ver `cruces.errores`) y los de `datos/correcciones_mwh.csv` (ver
+    `capacidades.errores`)."""
     return (preparar(Path(raiz), base_diff)[1] + registro.errores(Path(raiz))
-            + capacidades.errores(Path(raiz)))
+            + cruces.errores(Path(raiz)) + capacidades.errores(Path(raiz)))

@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 
-from acera import capacidades, registro
+from acera import capacidades, cruces, registro
 from acera.boletin import actualizar_matriz, ultimo_valor
 from acera.comparar import comparar
 from acera.datos import Dato, asociar_byd, resolver
@@ -259,10 +259,28 @@ def _avisos_datos(ent: Entradas, regs: list[Registro]) -> list[str]:
     return avisos
 
 
+def _cruces_del_pr(raiz: Path, config: dict, regs_crudos: list[Registro],
+                   hoy: date) -> tuple[list[cruces.Cruce], list[cruces.Cruce]]:
+    """(nuevos, perdidos) de `datos/cruces.csv` para el resumen del PR: los nuevos son los
+    evaluados en el mes de `hoy` (el PR es mensual: `datos/AAAA-MM`); los perdidos, los que el
+    registro y el mapa crudo de ahora ya no sostienen (`cruces.ya_no_se_sostienen`). No cambia ni
+    borra nada del archivo. Un `cruces.csv`, `registro_ministerio.csv` o `grupos.csv` dañado
+    detiene la corrida con un mensaje claro."""
+    todos = o_error("datos/cruces.csv", lambda: cruces.cargar(raiz))
+    if not todos:
+        return [], []
+    filas = o_error("datos/registro_ministerio.csv", lambda: registro.cargar(raiz))
+    grupos = o_error("datos/grupos.csv", lambda: cruces.cargar_grupos(raiz))
+    mes = hoy.isoformat()[:7]
+    return ([c for c in todos if c.fecha[:7] == mes],
+            cruces.ya_no_se_sostienen(raiz, filas, regs_crudos, grupos, config))
+
+
 def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[Registro],
                           cmp: dict, revividos: list[str], avisos: list[str], hoy: date,
                           pares: dict[int, str], aplicadas: list[capacidades.Correccion],
-                          obsoletas: list[capacidades.Correccion]) -> tuple[list[dict], str]:
+                          obsoletas: list[capacidades.Correccion],
+                          regs_crudos: list[Registro]) -> tuple[list[dict], str]:
     """`pendientes.json` y `docs/resumen-pr.md`; los comparten `procesar` y `render` para que
     lo que lee Claude y lo que ve la dueña salgan siempre de los mismos datos.
 
@@ -270,12 +288,14 @@ def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[R
     `resolver` y `construir_datos`, pero no deciden qué se investiga.
 
     `ent` y `regs` ya traen el MWh corregido (`_corregir`); `pares` es `fila -> id`, y `aplicadas`
-    y `obsoletas` son las correcciones de capacidad que sí y que ya no se aplican.
+    y `obsoletas` son las correcciones de capacidad que sí y que ya no se aplican. `regs_crudos`
+    es el mapa sin corregir: con él se re-evalúan los cruces de nombres (como al guardarlos).
     """
     umbral = ent.config["umbral_mwh"]
     pendientes = generar_pendientes(regs, ent.publicos, cmp, hoy, umbral,
                                     orden_estados=ent.config["estados"])
     copiadas, alteradas = filas_con_copia(raiz, ent.publicos)
+    cruces_nuevos, cruces_perdidos = _cruces_del_pr(raiz, ent.config, regs_crudos, hoy)
     texto = resumen_pr(
         hoy, regs=regs, cmp=cmp, revividos=revividos, sin_asociar=ens.sin_asociar,
         discrepancias=ens.discrepancias, pendientes=pendientes, avisos=avisos,
@@ -283,7 +303,8 @@ def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[R
         avisos_datos=_avisos_datos(ent, regs) + capacidades.avisos(obsoletas, regs),
         copiadas=copiadas, copias_alteradas=alteradas, correcciones=aplicadas,
         correcciones_obsoletas=obsoletas,
-        sospechas=capacidades.sospechas(ent.filas, pares, aplicadas, ent.config))
+        sospechas=capacidades.sospechas(ent.filas, pares, aplicadas, ent.config),
+        cruces_nuevos=cruces_nuevos, cruces_perdidos=cruces_perdidos)
     return pendientes, texto
 
 
@@ -299,7 +320,8 @@ def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
     avisos += registro.actualizar(raiz)[1]  # antes de ensamblar y de calcular el hash de entradas
     ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
     pendientes, texto_resumen = _pendientes_y_resumen(
-        raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas)
+        raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas,
+        regs_crudos)
 
     escribir_estado(tmp / "estado", regs_crudos)
     _escribir(tmp / "estado" / "resumen.json",
@@ -357,6 +379,7 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None
         raise ErrorDatos(["El CSV cambió desde la última corrida de `procesar` (hay proyectos "
                           "nuevos o retirados): ejecuta `procesar` para asignar los ids."])
 
+    regs_crudos = regs
     ent, regs, aplicadas, obsoletas = _corregir(raiz, ent, regs, pares)
     marca_previa = _hash_guardado(raiz / "estado") is not None
     tmp = Path(tempfile.mkdtemp(prefix=TMP_PREFIJO, dir=raiz))
@@ -369,7 +392,8 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None
         huella = hash_entradas(raiz)  # el registro pudo cambiar: el hash guardado es el final
         ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
         pendientes, texto_resumen = _pendientes_y_resumen(
-            raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas)
+            raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas,
+            regs_crudos)
         destinos = [tmp]
         carpeta = _historial_del_csv(raiz)
         if carpeta is not None:

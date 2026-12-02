@@ -10,6 +10,7 @@ from datetime import date
 
 from acera.capacidades import Correccion
 from acera.capacidades import formato as formato_cifra
+from acera.cruces import Cruce
 from acera.datos import Dato
 from acera.identidad import Registro
 
@@ -30,6 +31,8 @@ TITULOS = (
 TITULO_COPIAS = "Fuentes archivadas (revisar a mano)"  # solo si hay copias: no está en TITULOS
 TITULO_CORRECCIONES = "Capacidades corregidas (revisar)"  # solo si hay correcciones: no está en TITULOS
 TITULO_SOSPECHAS = "Sospechas sin confirmar"  # solo si hay sospechas: no está en TITULOS
+TITULO_CRUCES_NUEVOS = "Cruces nuevos (revisar)"  # solo si hay cruces nuevos: no está en TITULOS
+TITULO_CRUCES_PERDIDOS = "Cruces que ya no se sostienen"  # solo si los hay: no está en TITULOS
 TITULOS_ALERTA = ("Errores", "Qué hacer")
 TAMANO_MUESTRA = 10
 MAX_GRANDES = 20
@@ -166,6 +169,21 @@ def _sospecha(s: tuple[str, str, float, float]) -> str:
     return f"{id_} {md(nombre)} · {_mwh(mwh)} · duración {_horas(duracion)}"
 
 
+def _cruce_nuevo(c: Cruce, por_id: dict[str, Registro]) -> str:
+    distinto = (" · **estado distinto** (el mapa y el registro no están en la misma etapa)"
+                if c.estado_distinto else "")
+    return (f"«{md(c.nombre_comercial)}» → {_proyecto(c.id_proyecto, por_id)} · anclas: "
+            f"{md(', '.join(c.anclas))} · fuerza: {md(c.fuerza)}{distinto} · fuente: "
+            f"{_url(c.fuente_url)} · registro: «{md(_corto(c.cita))}»")
+
+
+def _cruce_perdido(c: Cruce, por_id: dict[str, Registro]) -> str:
+    return (f"«{md(c.nombre_comercial)}» → {_proyecto(c.id_proyecto, por_id)} (cruzado el "
+            f"{md(c.fecha)} con «{md(c.nombre_registro)}» del registro de {md(c.mes_registro)}): "
+            "**ya no se sostiene** con el registro y el mapa de ahora; no se tocó ninguna fila de "
+            "proveedor. Revisa si hay que quitarlo de datos/cruces.csv")
+
+
 def _tabla_muestra(filas: list[Dato], por_id: dict[str, Registro],
                    max_filas: int = TAMANO_MUESTRA) -> str:
     if not filas:
@@ -188,7 +206,9 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
                copias_alteradas: dict[str, tuple[list[Dato], str]] | None = None,
                correcciones: list[Correccion] | None = None,
                correcciones_obsoletas: list[Correccion] | None = None,
-               sospechas: list[tuple[str, str, float, float]] | None = None) -> str:
+               sospechas: list[tuple[str, str, float, float]] | None = None,
+               cruces_nuevos: list[Cruce] | None = None,
+               cruces_perdidos: list[Cruce] | None = None) -> str:
     """Texto del PR. `cmp` y `revividos` ya vienen con los ids definitivos de `regs`.
 
     "Proyectos grandes sin proveedor": los pendientes de al menos `umbral_mwh` sea cual sea su
@@ -202,12 +222,18 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
     `correcciones` (aplicadas) y `correcciones_obsoletas` arman "Capacidades corregidas (revisar)":
     antes, después, factor, fuente y cita, y "no se aplica" para las obsoletas. `sospechas`
     (id, nombre, MWh, duración) arma "Sospechas sin confirmar". Las dos van después de "Proyectos
-    grandes sin proveedor" y solo se imprimen si traen algo."""
+    grandes sin proveedor" y solo se imprimen si traen algo.
+
+    `cruces_nuevos` (nombres comerciales cruzados este mes: nombre, proyecto del mapa, anclas,
+    fuerza, "estado distinto" y fuente) y `cruces_perdidos` (cruces guardados que el registro y el
+    mapa de ahora ya no sostienen) arman "Cruces nuevos (revisar)" y "Cruces que ya no se
+    sostienen", justo después de las sospechas; tampoco se imprimen vacías."""
     for tope in (MAX_LISTA, 100, 50, 25, 10, 5, 2, 1, 0):
         texto = _resumen(hoy, regs, cmp, revividos, sin_asociar, discrepancias, pendientes,
                          avisos, publicos, totales, umbral_mwh, avisos_datos or [], tope,
                          copiadas or {}, copias_alteradas or {}, correcciones or [],
-                         correcciones_obsoletas or [], sospechas or [])
+                         correcciones_obsoletas or [], sospechas or [], cruces_nuevos or [],
+                         cruces_perdidos or [])
         if len(texto) < MAX_CARACTERES:
             return texto
     corte = texto[:MAX_CARACTERES - 200].rsplit("\n", 1)[0]
@@ -219,7 +245,8 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
              avisos: list[str], publicos: list[Dato], totales: dict, umbral_mwh: float,
              avisos_datos: list[str], tope: int, copiadas: dict[str, list[Dato]],
              alteradas: dict[str, tuple[list[Dato], str]], correcciones: list[Correccion],
-             obsoletas: list[Correccion], sospechas: list[tuple[str, str, float, float]]) -> str:
+             obsoletas: list[Correccion], sospechas: list[tuple[str, str, float, float]],
+             cruces_nuevos: list[Cruce], cruces_perdidos: list[Cruce]) -> str:
     por_id = {r.id: r for r in regs}
     nuevos = [f"{_proyecto(i, por_id)} · {md(por_id[i].titular)} · {md(por_id[i].region)} · "
               f"{_num(por_id[i].mwh)}" for i in cmp["nuevos"] if i in por_id]
@@ -264,6 +291,18 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
             "Duración (MWh / MW) fuera de lo plausible y sin corrección registrada: "
             "ver `corregir-capacidad`.\n\n" + _lista([_sospecha(s) for s in sospechas], tope),
             len(sospechas)))
+    if cruces_nuevos:
+        nuevas.append(_seccion(
+            TITULO_CRUCES_NUEVOS,
+            "Nombres comerciales cruzados con un proyecto del mapa a través del reporte del "
+            "Ministerio (`datos/cruces.csv`). Un cruce débil solo coincide por región, cifra y "
+            "grupo.\n\n" + _lista([_cruce_nuevo(c, por_id) for c in cruces_nuevos], tope),
+            len(cruces_nuevos)))
+    if cruces_perdidos:
+        nuevas.append(_seccion(
+            TITULO_CRUCES_PERDIDOS,
+            _lista([_cruce_perdido(c, por_id) for c in cruces_perdidos], tope),
+            len(cruces_perdidos)))
     secciones[TITULOS.index("Avisos de los datos"):TITULOS.index("Avisos de los datos")] = nuevas
     if copiadas or alteradas:  # entre "Avisos del boletín" y "Muestra para auditar"
         secciones.insert(-1, _seccion(TITULO_COPIAS, _seccion_copias(copiadas, alteradas, por_id)))

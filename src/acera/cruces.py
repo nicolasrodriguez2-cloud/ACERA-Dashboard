@@ -182,6 +182,20 @@ def _url_fuente(config: dict, mes: str) -> str:
     return plantilla.format(mes_nombre=MESES[int(mm) - 1], anio=anio) if plantilla else ""
 
 
+def mes_de_url(config: dict, url: str) -> str | None:
+    """"AAAA-MM" del reporte del Ministerio que `url` nombra según `config["plantilla_url_reporte"]`
+    (lo inverso de `_url_fuente`), o None si la URL no es de un reporte."""
+    plantilla = config.get("plantilla_url_reporte", "")
+    if not plantilla:
+        return None
+    patron = (re.escape(plantilla).replace(re.escape("{mes_nombre}"), "(?P<mes>[a-z]+)")
+              .replace(re.escape("{anio}"), r"(?P<anio>\d{4})"))
+    m = re.fullmatch(patron, url)
+    if not m or m["mes"] not in MESES:
+        return None
+    return f"{m['anio']}-{MESES.index(m['mes']) + 1:02d}"
+
+
 def _region_canonica(texto: str) -> str:
     """Región como la escribe el mapa ("Gral. Bdo O'higgins") o ya canónica ("O'Higgins"), sin
     importar tildes ni mayúsculas; ValueError si no es una región conocida."""
@@ -410,10 +424,20 @@ def errores(raiz: Path) -> list[str]:
 def ya_no_se_sostienen(raiz: Path, registro: list[FilaRegistro], proyectos: list[Registro],
                        grupos: dict[str, tuple[str, ...]], config: dict) -> list[Cruce]:
     """Cruces guardados que, evaluados otra vez con el registro y el mapa de ahora, ya no llevan a
-    su proyecto. No cambia ni borra nada."""
+    su proyecto. No cambia ni borra nada.
+
+    Al guardarlo, un cruce pudo desambiguar un nombre con la región o el MWh de la fuente
+    (`registro_ambiguo` sin pista). Para no dar falsas alarmas se vuelve a evaluar solo con las
+    filas del último mes del registro que se llaman como el `nombre_registro` guardado y están en
+    la región de su `cita`; si el registro cambió de nombre, de región o perdió la fila, el cruce
+    ya no se sostiene."""
     perdidos = []
+    ultimo = max((f.mes for f in registro), default="")
     for c in cargar(raiz):
-        r = _buscar(c.nombre_comercial, registro, proyectos, grupos, config)
+        region = c.cita.split(" | ")[2] if c.cita.count(" | ") == 4 else None
+        filas = [f for f in registro if f.mes == ultimo and f.nombre == c.nombre_registro
+                 and (region is None or f.region == region)]
+        r = _buscar(c.nombre_comercial, filas, proyectos, grupos, config)
         if isinstance(r, str) or r[1].id != c.id_proyecto:
             perdidos.append(c)
     return perdidos

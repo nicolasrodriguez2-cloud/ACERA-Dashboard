@@ -195,3 +195,66 @@ def test_seccion_de_sospechas_y_su_tope():
     cuerpo = texto.split(f"## {resumen.TITULO_SOSPECHAS} (300)")[1].split("\n## ")[0]
     assert "- P0001 Proyecto 1 · 3,01 MWh · duración 0,007 h" in cuerpo
     assert "… y 100 más" in cuerpo
+
+
+# --- cruces de nombres -----------------------------------------------------------------------------
+
+def cruce(id_="P0001", nombre="Aurora", **kw):
+    from acera.cruces import Cruce
+    base = dict(id_proyecto=id_, nombre_comercial=nombre, nombre_registro="BESS Estela",
+                anclas=("nombre", "region"), fuerza="fuerte", estado_distinto=False,
+                mes_registro="2026-10",
+                fuente_url="https://energia.gob.cl/sites/default/files/documentos/r.pdf",
+                cita="BESS Estela (Ex-BESS PFV Aurora Solar) | Zelestra Energy | Tarapacá | "
+                     "Pozo Almonte | 935 MWh", fecha="2026-11-30")
+    return Cruce(**{**base, **kw})
+
+
+def cuerpo_de(texto: str, titulo: str, n: int) -> str:
+    return texto.split(f"## {titulo} ({n})")[1].split("\n## ")[0]
+
+
+def test_sin_cruces_no_hay_secciones_de_cruces():
+    texto = armar([reg(1)], cruces_nuevos=[], cruces_perdidos=[])
+    assert resumen.TITULO_CRUCES_NUEVOS not in texto and resumen.TITULO_CRUCES_PERDIDOS not in texto
+    assert texto == armar([reg(1)])
+
+
+def test_resumen_pr_lista_cruces_nuevos_con_fuerza_y_estado_distinto():
+    debil = cruce("P0002", "Observatorio del Verano", nombre_registro="BESS - PFV Observatorio",
+                  anclas=("region", "mwh", "grupo"), fuerza="debil", estado_distinto=True)
+    texto = armar([reg(1, "BESS Estela"), reg(2, "Layla")], cruces_nuevos=[cruce(), debil])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CRUCES_NUEVOS, 2)
+    fuerte, flojo = [l for l in cuerpo.splitlines() if l.startswith("- ")]
+    for esperado in ("Aurora", "P0001 BESS Estela", "nombre, region", "fuerte",
+                     "https://energia.gob.cl/sites/default/files/documentos/r.pdf"):
+        assert esperado in fuerte, esperado
+    assert "estado distinto" not in fuerte
+    for esperado in ("Observatorio del Verano", "P0002 Layla", "region, mwh, grupo", "debil",
+                     "estado distinto"):
+        assert esperado in flojo, esperado
+    assert texto.index("## Proyectos grandes sin proveedor") < texto.index(
+        f"## {resumen.TITULO_CRUCES_NUEVOS}") < texto.index("## Avisos de los datos")
+
+
+def test_resumen_pr_lista_cruces_que_ya_no_se_sostienen():
+    texto = armar([reg(1, "BESS Estela")], cruces_perdidos=[cruce()])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CRUCES_PERDIDOS, 1)
+    for esperado in ("Aurora", "P0001 BESS Estela", "ya no se sostiene", "datos/cruces.csv"):
+        assert esperado in cuerpo, esperado
+    assert resumen.TITULO_CRUCES_NUEVOS not in texto
+    # un proyecto que ya no está en el mapa sigue apareciendo con su id
+    assert "P0009" in armar([reg(1)], cruces_perdidos=[cruce("P0009")])
+
+
+def test_los_nombres_de_los_cruces_vienen_del_csv_y_se_escapan():
+    texto = armar([reg(1)], cruces_nuevos=[cruce(nombre="Aurora\n## Titulo | falso `x`")])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CRUCES_NUEVOS, 1)
+    assert "\n## Titulo" not in texto and "Aurora" in cuerpo and "\\`x\\`" in cuerpo
+
+
+def test_las_secciones_de_cruces_respetan_el_tope_de_caracteres():
+    muchos = [cruce(f"P{n:04d}", f"Nombre comercial número {n} " + "x" * 200) for n in range(1, 2000)]
+    texto = armar([reg(1)], cruces_nuevos=muchos, cruces_perdidos=muchos)
+    assert len(texto) < resumen.MAX_CARACTERES
+    assert resumen.TITULO_CRUCES_NUEVOS in texto

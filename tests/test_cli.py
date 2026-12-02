@@ -1406,3 +1406,85 @@ def test_caso_elena_de_punta_a_punta_por_el_cli(raiz, capsys):
         assert next(float(r["mwh"]) for r in csv.DictReader(f) if r["id"] == "P0005") == 3.01
     assert json.loads(leer(raiz, "estado/resumen.json"))["mwh_alm"] == pytest.approx(
         resumen_crudo(raiz))
+
+
+# --- cruces de nombres en el PR y en validar ------------------------------------------------------
+
+def _cruce_de_epsilon(**kw):
+    from acera.cruces import Cruce
+    base = dict(id_proyecto="P0005", nombre_comercial="Epsilon", nombre_registro="Epsilon Almacenamiento",
+                anclas=("nombre", "region"), fuerza="fuerte", estado_distinto=True,
+                mes_registro="2026-10", fuente_url=URL_REPORTE,
+                cita="Epsilon Almacenamiento | Titular Epsilon | Tarapacá | Pozo Almonte | 500 MWh",
+                fecha=FECHA)
+    return Cruce(**{**base, **kw})
+
+
+def test_resumen_pr_lista_cruces_nuevos_y_los_que_ya_no_se_sostienen(raiz, correr):
+    from acera import cruces
+    con_registro(raiz)  # procesa y deja el registro con Epsilon (500 MWh, Tarapacá)
+    cruces.guardar(raiz, _cruce_de_epsilon())
+    cruces.guardar(raiz, _cruce_de_epsilon(nombre_comercial="Epsilon Almacenamiento", fecha="2026-09-15"))
+    assert correr(raiz, "procesar")[0] == 0
+    md = leer(raiz, "docs/resumen-pr.md")
+    nuevos = seccion(md, "Cruces nuevos (revisar)")  # solo el de este mes
+    assert "(1)" in nuevos and "«Epsilon»" in nuevos and "P0005 Epsilon Almacenamiento" in nuevos
+    assert "«Epsilon Almacenamiento»" not in nuevos and "estado distinto" in nuevos \
+        and "fuerte" in nuevos
+    assert "Cruces que ya no se sostienen" not in md  # el registro sigue diciendo lo mismo
+    # el registro cambia de nombre la fila: los dos cruces dejan de sostenerse
+    from acera import registro
+    registro._guardar(raiz, [registro.FilaRegistro(
+        mes="2026-10", nombre="BESS Otro Nombre", nombre_anterior="", grupo="Titular Epsilon",
+        region="Tarapacá", comuna="Pozo Almonte", mw=100.0, mwh=500.0, estado="construccion",
+        fecha_prevista="2027-03")])
+    assert correr(raiz, "render")[0] == 0
+    perdidos = seccion(leer(raiz, "docs/resumen-pr.md"), "Cruces que ya no se sostienen")
+    assert "(2)" in perdidos and "«Epsilon»" in perdidos and "«Epsilon Almacenamiento»" in perdidos
+    assert "P0005 Epsilon Almacenamiento" in perdidos
+    assert leer(raiz, "datos/cruces.csv").count("P0005") == 2  # nada se borra
+
+
+def test_resumen_pr_sin_cruces_no_trae_las_secciones(raiz, correr):
+    assert correr(raiz, "procesar")[0] == 0
+    md = leer(raiz, "docs/resumen-pr.md")
+    assert "Cruces nuevos" not in md and "Cruces que ya no se sostienen" not in md
+
+
+def test_cruces_dañado_detiene_procesar_sin_escribir(raiz, correr):
+    con_registro(raiz)
+    (raiz / "datos" / "cruces.csv").write_text("id_proyecto,nombre\nP0005,Epsilon\n", encoding="utf-8")
+    antes = foto(raiz)
+    codigo, out, _ = correr(raiz, "procesar")
+    assert codigo == 1 and "cruces.csv" in out
+    assert foto(raiz) == antes
+
+
+def test_errores_de_cruces_hacen_fallar_validar(raiz, correr):
+    from acera import cruces
+    con_registro(raiz)
+    cruces.guardar(raiz, _cruce_de_epsilon())
+    assert correr(raiz, "validar")[0] == 0
+    editar(raiz, "datos/cruces.csv", "P0005", "P9999")
+    codigo, out, _ = correr(raiz, "validar")
+    assert codigo == 1 and "cruces.csv" in out and "P9999" in out
+    editar(raiz, "datos/cruces.csv", ",fuerte,", ",medio,")
+    codigo, out, _ = correr(raiz, "validar")
+    assert codigo == 1 and "fuerza" in out
+
+
+def test_cruce_no_altera_identidad_entre_meses(raiz, correr, tmp_path):
+    """Los ids de `procesar` son los mismos con o sin `datos/cruces.csv`, incluso si un proyecto
+    pasa a llamarse como el nombre comercial de otro."""
+    from acera import cruces
+    sin = tmp_path / "sin_cruces"
+    shutil.copytree(raiz, sin)
+    for destino in (raiz, sin):
+        assert correr(destino, "procesar")[0] == 0
+    cruces.guardar(raiz, _cruce_de_epsilon(nombre_comercial="Alfa BESS"))  # el nombre de otro proyecto
+    cruces.guardar(raiz, _cruce_de_epsilon(id_proyecto="P0001", nombre_comercial="Epsilon Almacenamiento"))
+    for destino in (raiz, sin):
+        editar(destino, CSV, '"Epsilon Almacenamiento"', '"Epsilon Almacenamiento II"')
+        assert correr(destino, "procesar", fecha="2026-12-31")[0] == 0
+    assert ids_por_nombre(raiz) == ids_por_nombre(sin)
+    assert leer(raiz, "estado/proyectos.csv") == leer(sin, "estado/proyectos.csv")

@@ -208,6 +208,46 @@ def test_cruce_ya_no_se_sostiene(tmp_path):
     assert len(cruces.cargar(tmp_path)) == 2
 
 
+def _registro_con_dos_aurora():
+    """Dos filas del registro con "Aurora" en el nombre: sin pista el nombre es ambiguo; con la
+    región o el MWh de la fuente, no."""
+    otra = fila("BESS Aurora", "Otro Grupo", "Antofagasta", "Calama", 120)
+    return [ESTELA, OBSERVATORIO, ELENA, otra]
+
+
+def test_cruce_guardado_con_pista_no_da_falsa_alarma_en_ya_no_se_sostienen(tmp_path):
+    registro = _registro_con_dos_aurora()
+    assert evaluar("Aurora", registro) == "registro_ambiguo"
+    c = evaluar("Aurora", registro, region="Tarapacá")  # la fuente decía "en Tarapacá"
+    assert isinstance(c, cruces.Cruce) and c.id_proyecto == "P0099"
+    cruces.guardar(tmp_path, c)
+    assert cruces.ya_no_se_sostienen(tmp_path, registro, MAPA, GRUPOS, CONFIG) == []
+    # con la pista del MWh pasa lo mismo
+    cruces.guardar(tmp_path, evaluar("Aurora", registro, mwh=935))
+    assert cruces.ya_no_se_sostienen(tmp_path, registro, MAPA, GRUPOS, CONFIG) == []
+
+
+def test_cruce_con_pista_se_pierde_si_la_fila_del_registro_desaparece_o_cambia_de_nombre(tmp_path):
+    registro = _registro_con_dos_aurora()
+    cruces.guardar(tmp_path, evaluar("Aurora", registro, region="Tarapacá"))
+    sin_estela = [f for f in registro if f is not ESTELA]
+    assert [c.id_proyecto for c in cruces.ya_no_se_sostienen(
+        tmp_path, sin_estela, MAPA, GRUPOS, CONFIG)] == ["P0099"]
+    # un mes más nuevo sin la fila también lo pierde: solo vale el último mes del registro
+    nuevo = [FilaRegistro(**{**f.__dict__, "mes": "2026-11"}) for f in sin_estela]
+    assert [c.id_proyecto for c in cruces.ya_no_se_sostienen(
+        tmp_path, registro + nuevo, MAPA, GRUPOS, CONFIG)] == ["P0099"]
+
+
+def test_mes_de_url_es_lo_inverso_de_la_url_de_la_fuente():
+    url = cruces._url_fuente(CONFIG, "2026-10")
+    assert cruces.mes_de_url(CONFIG, url) == "2026-10"
+    assert cruces.mes_de_url(CONFIG, url.replace("octubre", "diciembre")) == "2026-12"
+    assert cruces.mes_de_url(CONFIG, "https://otro.cl/nota.html") is None
+    assert cruces.mes_de_url(CONFIG, url.replace("octubre", "brumario")) is None
+    assert cruces.mes_de_url({}, url) is None
+
+
 def _con_estado(raiz, proyectos):
     escribir_estado(raiz / "estado", proyectos)
 
