@@ -16,11 +16,11 @@ la persona dueña puede editar el CSV a mano en su propio commit.
 
 ## Antes de empezar
 
-1. `git branch --show-current` debe dar `datos/AAAA-MM` (la del PR abierto; si dudas del mes,
-   pregunta). Si es `main` u otra, detente y avisa: ahí no se trabaja. Si la persona dueña confirma:
-   si `datos/AAAA-MM` ya existe (local o en `origin`, con su trabajo) usa esa (`git switch
-   datos/AAAA-MM`); si no existe en el entorno, créala con `git switch -c datos/AAAA-MM` desde la
-   rama actual y sigue. Nunca fusionar, nunca `push` a `main`, nunca `--force`.
+1. `git branch --show-current` debe dar `datos/AAAA-MM` (la del PR abierto; si dudas del mes, pregunta).
+   Si es `main` u otra, detente y avisa: ahí no se trabaja. Si la persona dueña confirma: si
+   `datos/AAAA-MM` ya existe (local o en `origin`, con su trabajo) usa esa (`git switch datos/AAAA-MM`);
+   si no existe en el entorno, créala con `git switch -c datos/AAAA-MM` desde la rama actual y sigue.
+   Nunca fusionar, nunca `push` a `main`, nunca `--force`.
 2. Lee solo `pendientes.json` (id, nombre, titular, mwh, region, motivo; ya viene ordenado: primero
    En Operación, En Pruebas y En Construcción; luego Aprobado y En Calificación; dentro de cada etapa
    de mayor a menor MWh) y `datos/buscar.csv` (proveedores/EPC a buscar). El tope de búsquedas por

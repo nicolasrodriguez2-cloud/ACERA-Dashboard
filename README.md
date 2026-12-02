@@ -45,8 +45,8 @@ mecánico sin gastar tokens; Claude solo investiga lo nuevo, y tú revisas y fus
    (`corregir-capacidad`); el mapa nunca se edita, las correcciones van en
    `datos/correcciones_mwh.csv`.
 4. Revisa el PR (cambios, discrepancias, cruces nuevos, capacidades corregidas y la muestra para
-   auditar) y **fusiónalo tú**. Al
-   fusionar, lo que ves en `dashboard.html` queda como el nuevo estado aprobado.
+   auditar) y **fusiónalo tú**. Al fusionar, lo que ves en `dashboard.html` queda como el nuevo
+   estado aprobado.
 
 Claude nunca fusiona un PR y la Action nunca escribe en `main`.
 
@@ -66,6 +66,15 @@ dashboard se rehace). Columnas: `proyecto,titular,rol,MWh_BYD,estado,nota`; `rol
 `proveedor_baterias` o `epc`; `estado` es `confirmado` (si lo dejas vacío) o `sin_dato`; `titular`
 y `MWh_BYD` pueden ir vacíos. Cada fila se asocia al proyecto por su nombre (sin importar mayúsculas ni tildes); el resumen del PR lista las
 filas que no se pudieron asociar.
+
+## Otros archivos de datos
+
+- `datos/capacidades_confirmadas.csv` (`id_proyecto,mw,mwh,confirmado_por,fecha,nota`): lo escribe
+  Claude cuando tú confirmas una capacidad en el chat. Con un MWh que coincide con el registro del
+  Ministerio permite un factor de corrección distinto de 1000; si coincide con el mapa, el PR lo
+  lista como "el mapa es correcto".
+- `datos/matriz_potencia.csv`: potencia instalada, derivada de los boletines (no se edita; la
+  Action la regenera junto con `datos/matriz_energia.csv`).
 
 ## Ajuste que se hace una sola vez
 

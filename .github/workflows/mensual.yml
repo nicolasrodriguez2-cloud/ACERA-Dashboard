@@ -125,7 +125,7 @@ jobs:
       - name: Commit y push a la rama datos/AAAA-MM (sin force)
         if: steps.previo.outputs.cambio == 'true' && steps.rama.outputs.valida == 'true'
         run: |
-          git add -A -- entrada estado datos/matriz_energia.csv pendientes.json dashboard.html dashboard_sin_interno.html historial docs/resumen-pr.md
+          git add -A -- entrada estado datos/matriz_energia.csv datos/matriz_potencia.csv pendientes.json dashboard.html dashboard_sin_interno.html historial docs/resumen-pr.md
           if git diff --cached --quiet; then
             echo "Nada que commitear."
           else

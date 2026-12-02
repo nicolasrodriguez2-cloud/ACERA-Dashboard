@@ -20,13 +20,13 @@ PYTHONPATH=src python3 -m acera.cli cruzar-nombres --nombre "Aurora" [--mwh N] [
 
 - Úsalo SOLO con un nombre comercial que aparece en una fuente (prensa o empresa). Nunca con el
   nombre del mapa ni con el de `pendientes.json`: si pasa, guarda el cruce en `datos/cruces.csv`, y
-  un nombre del mapa guardaría un cruce que nadie pidió.
+  un nombre del mapa guardaría un cruce que nadie pidió. Tampoco con un nombre paraguas (abajo).
 - `--mwh` y `--region` son los que da la fuente; la fila del registro debe coincidir con ellos.
 - Imprime el cruce guardado o `no cruza: <motivo>` (salida 0 en ambos casos). Leerlo basta; no
   edites `cruces.csv`.
-- Fuerza `fuerte`: úsalo como nombre del proyecto en la `cita`. Fuerza `debil`: también pasa, pero
-  la `cita` debe nombrar el proyecto con el nombre comercial; la persona dueña lo revisa en el PR
-  ("Cruces nuevos (revisar)").
+- Un cruce `debil` pasa y se usa igual que uno `fuerte`, pero la `cita` tiene que nombrar el
+  proyecto con el nombre comercial guardado, y la persona dueña lo revisa en el PR ("Cruces nuevos
+  (revisar)"). Solo la ruta de correcciones del Ministerio exige cruce `fuerte`.
 - Si no cruza, la fila de proveedor queda `sin_dato`. No insistas con variantes del nombre ni
   busques otro cruce a mano.
 - Con un cruce guardado, `verificar-datos` acepta el nombre comercial como nombre del proyecto; el
@@ -35,8 +35,10 @@ PYTHONPATH=src python3 -m acera.cli cruzar-nombres --nombre "Aurora" [--mwh N] [
 ## Nombres paraguas
 
 Un nombre paraguas ("Oasis de Atacama") agrupa varias fases y no cruza con ninguna. Una fuente que
-solo nombra el paraguas no confirma nada de ningún proyecto. Solo cuentan las fuentes que nombran
-la fase (Elena, Algarrobal, Gran Teno, Planchón, Tamango, Monte Águila...).
+solo nombra el paraguas no confirma nada de ningún proyecto: no pases un nombre paraguas a
+`cruzar-nombres` ni confirmes el proveedor de una fase con una fuente que solo nombra el paraguas.
+Solo cuentan las fuentes que nombran la fase (Elena, Algarrobal, Gran Teno, Planchón, Tamango,
+Monte Águila...).
 
 ## Corregir capacidad: `corregir-capacidad`
 
@@ -59,11 +61,23 @@ Orden de búsqueda para cada sospecha:
    una fila de proveedor: `fragmentos`, tope de búsquedas, `verificar-datos` y segundo verificador
    independiente (puede ser haiku). Prioridad: mayor MWh corregido primero.
 
+El verificador independiente corre ANTES de `corregir-capacidad`: el comando guarda de inmediato la
+fila en `datos/correcciones_mwh.csv`. Si el verificador la rechaza, no corras el comando.
+
 `verificar-datos` también revisa las correcciones; si una falla, se corrige o se borra esa fila en
 el mismo lugar. Sin fuente, no se escribe nada: la sospecha queda en el PR.
 
+## Capacidad confirmada por la persona dueña
+
+`datos/capacidades_confirmadas.csv` (columnas `id_proyecto,mw,mwh,confirmado_por,fecha,nota`) lo
+escribes tú cuando la persona dueña confirma una capacidad en el chat; nunca por tu cuenta.
+- Con una confirmación cuyo MWh coincide con el del registro oficial, `corregir-capacidad` acepta un
+  factor distinto de 1000 (por ejemplo 0,8), siempre con el registro del Ministerio como fuente.
+- Si la confirmación coincide con el mapa, no hay corrección y el PR lo lista como "el mapa es
+  correcto".
+
 ## En el PR (revisa la persona dueña)
 
-"Cruces nuevos (revisar)", "Cruces que ya no se sostienen", "Capacidades corregidas (revisar)" y
-"Sospechas sin confirmar". Un cruce que ya no se sostiene no borra filas de proveedor: lo decide la
+"Cruces nuevos (revisar)", "Cruces que ya no se sostienen", "Capacidades corregidas (revisar)",
+"Sospechas sin confirmar" y "Capacidades distintas (mapa frente a registro)". Un cruce que ya no se sostiene no borra filas de proveedor: lo decide la
 persona dueña. En el informe de cierre anota los cruces nuevos y las correcciones hechas.

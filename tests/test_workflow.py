@@ -590,10 +590,27 @@ def test_render_actualiza_pendientes_resumen_y_pr_sin_fusionar():
     assert re.search(r"path:\s*base\b", sc) and re.search(r"ref:\s*main\b", sc)
     add = re.search(r"git add -A -- ([^\n]+)", sc).group(1).split()
     assert {"pendientes.json", "docs/resumen-pr.md", "dashboard.html"} <= set(add)
+    assert {"datos/matriz_energia.csv", "datos/matriz_potencia.csv"} <= set(add)
     assert "gh pr edit" in sc and "--body-file docs/resumen-pr.md" in sc
     assert 'gh pr comment "$PR" --edit-last --create-if-none --body "$N pendientes por investigar"' in sc
     assert "gh pr create" not in sc  # solo el flujo mensual abre PR
     assert "exit 0" in sc  # sin PR abierto el paso no falla
+
+
+def test_mensual_commitea_las_dos_matrices():
+    sc = sin_comentarios(leer_todos()["mensual.yml"])
+    add = re.search(r"git add -A -- ([^\n]+)", sc).group(1).split()
+    assert {"datos/matriz_energia.csv", "datos/matriz_potencia.csv"} <= set(add)
+
+
+@pytest.mark.parametrize("nombre", ["mensual.yml", "render.yml"])
+def test_mutacion_sin_matriz_potencia_en_el_git_add_rechazada(nombre):
+    """Control de las guardas: quitar `datos/matriz_potencia.csv` del `git add` las hace fallar."""
+    sc = sin_comentarios(leer_todos()[nombre])
+    mutado = sc.replace(" datos/matriz_potencia.csv", "")
+    assert mutado != sc
+    add = re.search(r"git add -A -- ([^\n]+)", mutado).group(1).split()
+    assert not {"datos/matriz_energia.csv", "datos/matriz_potencia.csv"} <= set(add)
 
 
 def test_render_con_marca_contra_bucles():
