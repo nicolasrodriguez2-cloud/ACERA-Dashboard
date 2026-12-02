@@ -1311,6 +1311,20 @@ def test_cli_corregir_capacidad_compara_el_registro_con_tolerancia_cifras(raiz, 
     assert codigo == 0, err
 
 
+def test_cli_corregir_capacidad_con_cruces_csv_dañado_no_da_traceback(raiz, capsys):
+    con_registro(raiz)
+    assert main(["cruzar-nombres", "--nombre", "Epsilon Almacenamiento", "--raiz", str(raiz)]) == 0
+    capsys.readouterr()
+    editar(raiz, "datos/cruces.csv", ",2026-10,", ",2026-13,")
+    codigo, _, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "500",
+                              "--fuente-url", URL_REPORTE)
+    assert codigo == 2 and "mes_registro" in err and "Traceback" not in err
+    assert not (raiz / "datos" / "correcciones_mwh.csv").exists()
+    capsys.readouterr()
+    codigo = main(["validar", "--raiz", str(raiz), "--fecha", FECHA])
+    assert codigo == 1 and "mes_registro" in capsys.readouterr().out
+
+
 def test_cli_corregir_capacidad_con_prensa(raiz, capsys):
     con_registro(raiz)
     args = ("--id", "P0005", "--fuente-url", URL_PRENSA, "--tipo-fuente", "prensa",
@@ -1572,7 +1586,7 @@ def test_caso_elena_de_punta_a_punta_por_el_cli(raiz, capsys):
 def _cruce_de_epsilon(**kw):
     from acera.cruces import Cruce
     base = dict(id_proyecto="P0005", nombre_comercial="Epsilon", nombre_registro="Epsilon Almacenamiento",
-                anclas=("nombre", "region"), fuerza="fuerte", estado_distinto=True,
+                anclas=("nombre", "region", "mwh_unidad", "grupo"), fuerza="fuerte", estado_distinto=True,
                 mes_registro="2026-10", fuente_url=URL_REPORTE,
                 cita="Epsilon Almacenamiento | Titular Epsilon | Tarapacá | Pozo Almonte | 500 MWh",
                 fecha=FECHA)

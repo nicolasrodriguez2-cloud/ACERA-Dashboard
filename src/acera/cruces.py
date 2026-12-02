@@ -35,6 +35,7 @@ import io
 import os
 import re
 import tempfile
+import unicodedata
 from dataclasses import dataclass, fields
 from datetime import date
 from pathlib import Path
@@ -66,6 +67,7 @@ PALABRAS_GENERICAS = ("solar", "sur", "norte", "este", "oeste", "fase", "etapa",
 ETAPA_DEL_MAPA = {"en operacion": "operacion", "en pruebas": "pruebas",
                   "en construccion": "construccion"}
 
+_MES = re.compile(r"(\d{4})-(0[1-9]|1[0-2])", re.ASCII)
 _CAPACIDAD = re.compile(r"\b\d+(?:[.,]\d+)*\s*(?:mwh|mw|gwh|gw|kwh|kw)\b", re.I)
 _ORDINAL = re.compile(r"(?:x{0,2}(?:ix|iv|v?i{0,3}))|\d+")
 
@@ -204,10 +206,30 @@ def _etapa_distinta(proyecto: Registro, fila: FilaRegistro) -> bool:
     return ETAPA_DEL_MAPA.get(normalizar(proyecto.estado)) != fila.estado
 
 
+def _mes_valido(mes: str) -> bool:
+    return bool(_MES.fullmatch(mes))
+
+
+def _fecha_valida(texto: str) -> bool:
+    try:
+        return bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", texto, re.ASCII)
+                    ) and date.fromisoformat(texto).isoformat() == texto
+    except ValueError:
+        return False
+
+
+def _con_control(texto: str) -> bool:
+    return any(unicodedata.category(ch) in ("Cc", "Zl", "Zp") for ch in texto)
+
+
 def _url_fuente(config: dict, mes: str) -> str:
+    """URL del reporte del Ministerio de `mes` ("AAAA-MM"); "" si no hay plantilla o el mes no
+    tiene ese formato."""
     plantilla = config.get("plantilla_url_reporte", "")
-    anio, _, mm = mes.partition("-")
-    return plantilla.format(mes_nombre=MESES[int(mm) - 1], anio=anio) if plantilla else ""
+    m = _MES.fullmatch(mes)
+    if not plantilla or not m:
+        return ""
+    return plantilla.format(mes_nombre=MESES[int(m[2]) - 1], anio=m[1])
 
 
 def mes_de_url(config: dict, url: str) -> str | None:
@@ -218,7 +240,7 @@ def mes_de_url(config: dict, url: str) -> str | None:
         return None
     patron = (re.escape(plantilla).replace(re.escape("{mes_nombre}"), "(?P<mes>[a-z]+)")
               .replace(re.escape("{anio}"), r"(?P<anio>\d{4})"))
-    m = re.fullmatch(patron, url)
+    m = re.fullmatch(patron, url, re.ASCII)
     if not m or m["mes"] not in MESES:
         return None
     return f"{m['anio']}-{MESES.index(m['mes']) + 1:02d}"
@@ -317,13 +339,15 @@ def evaluar(nombre: str, registro: list[FilaRegistro], proyectos: list[Registro]
 
 # --- grupos.csv --------------------------------------------------------------------------------
 
-def cargar_grupos(raiz: Path) -> dict[str, tuple[str, ...]]:
-    """`datos/grupos.csv` (`grupo,titular_contiene`) -> {grupo: patrones}. {} si no existe."""
+def _leer_grupos(raiz: Path) -> tuple[dict[str, tuple[str, ...]], list[str]]:
+    """({grupo: patrones} de las líneas válidas, problemas por línea). ValueError si el archivo no
+    se puede leer o las columnas no son las esperadas."""
     ruta = Path(raiz) / GRUPOS
     if not ruta.is_file():
-        return {}
+        return {}, []
     nombre = GRUPOS.as_posix()
     grupos: dict[str, list[str]] = {}
+    problemas: list[str] = []
     try:
         with open(ruta, encoding="utf-8-sig", newline="") as f:
             lector = csv.reader(f)
@@ -331,12 +355,30 @@ def cargar_grupos(raiz: Path) -> dict[str, tuple[str, ...]]:
                 raise ValueError(f"{nombre}: las columnas deben ser grupo, titular_contiene")
             for n, r in enumerate(lector, start=2):
                 if len(r) != 2 or not r[0].strip() or not normalizar(r[1]):
-                    raise ValueError(f"{nombre}, línea {n}: grupo y titular_contiene son "
+                    problemas.append(f"{nombre}, línea {n}: grupo y titular_contiene son "
                                      "obligatorios")
+                    continue
                 grupos.setdefault(r[0].strip(), []).append(r[1])
     except (OSError, UnicodeDecodeError) as e:
         raise ValueError(f"{nombre}: no se pudo leer ({e})") from None
-    return {g: tuple(p) for g, p in grupos.items()}
+    return {g: tuple(p) for g, p in grupos.items()}, problemas
+
+
+def cargar_grupos(raiz: Path) -> dict[str, tuple[str, ...]]:
+    """`datos/grupos.csv` (`grupo,titular_contiene`) -> {grupo: patrones}. {} si no existe;
+    ValueError con un mensaje por línea si está dañado."""
+    grupos, problemas = _leer_grupos(raiz)
+    if problemas:
+        raise ValueError("; ".join(problemas))
+    return grupos
+
+
+def errores_grupos(raiz: Path) -> list[str]:
+    """Problemas de `datos/grupos.csv` para `validar` (uno por línea)."""
+    try:
+        return _leer_grupos(raiz)[1]
+    except ValueError as e:
+        return [str(e)]
 
 
 # --- cruces.csv --------------------------------------------------------------------------------
@@ -373,6 +415,18 @@ def _leer(raiz: Path) -> tuple[list[Cruce], list[tuple[int, Cruce]], list[str]]:
                     continue
                 if not d["id_proyecto"] or not d["nombre_comercial"]:
                     problemas.append(f"{nombre}, línea {n}: faltan id_proyecto o nombre_comercial")
+                    continue
+                if _con_control(d["nombre_comercial"]) or _con_control(d["id_proyecto"]):
+                    problemas.append(f"{nombre}, línea {n}: nombre_comercial e id_proyecto no "
+                                     "pueden traer saltos de línea ni caracteres de control")
+                    continue
+                if not _mes_valido(d["mes_registro"]):
+                    problemas.append(f"{nombre}, línea {n}: mes_registro {d['mes_registro']!r} "
+                                     "debe ser AAAA-MM (mes 01 a 12)")
+                    continue
+                if not _fecha_valida(d["fecha"]):
+                    problemas.append(f"{nombre}, línea {n}: fecha {d['fecha']!r} debe ser una "
+                                     "fecha AAAA-MM-DD válida")
                     continue
                 anclas = tuple(a for a in d["anclas"].split(SEPARADOR_ANCLAS) if a)
                 lineas.append((n, Cruce(**{**d, "anclas": anclas,
@@ -446,6 +500,65 @@ def errores(raiz: Path) -> list[str]:
         if destinos and len(destinos) > 1:
             problemas.append(f"{nombre}: el nombre comercial {c.nombre_comercial!r} está en más "
                              f"de un proyecto ({', '.join(sorted(destinos))})")
+    problemas += _incoherencias(Path(raiz), lineas)
+    return problemas + errores_grupos(raiz)
+
+
+def _incoherencias(raiz: Path, lineas: list[tuple[int, Cruce]]) -> list[str]:
+    """Cruces de `datos/cruces.csv` que no son lo que `cruzar-nombres` habría guardado hoy: la
+    `fuente_url` no es la del reporte de `mes_registro`; la `cita` no es la línea del registro de
+    ese mes (ni existe el `nombre_registro`); o, re-evaluando el nombre comercial contra esa línea
+    y el mapa de `estado/`, ya no cruza con el mismo proyecto, la `fuerza` guardada es "fuerte" y
+    hoy sale más débil, o las `anclas` son otras. Un cruce editado a mano no pasa. Si falta la
+    config, el registro del mes o `grupos.csv`, solo se revisa lo que se puede (esos archivos los
+    informan sus propios errores)."""
+    try:
+        config = leer_config(raiz / "config" / "pais.json")
+        filas = _registro.cargar(raiz)
+        grupos = cargar_grupos(raiz)
+        proyectos = leer_estado(raiz / "estado")
+    except (OSError, ValueError, KeyError):
+        return []
+    if not isinstance(config, dict):
+        return []
+    por_mes: dict[str, list[FilaRegistro]] = {}
+    for f in filas:
+        por_mes.setdefault(f.mes, []).append(f)
+    nombre = CSV.as_posix()
+    problemas = []
+    for n, c in lineas:
+        donde = f"{nombre}, línea {n} ({c.id_proyecto}, {c.nombre_comercial!r})"
+        url = _url_fuente(config, c.mes_registro)
+        if c.fuente_url != url:
+            problemas.append(f"{donde}: fuente_url debe ser la del reporte de {c.mes_registro} "
+                             f"({url or 'falta plantilla_url_reporte en config/pais.json'})")
+        del_mes = por_mes.get(c.mes_registro)
+        if not del_mes:
+            continue
+        mismas = [f for f in del_mes if f.nombre == c.nombre_registro]
+        if not mismas:
+            problemas.append(f"{donde}: nombre_registro {c.nombre_registro!r} no está en el "
+                             f"reporte de {c.mes_registro} (datos/registro_ministerio.csv)")
+            continue
+        linea = [f for f in mismas if _cita(f) == c.cita]
+        if not linea:
+            problemas.append(f"{donde}: la cita no es la línea del registro de {c.mes_registro} "
+                             "(datos/registro_ministerio.csv)")
+            continue
+        r = _buscar(c.nombre_comercial, linea, proyectos, grupos, config)
+        if isinstance(r, str):
+            problemas.append(f"{donde}: el nombre comercial no cruza con esa línea del registro "
+                             f"({r}); un cruce no puede ser anterior a la regla")
+        elif r[1].id != c.id_proyecto:
+            problemas.append(f"{donde}: el nombre comercial hoy cruza con {r[1].id}, no con "
+                             f"{c.id_proyecto}")
+        else:
+            if c.fuerza == "fuerte" and r[3] != "fuerte":
+                problemas.append(f"{donde}: la fuerza guardada es fuerte pero con las anclas de "
+                                 f"hoy ({', '.join(r[2])}) es {r[3]}")
+            if c.anclas != r[2]:
+                problemas.append(f"{donde}: las anclas guardadas ({', '.join(c.anclas)}) no son "
+                                 f"las de hoy ({', '.join(r[2])})")
     return problemas
 
 
@@ -478,6 +591,10 @@ def ejecutar(raiz: Path, nombre: str, mwh: float | None, region: str | None, hoy
     """`cruzar-nombres`: guarda e imprime el cruce, o imprime `no cruza: <motivo>` (ambos 0).
     2 si faltan datos (registro, estado, config) o son inválidos."""
     raiz = Path(raiz)
+    if not nombre.strip() or _con_control(nombre):
+        print("ACERA: --nombre no puede estar vacío ni traer saltos de línea o caracteres de "
+              "control.", file=err)
+        return 2
     try:
         config = leer_config(raiz / "config" / "pais.json")
         filas = _registro.cargar(raiz)

@@ -290,6 +290,120 @@ def test_errores_id_inexistente_fuerza_y_columnas(tmp_path):
     assert any("columnas" in e for e in cruces.errores(tmp_path))
 
 
+def _cruces_en_disco(tmp_path, *nombres):
+    _proyecto_en_disco(tmp_path)
+    for n in nombres:
+        cruces.guardar(tmp_path, evaluar(n))
+    assert cruces.errores(tmp_path) == []
+    return tmp_path / "datos" / "cruces.csv"
+
+
+def _editar(ruta, antes, despues):
+    texto = ruta.read_text(encoding="utf-8")
+    assert antes in texto
+    ruta.write_text(texto.replace(antes, despues), encoding="utf-8")
+
+
+def test_errores_los_cruces_legitimos_pasan_con_registro_y_mapa_en_disco(tmp_path):
+    _cruces_en_disco(tmp_path, "Aurora", "Observatorio del Verano", "BESS Elena Fase I")
+
+
+def test_errores_mes_registro_con_formato_invalido_y_cargar_no_revienta(tmp_path):
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    for malo in ("2026-13", "2026-00", "26-10", "octubre", ""):
+        _editar(ruta, ",2026-10,", f",{malo},")
+        assert any("mes_registro" in e for e in cruces.errores(tmp_path)), malo
+        with pytest.raises(ValueError, match="mes_registro"):
+            cruces.cargar(tmp_path)
+        _editar(ruta, f",{malo},", ",2026-10,")
+    assert cruces._url_fuente(CONFIG, "2026-13") == ""  # sin IndexError
+
+
+def test_errores_fecha_invalida(tmp_path):
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    _editar(ruta, ",2026-12-02\n", ",ayer\n")
+    assert any("fecha" in e for e in cruces.errores(tmp_path))
+    _editar(ruta, ",ayer\n", ",2026-02-30\n")
+    assert any("fecha" in e for e in cruces.errores(tmp_path))
+
+
+def test_errores_fuente_url_debe_ser_la_del_reporte_de_ese_mes(tmp_path):
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    _editar(ruta, "https://energia.gob.cl/", "https://evil.example/")
+    assert any("fuente_url" in e for e in cruces.errores(tmp_path))
+    _editar(ruta, "https://evil.example/", "https://energia.gob.cl/")
+    _editar(ruta, "octubre_2026.pdf", "septiembre_2026.pdf")  # otro mes que mes_registro
+    assert any("fuente_url" in e for e in cruces.errores(tmp_path))
+
+
+def test_errores_cita_debe_ser_la_linea_del_registro(tmp_path):
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    _editar(ruta, "Pozo Almonte | 935 MWh", "Pozo Almonte | 9.350 MWh")
+    assert any("cita" in e for e in cruces.errores(tmp_path))
+    _editar(ruta, "Pozo Almonte | 9.350 MWh", "Pozo Almonte | 935 MWh")
+    _editar(ruta, ",BESS Estela,", ",BESS Inventado,")  # nombre_registro que no está en el mes
+    assert any("nombre_registro" in e or "cita" in e for e in cruces.errores(tmp_path))
+
+
+def test_errores_nombre_comercial_con_saltos_de_linea_o_control(tmp_path):
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    for malo in ("Aurora\nBESS Elena", "Aurora\x00", "Aurora\t2"):
+        texto = ruta.read_text(encoding="utf-8")
+        import io
+        filas = list(csv.reader(io.StringIO(texto)))
+        filas[1][1] = malo
+        salida = io.StringIO()
+        csv.writer(salida, lineterminator="\n").writerows(filas)
+        ruta.write_text(salida.getvalue(), encoding="utf-8")
+        assert any("nombre_comercial" in e for e in cruces.errores(tmp_path)), repr(malo)
+        filas[1][1] = "Aurora"
+        salida = io.StringIO()
+        csv.writer(salida, lineterminator="\n").writerows(filas)
+        ruta.write_text(salida.getvalue(), encoding="utf-8")
+
+
+def test_errores_un_cruce_debil_editado_a_fuerte_se_detecta(tmp_path):
+    ruta = _cruces_en_disco(tmp_path, "Observatorio del Verano")
+    assert ",debil," in ruta.read_text(encoding="utf-8")
+    _editar(ruta, ",debil,", ",fuerte,")
+    assert any("fuerza" in e and "P0806" in e for e in cruces.errores(tmp_path))
+
+
+def test_errores_un_cruce_inventado_que_no_cruza_se_detecta(tmp_path):
+    """La fila de la finding: "Bolero **x**" -> P0083, con otro nombre de registro y datos falsos."""
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    linea = ("P0098,Bolero **x**,BESS Elena Fase I,nombre;region,fuerte,0,2026-10,"
+             f"{cruces._url_fuente(CONFIG, '2026-10')},{cruces._cita(ELENA)},2026-12-02\n")
+    ruta.write_text(ruta.read_text(encoding="utf-8") + linea, encoding="utf-8")
+    assert any("Bolero" in e and "cruz" in e for e in cruces.errores(tmp_path))
+
+
+def test_errores_un_cruce_fuerte_que_hoy_evalua_debil_o_a_otro_proyecto(tmp_path):
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    _editar(ruta, "P0099,", "P0098,")  # el nombre cruza P0099, no P0098
+    assert any("P0098" in e and "cruz" in e for e in cruces.errores(tmp_path))
+
+
+def test_errores_grupos_csv_por_linea(tmp_path):
+    _proyecto_en_disco(tmp_path)
+    assert cruces.errores(tmp_path) == []
+    (tmp_path / "datos" / "grupos.csv").write_text(
+        'grupo,titular_contiene\nGrenergy,"GR "\n,verano\nVerano Energy,\nOtro,x,y\n',
+        encoding="utf-8")
+    problemas = cruces.errores(tmp_path)
+    assert [n for n in (3, 4, 5) if any(f"línea {n}" in e and "grupos.csv" in e for e in problemas)] \
+        == [3, 4, 5]
+    (tmp_path / "datos" / "grupos.csv").write_text("a,b\n", encoding="utf-8")
+    assert any("grupos.csv" in e and "columnas" in e for e in cruces.errores(tmp_path))
+
+
+def test_cli_cruzar_nombres_rechaza_nombres_con_caracteres_de_control(tmp_path, capsys):
+    _proyecto_en_disco(tmp_path)
+    codigo = main(["cruzar-nombres", "--nombre", "Aurora\nBESS Elena", "--raiz", str(tmp_path)])
+    assert codigo == 2 and "nombre" in capsys.readouterr().err
+    assert not (tmp_path / "datos" / "cruces.csv").exists()
+
+
 def test_errores_un_nombre_comercial_en_dos_proyectos(tmp_path):
     _con_estado(tmp_path, MAPA)
     cruces.guardar(tmp_path, evaluar("Aurora"))
