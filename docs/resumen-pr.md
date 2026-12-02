@@ -3,7 +3,7 @@
 ## Totales
 
 - Proyectos: 1829
-- Capacidad de almacenamiento: 107.892,8 MWh
+- Capacidad de almacenamiento: 118.745,9 MWh
 
 ## Proyectos nuevos (1829)
 
@@ -102,9 +102,9 @@
 - P0093 BESS Diego de Almagro Sur · Colbún S.A. · Atacama · 32,0 MWh
 - P0094 BESS Diego de Almagro Sur II · Colbún S.A. · Atacama · 912,0 MWh
 - P0095 BESS Doña Antonia 33kV · Doña Antonia Solar SpA · Coquimbo · 233,5 MWh
-- P0096 BESS DUNE · GM Energy SpA · Antofagasta · 1,3 MWh
+- P0096 BESS DUNE · GM Energy SpA · Antofagasta · 1.334,0 MWh
 - P0097 BESS El Olivar · CMS SPVII SpA · Atacama · 49,5 MWh
-- P0098 BESS Elena Fase I · Solar Elena SpA · Antofagasta · 3,0 MWh
+- P0098 BESS Elena Fase I · Solar Elena SpA · Antofagasta · 3.010,0 MWh
 - P0099 BESS Estela · Tamarugal Solar SpA · Tarapacá · 935,0 MWh
 - P0100 BESS Estepa II · Estepa Solar SpA · Antofagasta · 920,0 MWh
 - P0101 BESS Finis Terrae · Enel Green Power Chile S.A. · Antofagasta · 460,0 MWh
@@ -130,7 +130,7 @@
 - P0121 BESS Parque Fotovoltaico Don Humberto · Enel Green Power Chile S.A. · Metropolitana · 121,4 MWh
 - P0122 BESS Parque Fotovoltaico El Manzano · Enel Green Power Chile S.A. · Metropolitana · 120,5 MWh
 - P0123 BESS Parque Fotovoltaico El Romero · EL Romero SpA · Atacama · 980,0 MWh
-- P0124 BESS Parque Fotovoltaico Malgarida II · Malgarida II SpA · Atacama · 1,0 MWh
+- P0124 BESS Parque Fotovoltaico Malgarida II · Malgarida II SpA · Atacama · 1.000,0 MWh
 - P0125 BESS San Andrés · San Andrés SpA · Atacama · 178,1 MWh
 - P0126 BESS Santa Marta · Consorcio Santa Marta S.A. · Metropolitana · 50,0 MWh
 - P0127 BESS Sol de Los Andes · Sol de Los Andes SpA · Atacama · 448,5 MWh
@@ -233,7 +233,7 @@ _Ninguno._
 
 _Ninguno._
 
-## Proyectos grandes sin proveedor (163)
+## Proyectos grandes sin proveedor (170)
 
 - P0083 BESS Bolero · Bolero SpA · Antofagasta · 446,6 MWh
 - P0131 BESS - Tamaya · ENGIE Energía Chile S.A. · Antofagasta · 418,0 MWh
@@ -247,22 +247,31 @@ _Ninguno._
 - P0121 BESS Parque Fotovoltaico Don Humberto · Enel Green Power Chile S.A. · Metropolitana · 121,4 MWh
 - P0090 BESS de Generación Solar SpA · Generación Solar SpA · Antofagasta · 121,0 MWh
 - P0122 BESS Parque Fotovoltaico El Manzano · Enel Green Power Chile S.A. · Metropolitana · 120,5 MWh
+- P0098 BESS Elena Fase I · Solar Elena SpA · Antofagasta · 3.010,0 MWh
+- P0732 Parque Fotovoltaico Cristales · Cristales SpA · Antofagasta · 1.360,0 MWh
 - P0099 BESS Estela · Tamarugal Solar SpA · Tarapacá · 935,0 MWh
 - P0100 BESS Estepa II · Estepa Solar SpA · Antofagasta · 920,0 MWh
 - P0086 BESS Chaca · Colbún S.A. · Arica y Parinacota · 912,0 MWh
 - P0078 BESS Arenales · Punta del Sol SpA · Antofagasta · 900,0 MWh
 - P0110 BESS Lile · ENGIE Energía Chile S.A. · Antofagasta · 798,0 MWh
 - P0128 BESS Taira · PS Tocopilla SpA · Antofagasta · 618,8 MWh
-- P0130 BESS Tamarico 33kV · Tamarico Solar Dos SpA · Atacama · 449,5 MWh
-- P0127 BESS Sol de Los Andes · Sol de Los Andes SpA · Atacama · 448,5 MWh
-- … y 143 más en pendientes.json
+- … y 150 más en pendientes.json
 
-## Sospechas sin confirmar (44)
+## Capacidades corregidas (revisar) (7)
+
+- P0098 BESS Elena Fase I · antes 3,01 MWh (0,007 h) → después 3.010 MWh (7 h) · ×1000 · fuente: oficial, https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · cita: «BESS Elena Fase I \| Grenergy \| Antofagasta \| María Elena \| 3.010 MWh»
+- P0732 Parque Fotovoltaico Cristales · antes 1,36 MWh (0,004 h) → después 1.360 MWh (4 h) · ×1000 · fuente: oficial, https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · cita: «BESS - Parque Fotovoltaico Cristales \| AES Andes \| Antofagasta \| Antofagasta \| 1.360 MWh»
+- P0932 Parque Híbrido Pampas · antes 1,36 MWh (0,004 h) → después 1.360 MWh (4 h) · ×1000 · fuente: oficial, https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · cita: «BESS - Parque Híbrido Pampas \| AES Andes \| Antofagasta \| Taltal \| 1.360 MWh»
+- P1539 Proyecto Algarrobal 200 MW · antes 1,3 MWh (0,0065 h) → después 1.300 MWh (6,5 h) · ×1000 · fuente: oficial, https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · cita: «BESS - Parque Fotovoltaico Algarrobal 200 MW \| Grenergy \| Atacama \| Vallenar \| 1.300 MWh»
+- P0096 BESS DUNE · antes 1,334 MWh (0,00436 h) → después 1.334 MWh (4,36 h) · ×1000 · fuente: oficial, https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · cita: «BESS DUNE \| Generadora Metropolitana \| Antofagasta \| María Elena \| 1.334 MWh»
+- P0124 BESS Parque Fotovoltaico Malgarida II · antes 1 MWh (0,005 h) → después 1.000 MWh (5 h) · ×1000 · fuente: oficial, https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · cita: «BESS Parque Fotovoltaico Malgarida II \| Acciona \| Atacama \| Diego de Almagro \| 1.000 MWh»
+- P1671 Sandstone BESS IV · antes 1,5 MWh (0,005 h) → después 1.500 MWh (5 h) · ×1000 · fuente: oficial, https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · cita: «Sandstone BESS IV (Ex-Patache BESS) \| Copenhagen Infrastructure Partners (CIP) \| Tarapacá \| Iquique \| 1.500 MWh»
+
+## Sospechas sin confirmar (37)
 
 Duración (MWh / MW) fuera de lo plausible y sin corrección registrada: ver `corregir-capacidad`.
 
 - P0690 Parque Fotovoltaico Altos del Sol · 5,317 MWh · duración 0,005 h
-- P0098 BESS Elena Fase I · 3,01 MWh · duración 0,007 h
 - P0258 Delva Subestación, Transmisión y Almacenamiento · 2,64 MWh · duración 0,006 h
 - P0111 BESS Lo Prado · 2,544 MWh · duración 0,005 h
 - P0853 Parque Fotovoltaico Peuco · 2,4 MWh · duración 0,008 h
@@ -279,15 +288,10 @@ Duración (MWh / MW) fuera de lo plausible y sin corrección registrada: ver `co
 - P0481 Línea de Transmisión y Central BESS Halcón 20 · 1,59 MWh · duración 0,0053 h
 - P1698 Sistema de Almacenamiento de Energía Altair · 1,58 MWh · duración 0,005 h
 - P0721 Parque Fotovoltaico Ckoirama Solar · 1,5 MWh · duración 0,005 h
-- P1671 Sandstone BESS IV · 1,5 MWh · duración 0,005 h
 - P1736 Sistema de Almacenamiento de Energía y Línea de Transmisión Eléctrica BESS Metropolitana · 1,48 MWh · duración 0,00444 h
 - P0491 Línea de Transmisión y Central de Almacenamiento Black BESS · 1,4 MWh · duración 0,004 h
-- P0732 Parque Fotovoltaico Cristales · 1,36 MWh · duración 0,004 h
-- P0932 Parque Híbrido Pampas · 1,36 MWh · duración 0,004 h
 - P0991 Parque Solar Fotovotaico Tarapacá (Ex Parque Solar Fotovoltaico Tirana Oeste) · 1,344 MWh · duración 0,004 h
-- P0096 BESS DUNE · 1,334 MWh · duración 0,00436 h
 - P0906 Parque Fotovoltaico Víctor Jara · 1,3 MWh · duración 0,0065 h
-- P1539 Proyecto Algarrobal 200 MW · 1,3 MWh · duración 0,0065 h
 - P0818 Parque Fotovoltaico Los Durmientes · 1,277 MWh · duración 0,005 h
 - P1712 Sistema de almacenamiento de energía con baterías - BESS La Isla · 1,25 MWh · duración 0,005 h
 - P0816 PARQUE FOTOVOLTAICO LOS BOLDOS · 1,236 MWh · duración 0,0049 h
@@ -297,7 +301,6 @@ Duración (MWh / MW) fuera de lo plausible y sin corrección registrada: ver `co
 - P1705 Sistema de Almacenamiento de Energía (BESS) en Subestación Eléctrica Los Changos, Ríos de Ribagorda · 1,125 MWh · duración 0,005 h
 - P1076 PFV Gabriela + BESS · 1,1 MWh · duración 0,005 h
 - P0846 Parque Fotovoltaico Pampino · 1,02 MWh · duración 0,006 h
-- P0124 BESS Parque Fotovoltaico Malgarida II · 1 MWh · duración 0,005 h
 - P0801 Parque Fotovoltaico Lagunillas 94,5 MW y Línea Eléctrica Lagunillas - La Ruca 220 kV · 1 MWh · duración 0,004 h
 - P0866 Parque Fotovoltaico Radal Solar · 1 MWh · duración 0,005 h
 - P0919 Parque Fotovoltaico Zaldivar · 1 MWh · duración 0,004 h
