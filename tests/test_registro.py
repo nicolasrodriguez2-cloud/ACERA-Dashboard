@@ -354,6 +354,16 @@ def test_render_actualiza_el_registro_y_guarda_el_hash_final(proyecto, capsys):
     assert correr(capsys, proyecto, "render")[1].strip() == "Sin cambios"
 
 
+def test_render_con_el_registro_commiteado_y_sin_cambios_dice_sin_cambios(proyecto, capsys):
+    """Un checkout fresco de la rama (con `datos/registro_ministerio.csv` commiteado por CI) no
+    reconstruye: el hash que dejó `procesar` incluye el registro y sigue igual."""
+    assert correr(capsys, proyecto, "procesar")[0] == 0
+    assert (proyecto / "datos" / "registro_ministerio.csv").is_file()
+    codigo, out, err = correr(capsys, proyecto, "render")
+    assert codigo == 0, err
+    assert out.strip() == "Sin cambios"
+
+
 def test_validar_falla_si_el_pdf_no_trae_filas_bess(proyecto, capsys, monkeypatch):
     assert correr(capsys, proyecto, "validar")[0] == 0
     monkeypatch.setattr(boletin, "_pdf_a_texto", lambda ruta: "Tabla 1. Otra cosa\n")
