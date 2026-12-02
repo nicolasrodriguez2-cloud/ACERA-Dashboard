@@ -15,7 +15,8 @@ from datetime import date
 from pathlib import Path
 
 from acera import capacidades, cruces, registro
-from acera.boletin import actualizar_matriz, ultimo_valor
+from acera.boletin import (actualizar_matriz, actualizar_potencia, ultima_potencia,
+                           ultimo_valor)
 from acera.comparar import comparar
 from acera.datos import Dato, asociar_byd, resolver
 from acera.entradas import (NOMBRE_CSV, Entradas, ErrorDatos, o_error, preparar, totales)
@@ -72,13 +73,25 @@ def _escribir(ruta: Path, texto: str) -> None:
 
 
 def _actualizar_matriz(raiz: Path, tmp: Path) -> tuple[dict | None, list[str]]:
-    destino = tmp / "datos" / "matriz_energia.csv"
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    origen = raiz / "datos" / "matriz_energia.csv"
-    if origen.is_file():
-        shutil.copyfile(origen, destino)
-    avisos = actualizar_matriz(raiz / "entrada" / "boletines", destino)
-    return ultimo_valor(destino), avisos
+    """Generación BESS (`matriz_energia.csv`) y potencia instalada (`matriz_potencia.csv`) de los
+    boletines. Devuelve {"periodo", "gwh_bess", "pct_electricidad", "potencia"} con solo lo que
+    existe (la potencia es el dict de `boletin.ultima_potencia`), o None si no hay nada."""
+    avisos: list[str] = []
+    resultado: dict = {}
+    for nombre, actualizar, ultimo in (("matriz_energia.csv", actualizar_matriz, ultimo_valor),
+                                       ("matriz_potencia.csv", actualizar_potencia, ultima_potencia)):
+        destino = tmp / "datos" / nombre
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        origen = raiz / "datos" / nombre
+        if origen.is_file():
+            shutil.copyfile(origen, destino)
+        avisos += actualizar(raiz / "entrada" / "boletines", destino)
+        valor = ultimo(destino)
+        if valor and nombre == "matriz_energia.csv":
+            resultado.update(valor)
+        elif valor:
+            resultado["potencia"] = valor
+    return resultado or None, avisos
 
 
 @dataclass

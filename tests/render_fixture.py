@@ -1,6 +1,6 @@
 """Dataset de prueba para el dashboard y CLI para generar el HTML.
 
-Uso: python3 tests/render_fixture.py SALIDA.html [--real] [--sin-interno]
+Uso: python3 tests/render_fixture.py SALIDA.html [--real] [--sin-interno] [--sin-potencia] [--potencia-hostil]
 
 Sin --real escribe el HTML de un dataset en memoria escrito a mano con todos los casos raros
 (sin_dato, inferencia, interno, MWh nulo, nombres largos, un nombre con `</script>`, tildes, MW de
@@ -47,7 +47,19 @@ def _p(id_, nombre, estado, tecnologia, mw, mw_alm, mwh, titular, region,
             "fuente_url": None, "tipo_fuente": None}
 
 
-def datos_fixture(con_interno: bool = True) -> dict:
+POTENCIA = [("termica", "Térmica", 11993.0), ("ernc", "ERNC", 20941.0), ("hidraulica", "Hidráulica", 6857.0),
+            ("ernc_h2", "ERNC + H2", 3.0), ("almacenamiento", "Almacenamiento", 758.0)]
+NOMBRE_HOSTIL = "<img src=x onerror=window.__hostil=1>"
+
+
+def potencia_fixture(hostil: bool = False) -> dict:
+    """Octubre 2026 del boletín: 40.552 MW; el almacenamiento (BESS stand-alone) 758 MW / 3.438 MWh."""
+    return {"periodo": "2026-10", "total_mw": 40552.0, "almacenamiento_mwh": 3438.0,
+            "por_tecnologia": [{"clave": c, "nombre": NOMBRE_HOSTIL if hostil and c == "ernc_h2" else n,
+                                "mw": mw, "pct": mw / 40552.0} for c, n, mw in POTENCIA]}
+
+
+def datos_fixture(con_interno: bool = True, potencia: bool = True, hostil: bool = False) -> dict:
     proyectos = [
         _p("P0001", "Parque Solar Ñandú del Desierto Grande de Atacama con almacenamiento y "
            "un nombre muy largo para probar el corte", "En Operación", "Solar fotovoltaica",
@@ -94,7 +106,8 @@ def datos_fixture(con_interno: bool = True) -> dict:
         "estados": ESTADOS,
         "estados_por_defecto": ["En Operación", "En Pruebas"],
         "proyectos": proyectos,
-        "matriz": {"periodo": "2026-08", "gwh": 562.0, "pct": 7.2},
+        "matriz": {"periodo": "2026-08", "gwh": 562.0, "pct": 7.2,
+                   "potencia": potencia_fixture(hostil) if potencia else None},
     }
 
 
@@ -117,7 +130,8 @@ def main(argv: list[str]) -> None:
     if "--real" in argv:
         datos = datos_reales()
     else:
-        datos = datos_fixture(con_interno="--sin-interno" not in argv)
+        datos = datos_fixture(con_interno="--sin-interno" not in argv,
+                              potencia="--sin-potencia" not in argv, hostil="--potencia-hostil" in argv)
     Path(args[0]).write_text(render_html(datos, RAIZ / "plantilla"), encoding="utf-8")
 
 

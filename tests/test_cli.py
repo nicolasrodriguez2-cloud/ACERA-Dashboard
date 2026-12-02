@@ -1564,3 +1564,21 @@ def test_capacidades_confirmadas_danado_detiene_procesar_sin_escribir(raiz, corr
     assert codigo == 1 and "capacidades_confirmadas.csv" in out and "P9999" in out
     assert foto(raiz) == antes
     assert correr(raiz, "validar")[0] == 1
+
+
+def test_procesar_arma_la_potencia_instalada_desde_los_boletines(raiz, correr, monkeypatch):
+    import acera.boletin as boletin
+    texto = (Path(__file__).parent / "fixtures" / "boletin_tabla_potencia_2026-10.txt").read_text(encoding="utf-8")
+    carpeta = raiz / "entrada" / "boletines"
+    carpeta.mkdir(parents=True)
+    (carpeta / "boletin_oct.pdf").write_bytes(b"%PDF-falso")
+    monkeypatch.setattr(boletin, "_pdf_a_texto", lambda ruta: texto)
+    codigo, _, _ = correr(raiz, "procesar")
+    assert codigo == 0
+    assert leer(raiz, "datos/matriz_potencia.csv").splitlines()[-1] == "2026-10,11993.0,20941.0,6857.0,3.0,758.0,40552.0,3438.0"
+    matriz = datos_html(raiz)["matriz"]
+    assert matriz["potencia"]["total_mw"] == 40552.0 and matriz["potencia"]["periodo"] == "2026-10"
+    assert datos_html(raiz, "dashboard_sin_interno.html")["matriz"]["potencia"]["total_mw"] == 40552.0
+    assert correr(raiz, "procesar")[0] == 0  # la segunda corrida ya no marca proyectos "nuevo"
+    foto_1 = foto(raiz)
+    assert correr(raiz, "procesar")[0] == 0 and foto(raiz) == foto_1  # idempotente

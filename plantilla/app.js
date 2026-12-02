@@ -488,16 +488,48 @@
     return m && +m[2] >= 1 && +m[2] <= 12 ? `${MESES[+m[2] - 1]} ${m[1]}` : String(periodo || "");
   }
 
+  // Línea pequeña con la generación BESS del boletín (GWh y % de la electricidad del mes), si existe.
+  function lineaGeneracionBess(mz) {
+    if (!mz || typeof mz.gwh !== "number" || typeof mz.pct !== "number") return null;
+    const cuando = mz.periodo ? ` en ${periodoLegible(mz.periodo)}` : "";
+    return el("p", { class: "nota matriz-bess", text: `Generación BESS${cuando}: ${M.fmt(mz.gwh)} GWh, ${M.fmtNum(mz.pct, 1)} % de la electricidad generada en el mes.` });
+  }
+
+  function potenciaValida(pot) {
+    return !!pot && positivo(pot.total_mw) && Array.isArray(pot.por_tecnologia) && pot.por_tecnologia.length > 0
+      && pot.por_tecnologia.every((t) => t && (positivo(t.mw) || t.mw === 0) && typeof t.pct === "number");
+  }
+
+  function filaMatriz(t, pot) {
+    const esAlm = t.clave === "almacenamiento";
+    const ancho = Math.max(0, Math.min(1, num(t.pct))) * 100;
+    const pista = el("div", { class: "matriz-pista", "aria-hidden": "true" }, el("div", { class: "matriz-barra" }));
+    pista.firstChild.style.width = ancho.toFixed(2) + "%";
+    const fila = el("div", { class: "matriz-fila" + (esAlm ? " destacada" : ""), "data-clave": String(t.clave == null ? "" : t.clave) },
+      el("span", { class: "matriz-nombre", text: String(t.nombre == null ? "" : t.nombre) }),
+      el("span", { class: "matriz-cifra", text: `${fmt0(t.mw)} MW · ${M.fmtPct(t.pct)}` }),
+      pista);
+    if (esAlm && positivo(pot.almacenamiento_mwh)) {
+      fila.append(el("span", { class: "matriz-extra", text: `${fmt0(t.mw)} MW / ${fmt0(pot.almacenamiento_mwh)} MWh` }));
+    }
+    return fila;
+  }
+
   function dibujarMatriz() {
     const cont = vaciar($("matriz"));
     const mz = datos.matriz;
-    if (!mz || typeof mz.gwh !== "number" || typeof mz.pct !== "number") {
+    const pot = mz && mz.potencia;
+    const bess = lineaGeneracionBess(mz);
+    if (!potenciaValida(pot)) {
       cont.append(el("p", { class: "matriz-valor", text: "sin dato" }), el("p", { class: "matriz-detalle", text: "Falta el boletín mensual de ACERA." }));
+      if (bess) cont.append(bess);
       return;
     }
-    cont.append(el("p", { class: "matriz-valor", text: `${M.fmt(mz.gwh)} GWh` }),
-      el("p", { class: "matriz-detalle", text: `= ${M.fmtNum(mz.pct, 1)} % de la electricidad generada en el mes` }),
-      el("p", { class: "nota", text: `Boletín ACERA de ${periodoLegible(mz.periodo)}. No depende de los filtros.` }));
+    cont.append(el("p", { class: "matriz-valor", text: `${M.fmtNum(pot.total_mw / 1000, 1)} GW` }),
+      el("p", { class: "matriz-detalle", text: `Capacidad instalada total (${fmt0(pot.total_mw)} MW)` }),
+      el("div", { class: "matriz-filas" }, ...pot.por_tecnologia.map((t) => filaMatriz(t, pot))));
+    if (bess) cont.append(bess);
+    cont.append(el("p", { class: "nota", text: `Boletín ACERA de ${periodoLegible(pot.periodo)}. No depende de los filtros.` }));
   }
 
   function celdaNumero(x, faltaComoSinDato) {

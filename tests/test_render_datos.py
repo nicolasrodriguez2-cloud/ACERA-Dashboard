@@ -50,7 +50,7 @@ def test_forma_general_y_json_roundtrip():
     assert d["con_interno"] is False
     assert d["estados"] == CONFIG["estados"]
     assert d["estados_por_defecto"] == CONFIG["estados_por_defecto"]
-    assert d["matriz"] == {"periodo": "2026-08", "gwh": 1.5, "pct": 2.5}
+    assert d["matriz"] == {"periodo": "2026-08", "gwh": 1.5, "pct": 2.5, "potencia": None}
     assert [(p["nombre"], p["id"]) for p in d["proyectos"]] == [("BESS Uno", "P0002"),
                                                                 ("BESS Dos", "P0001")]
     assert d["proyectos"][0]["bateria"]["valor"] == "CATL"
@@ -230,6 +230,7 @@ def arbol(raiz: Path) -> None:
     (raiz / "entrada" / "links.txt").write_text("l", encoding="utf-8")
     (raiz / "datos" / "proveedores.csv").write_text("p", encoding="utf-8")
     (raiz / "datos" / "matriz_energia.csv").write_text("m", encoding="utf-8")
+    (raiz / "datos" / "matriz_potencia.csv").write_text("m", encoding="utf-8")
 
 
 def test_hash_arbol_vacio_estable(tmp_path):
@@ -243,6 +244,7 @@ def test_hash_cambia_solo_si_cambia_una_entrada(tmp_path):
     assert base == hash_entradas(tmp_path)
     # no es entrada: matriz derivada, otros archivos, salida
     (tmp_path / "datos" / "matriz_energia.csv").write_text("cambiada", encoding="utf-8")
+    (tmp_path / "datos" / "matriz_potencia.csv").write_text("cambiada", encoding="utf-8")
     (tmp_path / "datos" / "nota.md").write_text("x", encoding="utf-8")
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "index.html").write_text("x", encoding="utf-8")
@@ -415,3 +417,43 @@ def test_la_marca_va_igual_con_y_sin_interno_y_sin_campos_internos():
     for campo in ("corregido", "mwh_mapa", "fuente_url", "tipo_fuente", "mwh"):
         assert interno["proyectos"][0][campo] == publico["proyectos"][0][campo]
     assert MARCADOR not in json.dumps(publico)
+
+
+# --- Task 9: potencia instalada en la matriz ---
+
+POTENCIA = {"periodo": "2026-10",
+            "mw": {"termica": 11993.0, "ernc": 20941.0, "hidraulica": 6857.0, "ernc_h2": 3.0,
+                   "almacenamiento": 758.0},
+            "mw_total": 40552.0, "mwh_almacenamiento": 3438.0}
+
+
+def test_matriz_potencia_no_entra_al_hash_de_entradas(tmp_path):
+    arbol(tmp_path)
+    base = hash_entradas(tmp_path)
+    (tmp_path / "datos" / "matriz_potencia.csv").write_text("otra cosa", encoding="utf-8")
+    assert hash_entradas(tmp_path) == base
+    (tmp_path / "datos" / "otro.csv").write_text("x", encoding="utf-8")  # control: otros CSV sí entran
+    assert hash_entradas(tmp_path) != base
+
+
+def test_render_datos_trae_potencia_con_porcentajes_que_suman_uno():
+    d = armar([fila()], matriz={"periodo": "2026-08", "gwh_bess": 562.0, "pct_electricidad": 7.2,
+                                "potencia": POTENCIA})
+    pot = d["matriz"]["potencia"]
+    assert pot["periodo"] == "2026-10" and pot["total_mw"] == 40552.0
+    assert pot["almacenamiento_mwh"] == 3438.0
+    assert [(t["clave"], t["nombre"], t["mw"]) for t in pot["por_tecnologia"]] == [
+        ("termica", "Térmica", 11993.0), ("ernc", "ERNC", 20941.0), ("hidraulica", "Hidráulica", 6857.0),
+        ("ernc_h2", "ERNC + H2", 3.0), ("almacenamiento", "Almacenamiento", 758.0)]
+    assert sum(t["pct"] for t in pot["por_tecnologia"]) == pytest.approx(1.0)
+    assert pot["por_tecnologia"][1]["pct"] == pytest.approx(20941 / 40552)
+    assert d["matriz"]["gwh"] == 562.0 and d["matriz"]["pct"] == 7.2
+    assert json.loads(json.dumps(d)) == d
+
+
+def test_render_datos_potencia_sin_generacion_bess_y_sin_potencia():
+    d = armar([fila()], matriz={"potencia": POTENCIA})
+    assert d["matriz"]["gwh"] is None and d["matriz"]["pct"] is None and d["matriz"]["periodo"] is None
+    assert d["matriz"]["potencia"]["total_mw"] == 40552.0
+    assert armar([fila()], matriz={"periodo": "2026-08", "gwh_bess": 1.0, "pct_electricidad": 2.0}
+                 )["matriz"]["potencia"] is None

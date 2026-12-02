@@ -129,3 +129,19 @@ def test_la_plantilla_dibuja_la_marca_sin_innerhtml():
     app = (PLANTILLA / "app.js").read_text(encoding="utf-8")
     assert "notaCorreccion" in app and "†" in app
     assert "innerHTML" not in app
+
+
+# --- Task 9: matriz instalada ---
+
+def test_html_sin_interno_muestra_la_matriz_instalada():
+    html = render_html(datos_fixture(con_interno=False), PLANTILLA)
+    assert "Matriz eléctrica instalada" in html and "Peso del BESS en la matriz" not in html
+    pot = json.loads(bloque_json(html, "datos"))["matriz"]["potencia"]
+    assert pot["total_mw"] == 40552.0 and len(pot["por_tecnologia"]) == 5
+    assert pot["almacenamiento_mwh"] == 3438.0
+
+
+def test_la_tarjeta_de_la_matriz_dibuja_sin_innerhtml_y_trae_su_css():
+    app = (PLANTILLA / "app.js").read_text(encoding="utf-8")
+    assert "potencia" in app and "innerHTML" not in app
+    assert "matriz-fila" in (PLANTILLA / "dashboard.css").read_text(encoding="utf-8")

@@ -159,6 +159,17 @@ details.ver-datos td.num, details.ver-datos th.num { text-align: right; font-var
 /* matriz y BYD */
 .matriz-valor { font-size: 1.9rem; font-weight: 600; margin: 4px 0 0; }
 .matriz-detalle { margin: 2px 0 0; color: var(--tinta-2); font-size: 0.9rem; }
+.matriz-filas { display: grid; gap: 8px; margin: 10px 0 6px; }
+.matriz-fila { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 0.88rem; padding: 4px 6px; border-radius: 6px; }
+.matriz-nombre { font-weight: 500; }
+.matriz-cifra { color: var(--tinta-2); font-variant-numeric: tabular-nums; text-align: right; }
+.matriz-pista { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--rejilla); overflow: hidden; }
+.matriz-barra { height: 100%; min-width: 0; border-radius: 3px; background: var(--tinta-2); }
+.matriz-fila.destacada { border: 1px solid var(--acento); }
+.matriz-fila.destacada .matriz-nombre { color: var(--acento); }
+.matriz-fila.destacada .matriz-barra { background: var(--acento); }
+.matriz-extra { grid-column: 1 / -1; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.matriz-bess { margin: 6px 0 0; font-size: 0.82rem; }
 .byd-cifras { display: grid; gap: 10px; margin: 8px 0; }
 .byd-cifra .pct { font-size: 1.6rem; font-weight: 600; display: block; line-height: 1.2; }
 .byd-cifra .texto { font-size: 0.82rem; color: var(--tinta-2); }
