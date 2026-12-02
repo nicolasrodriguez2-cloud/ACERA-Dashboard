@@ -242,12 +242,14 @@ def _corregir(raiz: Path, ent: Entradas, regs: list[Registro], pares: dict[int, 
     (tecnología, MW, MWh) y podría intercambiar los ids de dos filas con el mismo nombre, titular
     y región; y `_errores_csv` compara totales crudos contra crudos. `corregir-capacidad` lee del
     estado el `mwh_mapa`, que así es siempre el del mapa. Una corrección que se iba a aplicar y no
-    pasa `validar_correccion` (factor, duración o cita) detiene la corrida."""
+    pasa `validar_correccion` (factor, fuente_url, duración o cita) detiene la corrida."""
     correcciones = o_error("datos/correcciones_mwh.csv", lambda: capacidades.cargar(raiz))
+    confirmadas = o_error("datos/capacidades_confirmadas.csv",
+                          lambda: capacidades.cargar_confirmadas(raiz))
     filas, aplicadas, obsoletas = capacidades.aplicar(ent.filas, correcciones, pares)
     mw = {r.id: r.mw_alm for r in regs if not r.retirado}
     fallos = [f"datos/correcciones_mwh.csv ({c.id_proyecto}): {f}" for c in aplicadas
-              for f in capacidades.validar_correccion(c, mw[c.id_proyecto], ent.config)]
+              for f in capacidades.validar_correccion(c, mw[c.id_proyecto], ent.config, confirmadas)]
     if fallos:
         raise ErrorDatos(fallos)
     return (replace(ent, filas=filas), capacidades.aplicar_a_registros(regs, aplicadas),

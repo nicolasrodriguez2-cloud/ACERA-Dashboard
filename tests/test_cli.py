@@ -1335,6 +1335,116 @@ def test_cli_corregir_capacidad_pide_lo_que_falta(raiz, capsys):
     assert codigo == 2 and "--fecha-fuente" in err
 
 
+def con_copihue(raiz: Path, mw: str = "20", mwh: str = "100", mwh_registro: float = 80.0) -> str:
+    """Epsilon hace de BESS Copihue Nuevo: el mapa trae `mw` y `mwh`; el registro del
+    Ministerio de octubre (Antuko Energy, Antofagasta) dice `mwh_registro`. Estado ya procesado;
+    devuelve el id del proyecto."""
+    from acera import registro
+    ruta = raiz / CSV
+    texto = ruta.read_text(encoding="utf-8")
+    linea = next(ln for ln in texto.splitlines(keepends=True)
+                 if ln.startswith('"Epsilon Almacenamiento"'))
+    ruta.write_text(texto.replace(linea, linea.replace('"Epsilon Almacenamiento"', '"BESS Copihue Nuevo"')
+                                  .replace('"Tarapacá"', '"Antofagasta"')
+                                  .replace('"","100","500"', f'"","{mw}","{mwh}"')), encoding="utf-8")
+    proveedores = raiz / "datos" / "proveedores.csv"  # los ids se reparten por nombre: sin filas ajenas
+    proveedores.write_text(proveedores.read_text(encoding="utf-8").splitlines()[0] + "\n",
+                           encoding="utf-8")
+    editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 0.15, '
+           f'"plantilla_url_reporte": "{URL_REPORTE.replace("octubre_2026", "{mes_nombre}_{anio}")}"')
+    assert main(["procesar", "--raiz", str(raiz), "--fecha", FECHA]) == 0
+    registro._guardar(raiz, [registro.FilaRegistro(
+        mes="2026-10", nombre="Sistema de Almacenamiento BESS Copihue Nuevo", nombre_anterior="",
+        grupo="Antuko Energy", region="Antofagasta", comuna="Sierra Gorda", mw=None,
+        mwh=mwh_registro, estado="construccion", fecha_prevista="2027-03")])
+    return ids_por_nombre(raiz)["BESS Copihue Nuevo"]
+
+
+def confirmar_copihue(raiz: Path, id_: str, mw: str, mwh: str) -> None:
+    (raiz / "datos" / "capacidades_confirmadas.csv").write_text(
+        "id_proyecto,mw,mwh,confirmado_por,fecha,nota\n"
+        f"{id_},{mw},{mwh},la persona dueña,2026-12-02,confirmado en el chat\n", encoding="utf-8")
+
+
+def test_cli_corregir_capacidad_copihue_de_punta_a_punta(raiz, capsys):
+    id_ = con_copihue(raiz)
+    editar(raiz, "config/pais.json", '"umbral_mwh": 100', '"umbral_mwh": 50')  # 80 MWh sigue en pendientes
+    nombre = "Sistema de Almacenamiento BESS Copihue Nuevo"
+    assert main(["cruzar-nombres", "--nombre", nombre, "--raiz", str(raiz)]) == 0
+    assert "fuerte" in capsys.readouterr().out
+    args = ("--id", id_, "--mwh", "80", "--fuente-url", URL_REPORTE)
+    # sin la confirmación de la persona dueña, el factor 0,8 se rechaza
+    codigo, _, err = corregir(raiz, capsys, *args)
+    assert codigo == 1 and "factor distinto de 1000: falta confirmación de la persona dueña en " \
+        "datos/capacidades_confirmadas.csv" in err
+    assert not (raiz / "datos" / "correcciones_mwh.csv").exists()
+    # confirmado otro MWh: tampoco
+    confirmar_copihue(raiz, id_, "20", "90")
+    assert corregir(raiz, capsys, *args)[0] == 1
+    confirmar_copihue(raiz, id_, "20", "80")
+    codigo, out, err = corregir(raiz, capsys, *args)
+    assert codigo == 0, err
+    [c] = capacidades.cargar(raiz)
+    assert (c.id_proyecto, c.mwh_mapa, c.mwh_corregido, c.factor) == (id_, 100.0, 80.0, 0.8)
+    assert c.tipo_fuente == "oficial" and c.fuente_url == URL_REPORTE
+    assert c.cita.startswith(nombre) and c.cita.endswith("80 MWh")
+    assert (c.duracion_antes, c.duracion_despues) == (5.0, 4.0)
+    assert ",0.8," in leer(raiz, "datos/correcciones_mwh.csv")
+    assert capacidades.errores(raiz) == []
+    assert main(["validar", "--raiz", str(raiz), "--fecha", FECHA]) == 0
+    antes = leer(raiz, CSV)
+    assert main(["procesar", "--raiz", str(raiz), "--fecha", FECHA]) == 0
+    assert leer(raiz, CSV) == antes
+    for html in ("dashboard.html", "dashboard_sin_interno.html"):
+        assert mwh_en_html(raiz, "BESS Copihue Nuevo", html) == 80.0
+    assert next(p for p in pendientes(raiz) if p["id"] == id_)["mwh"] == 80.0
+    with open(raiz / "estado" / "proyectos.csv", encoding="utf-8", newline="") as f:
+        assert next(float(r["mwh"]) for r in csv.DictReader(f) if r["id"] == id_) == 100.0
+    assert f"{id_} BESS Copihue Nuevo" in seccion(leer(raiz, "docs/resumen-pr.md"),
+                                                 "Capacidades corregidas (revisar)")
+    # sin la confirmación, la corrección ya guardada hace fallar validar y procesar
+    (raiz / "datos" / "capacidades_confirmadas.csv").unlink()
+    assert main(["validar", "--raiz", str(raiz), "--fecha", FECHA]) == 1
+    assert "falta confirmación de la persona dueña" in capsys.readouterr().out
+
+
+def test_cli_corregir_capacidad_factor_libre_exige_cruce_fuerte(raiz, capsys):
+    id_ = con_copihue(raiz)
+    confirmar_copihue(raiz, id_, "20", "80")
+    codigo, _, err = corregir(raiz, capsys, "--id", id_, "--mwh", "80",
+                              "--fuente-url", URL_REPORTE)  # sin `cruzar-nombres`
+    assert codigo == 1 and "cruce" in err and not (raiz / "datos" / "correcciones_mwh.csv").exists()
+    codigo, _, err = corregir(raiz, capsys, "--id", id_, "--mwh", "80", "--fuente-url", URL_PRENSA,
+                              "--tipo-fuente", "prensa", "--fecha-fuente", "2026-11-20",
+                              "--cita", "El BESS Copihue Nuevo tendrá 80 MWh de almacenamiento")
+    assert codigo == 1 and "factor" in err and not (raiz / "datos" / "correcciones_mwh.csv").exists()
+
+
+def test_cli_corregir_capacidad_con_confirmadas_danado_pide_arreglarlo(raiz, capsys):
+    id_ = con_copihue(raiz)
+    (raiz / "datos" / "capacidades_confirmadas.csv").write_text(f"id,mwh\n{id_},80\n", encoding="utf-8")
+    codigo, _, err = corregir(raiz, capsys, "--id", id_, "--mwh", "80", "--fuente-url", URL_REPORTE)
+    assert codigo == 2 and "capacidades_confirmadas.csv" in err
+
+
+def test_las_salinas_confirmada_sin_correccion(raiz, correr, capsys):
+    """Mapa 200 MW y 800 MWh, registro 400, la persona dueña confirma 800: el mapa es correcto."""
+    id_ = con_copihue(raiz, mw="200", mwh="800", mwh_registro=400.0)
+    confirmar_copihue(raiz, id_, "200", "800")
+    assert correr(raiz, "procesar")[0] == 0
+    assert not (raiz / "datos" / "correcciones_mwh.csv").exists()
+    cuerpo = seccion(leer(raiz, "docs/resumen-pr.md"), "Capacidades distintas (mapa frente a registro)")
+    assert "confirmado 800 MWh" in cuerpo and "el mapa es correcto" in cuerpo
+    assert "falta corregir" not in cuerpo
+    assert mwh_en_html(raiz, "BESS Copihue Nuevo") == 800.0
+    # corregir a lo que dice el registro (400) no está confirmado: se rechaza
+    assert main(["cruzar-nombres", "--nombre", "Sistema de Almacenamiento BESS Copihue Nuevo",
+                 "--raiz", str(raiz)]) == 0
+    codigo, _, err = corregir(raiz, capsys, "--id", id_, "--mwh", "400", "--fuente-url", URL_REPORTE)
+    assert codigo == 1 and "falta confirmación" in err
+    assert not (raiz / "datos" / "correcciones_mwh.csv").exists()
+
+
 # --- ids estables con el estado crudo ------------------------------------------------------------
 
 def _dos_con_la_misma_clave(raiz: Path) -> None:

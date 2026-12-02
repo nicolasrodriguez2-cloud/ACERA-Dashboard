@@ -7,7 +7,9 @@ Detección: duración = MWh / MW de almacenamiento. Es sospechosa si cae fuera d
 BESS Cochrane (20 MW, 4 MWh) solo se avisa. Las cuatro cifras son opcionales en `config/pais.json`.
 
 Una corrección es una fila de `datos/correcciones_mwh.csv` con su fuente y su cita literal; la
-escribe el comando `corregir-capacidad` y la revisa `validar` (`errores`). `aplicar` la usa solo si
+escribe el comando `corregir-capacidad` y la revisa `validar` (`errores`). El factor es 1000 o 1/1000;
+cualquier otro solo si la persona dueña confirmó ese MWh en `datos/capacidades_confirmadas.csv` y la
+fuente es el registro del Ministerio con cruce fuerte (`validar_correccion`). `aplicar` la usa solo si
 el MWh actual de la fila del mapa es igual a `mwh_mapa`: si ACERA ya corrigió el mapa, la corrección
 queda "obsoleta" (sale en el PR como "no se aplica": el mapa cambió o ya está corregido) y así nunca se corrige dos veces.
 `pipeline._corregir` la llama justo después de que existen los ids de proyecto.
@@ -26,6 +28,7 @@ from dataclasses import dataclass, fields, replace
 from datetime import date
 from pathlib import Path
 from typing import TextIO
+from urllib.parse import urlparse
 
 from acera import cruces as _cruces
 from acera import registro as _registro
@@ -130,18 +133,54 @@ def _cerca(a: float, b: float, tolerancia: float) -> bool:
     return b != 0 and abs(a - b) <= tolerancia * abs(b) + 1e-9
 
 
-def validar_correccion(c: Correccion, mw: float | None, config: dict) -> list[str]:
-    """Fallos de una corrección (lista vacía si pasa): factor distinto de 1000 y 1/1000,
-    `mwh_corregido` que no es `mwh_mapa * factor` (±1 %), duración final fuera de la banda plausible
-    o sin MW para calcularla, y cita sin una cifra de MWh igual al `mwh_corregido` (±`tolerancia`).
-    La cita entiende "1.300 MWh" (punto de miles), "3,01 GWh" (coma decimal, ×1000) y MWh."""
+def _url_http(url: str) -> bool:
+    """True si `url` es `http://` o `https://` con un host."""
+    try:
+        p = urlparse(url)
+        return p.scheme in ("http", "https") and bool(p.hostname)
+    except ValueError:
+        return False
+
+
+MENSAJE_FACTOR_LIBRE = ("factor distinto de 1000: falta confirmación de la persona dueña en "
+                        f"{CSV_CONFIRMADAS.as_posix()}")
+
+
+def _fallos_de_factor(c: Correccion, confirmadas: dict[str, tuple[float | None, float]] | None
+                      ) -> list[str]:
+    """Fallos del factor: 1000 o 0,001 (error de unidad) con `mwh_corregido = mwh_mapa * factor`
+    (±1 %); cualquier otro factor solo si `confirmadas` trae el id con un MWh confirmado igual al
+    `mwh_corregido` (±1 %) y la fuente es el registro del Ministerio (`tipo_fuente` oficial; que la
+    línea del registro y su cruce fuerte existan lo exigen `corregir-capacidad` y `verificar-datos`)."""
+    esperado = _cerca(c.mwh_corregido, c.mwh_mapa * c.factor, TOLERANCIA_FACTOR)
+    detalle = (f"mwh_corregido {formato(c.mwh_corregido)} no es mwh_mapa "
+               f"{formato(c.mwh_mapa)} por el factor {c.factor:g} (±1 %)")
+    if any(math.isclose(c.factor, f, rel_tol=1e-9) for f in FACTORES):
+        return [] if esperado else [detalle]
+    confirmada = (confirmadas or {}).get(c.id_proyecto)
+    if confirmada is None or not _cerca(confirmada[1], c.mwh_corregido, TOLERANCIA_FACTOR):
+        return [f"factor {c.factor:g} inválido: {MENSAJE_FACTOR_LIBRE}"]
+    if c.tipo_fuente != "oficial":
+        return [f"factor {c.factor:g} inválido: la confirmación de la persona dueña solo vale con "
+                "el registro del Ministerio como fuente (tipo_fuente oficial, cruce fuerte)"]
+    return [] if esperado else [detalle]
+
+
+def validar_correccion(c: Correccion, mw: float | None, config: dict,
+                       confirmadas: dict[str, tuple[float | None, float]] | None = None
+                       ) -> list[str]:
+    """Fallos de una corrección (lista vacía si pasa): `fuente_url` que no es `http(s)://` con host,
+    factor distinto de 1000 y 1/1000 sin la confirmación de la persona dueña (`confirmadas`, de
+    `cargar_confirmadas`: con ella y el registro del Ministerio como fuente se acepta cualquier
+    factor), `mwh_corregido` que no es `mwh_mapa * factor` (±1 %), duración final fuera de la banda
+    plausible o sin MW para calcularla, y cita sin una cifra de MWh igual al `mwh_corregido`
+    (±`tolerancia`). La cita entiende "1.300 MWh" (punto de miles), "3,01 GWh" (coma decimal, ×1000)
+    y MWh."""
     from acera import verificar  # import tardío: verificar importa entradas, que importa este módulo
     fallos = []
-    if not any(math.isclose(c.factor, f, rel_tol=1e-9) for f in FACTORES):
-        fallos.append(f"factor {c.factor:g} inválido: solo 1000 o 0,001 (error de unidad)")
-    elif not _cerca(c.mwh_corregido, c.mwh_mapa * c.factor, TOLERANCIA_FACTOR):
-        fallos.append(f"mwh_corregido {formato(c.mwh_corregido)} no es mwh_mapa "
-                      f"{formato(c.mwh_mapa)} por el factor {c.factor:g} (±1 %)")
+    if not _url_http(c.fuente_url):
+        fallos.append(f"fuente_url {c.fuente_url!r} inválida: debe ser http:// o https:// con un host")
+    fallos += _fallos_de_factor(c, confirmadas)
     lo, hi, _, _ = banda(config)
     d = duracion(mw, c.mwh_corregido)
     if d is None:
@@ -281,6 +320,10 @@ def errores(raiz: Path) -> list[str]:
     nombre = CSV.as_posix()
     por_id = {r.id: r for r in leer_estado(Path(raiz) / "estado")}
     config = _config(raiz)
+    try:
+        confirmadas = _leer_confirmadas(raiz)[0]
+    except ValueError:
+        confirmadas = {}  # el archivo dañado lo informa `errores_confirmadas`
     vistos: set[str] = set()
     for n, c in lineas:
         donde = f"{nombre}, línea {n} ({c.id_proyecto})"
@@ -291,7 +334,7 @@ def errores(raiz: Path) -> list[str]:
         if reg is None:
             problemas.append(f"{donde}: el id {c.id_proyecto} no existe en el estado de proyectos")
             continue
-        problemas += [f"{donde}: {f}" for f in validar_correccion(c, reg.mw_alm, config)]
+        problemas += [f"{donde}: {f}" for f in validar_correccion(c, reg.mw_alm, config, confirmadas)]
     return problemas + errores_confirmadas(raiz)
 
 
@@ -549,6 +592,7 @@ def ejecutar(raiz: Path, id_: str, mwh: float, url: str, tipo_fuente: str | None
         config = leer_config(raiz / "config" / "pais.json")
         proyectos = {r.id: r for r in leer_estado(raiz / "estado")}
         guardadas = cargar(raiz)
+        confirmadas = cargar_confirmadas(raiz)
         meses = ({f.mes for f in _registro.cargar(raiz)}
                  | {c.mes_registro for c in _cruces.cargar(raiz)})
     except (OSError, ValueError, KeyError) as e:
@@ -607,7 +651,7 @@ def ejecutar(raiz: Path, id_: str, mwh: float, url: str, tipo_fuente: str | None
         duracion_despues=duracion(p.mw_alm, mwh) or 0.0, fuente_url=url,
         tipo_fuente=tipo_fuente, cita=" ".join(cita.split()), fecha=hoy.isoformat(),
         fecha_fuente=fecha_fuente or "")
-    fallos = validar_correccion(c, p.mw_alm, config)
+    fallos = validar_correccion(c, p.mw_alm, config, confirmadas)
     if fallos:
         for f in fallos:
             print(f"ACERA: corrección rechazada: {f}", file=err)

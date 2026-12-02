@@ -1176,6 +1176,22 @@ def test_verificar_datos_correccion_oficial_exige_linea_en_el_registro(raiz, cap
     assert codigo == 1 and LINEA_FALTA in out
 
 
+def test_correccion_oficial_de_factor_libre_se_verifica_igual_con_su_linea_y_su_cruce(raiz, capsys):
+    """El factor libre (confirmado por la persona dueña) lo revisa `validar`; aquí la línea del
+    registro, su MWh y el cruce fuerte se exigen igual que con el factor 1000."""
+    con_registro(raiz)
+    ruta = raiz / "datos" / "correcciones_mwh.csv"
+    ruta.write_text(ruta.read_text(encoding="utf-8").replace(",3.01,3010,1000,", ",3762.5,3010,0.8,"),
+                    encoding="utf-8")
+    assert ",0.8," in ruta.read_text(encoding="utf-8")
+    assert verificar_sin_red(capsys, raiz)[0] == 0
+    cruces_csv = raiz / "datos" / "cruces.csv"
+    cruces_csv.write_text(cruces_csv.read_text(encoding="utf-8").replace(",fuerte,", ",debil,"),
+                          encoding="utf-8")
+    codigo, out, _ = verificar_sin_red(capsys, raiz)
+    assert codigo == 1 and SIN_CRUCE in out
+
+
 def test_correccion_oficial_con_mwh_corregido_distinto_del_registro_falla(raiz, capsys):
     con_registro(raiz)  # la línea existe y dice 3.010 MWh; la corrección dice 700
     ruta = raiz / "datos" / "correcciones_mwh.csv"

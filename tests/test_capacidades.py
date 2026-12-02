@@ -124,6 +124,114 @@ def test_formato_de_cifras():
     assert capacidades.formato(1234567.5) == "1.234.567,5"
 
 
+# --- fuente_url y factor libre confirmado por la persona dueña --------------------------------
+
+@pytest.mark.parametrize("url", ["javascript:alert(1)", "data:text/html,x", "ftp://x", "",
+                                 "https://", "https:///ruta", "http://:80/x", "//x.example/a"])
+def test_correccion_con_fuente_url_no_http_se_rechaza(url):
+    fallos = capacidades.validar_correccion(correccion(fuente_url=url), 430, CONFIG)
+    assert any("fuente_url" in f and "http" in f for f in fallos)
+
+
+def test_correccion_con_fuente_url_http_o_https_pasa():
+    for url in ("http://prensa.example/x", "https://prensa.example/x?a=1#b"):
+        assert capacidades.validar_correccion(correccion(fuente_url=url), 430, CONFIG) == []
+
+
+def test_errores_rechaza_fuente_url_no_http_editada_a_mano(tmp_path):
+    estado(tmp_path, proyecto("P0098", "BESS Elena Fase I", 430, 3.01))
+    capacidades.guardar(tmp_path, correccion())
+    ruta = tmp_path / "datos" / "correcciones_mwh.csv"
+    ruta.write_text(ruta.read_text(encoding="utf-8").replace(URL, "javascript:alert(1)"),
+                    encoding="utf-8")
+    assert any("P0098" in p and "fuente_url" in p for p in capacidades.errores(tmp_path))
+
+
+URL_REPORTE_OCT = ("https://energia.gob.cl/sites/default/files/documentos/"
+               "reporte_de_proyectos_-_octubre_2026.pdf")
+CITA_COPIHUE = ("Sistema de Almacenamiento BESS Copihue Nuevo | Antuko Energy | Antofagasta | "
+                "Sierra Gorda | 80 MWh")
+CONFIRMA_COPIHUE = {"P0088": (20.0, 80.0)}
+MENSAJE_FACTOR = ("factor distinto de 1000: falta confirmación de la persona dueña en "
+                  "datos/capacidades_confirmadas.csv")
+
+
+def copihue(**kw) -> Correccion:
+    """BESS Copihue Nuevo: el mapa dice 20 MW y 100 MWh; el registro (y la persona dueña), 80."""
+    base = dict(id_proyecto="P0088", mwh_mapa=100.0, mwh_corregido=80.0, factor=0.8,
+                duracion_antes=5.0, duracion_despues=4.0, fuente_url=URL_REPORTE_OCT,
+                tipo_fuente="oficial", cita=CITA_COPIHUE, fecha="2026-12-02", fecha_fuente="")
+    return Correccion(**{**base, **kw})
+
+
+def test_factor_libre_solo_con_confirmacion_de_la_dueña_y_registro():
+    assert capacidades.validar_correccion(copihue(), 20, CONFIG, CONFIRMA_COPIHUE) == []
+    # el confirmado puede diferir hasta 1 %
+    assert capacidades.validar_correccion(copihue(), 20, CONFIG, {"P0088": (None, 80.5)}) == []
+
+
+def test_factor_08_sin_confirmacion_se_rechaza():
+    for confirmadas in (None, {}, {"P0099": (20.0, 80.0)}):
+        fallos = capacidades.validar_correccion(copihue(), 20, CONFIG, confirmadas)
+        assert any(MENSAJE_FACTOR in f for f in fallos), fallos
+    # con la firma anterior (sin el argumento) pasa lo mismo
+    assert any(MENSAJE_FACTOR in f for f in capacidades.validar_correccion(copihue(), 20, CONFIG))
+
+
+def test_factor_libre_con_confirmacion_pero_fuente_prensa_se_rechaza():
+    c = copihue(tipo_fuente="prensa", fuente_url=URL,
+                cita="El BESS Copihue Nuevo tendrá 80 MWh de almacenamiento")
+    fallos = capacidades.validar_correccion(c, 20, CONFIG, CONFIRMA_COPIHUE)
+    assert any("factor" in f and "registro del Ministerio" in f for f in fallos), fallos
+
+
+def test_factor_libre_rechaza_si_el_registro_no_coincide_con_lo_confirmado():
+    # la persona dueña confirmó 90: el 80 del registro no es lo confirmado
+    fallos = capacidades.validar_correccion(copihue(), 20, CONFIG, {"P0088": (20.0, 90.0)})
+    assert any(MENSAJE_FACTOR in f for f in fallos), fallos
+    # lo confirmado y lo corregido coinciden, pero la línea del registro dice otra cifra
+    fallos = capacidades.validar_correccion(
+        copihue(cita=CITA_COPIHUE.replace("80 MWh", "60 MWh")), 20, CONFIG, CONFIRMA_COPIHUE)
+    assert any("cita" in f for f in fallos), fallos
+
+
+def test_factor_libre_rechaza_duracion_fuera_de_banda():
+    fallos = capacidades.validar_correccion(copihue(), 5, CONFIG, CONFIRMA_COPIHUE)  # 16 h
+    assert any("duración final" in f for f in fallos), fallos
+    fallos = capacidades.validar_correccion(copihue(), 400, CONFIG, CONFIRMA_COPIHUE)  # 0,2 h
+    assert any("duración final" in f for f in fallos), fallos
+    assert any("sin MW" in f or "MW de almacenamiento" in f
+               for f in capacidades.validar_correccion(copihue(), None, CONFIG, CONFIRMA_COPIHUE))
+
+
+def test_factor_libre_exige_que_mwh_corregido_sea_mapa_por_factor():
+    fallos = capacidades.validar_correccion(copihue(factor=0.5), 20, CONFIG, CONFIRMA_COPIHUE)
+    assert any("mwh_corregido" in f for f in fallos), fallos
+
+
+def test_factor_1000_no_necesita_confirmacion_de_la_dueña():
+    assert capacidades.validar_correccion(correccion(), 430, CONFIG, {}) == []
+
+
+def test_errores_acepta_el_factor_libre_confirmado_y_rechaza_sin_confirmar(tmp_path):
+    estado(tmp_path, proyecto("P0088", "BESS Copihue Nuevo", 20, 100.0))
+    capacidades.guardar(tmp_path, copihue())
+    assert any("P0088" in p and MENSAJE_FACTOR in p for p in capacidades.errores(tmp_path))
+    (tmp_path / "datos" / "capacidades_confirmadas.csv").write_text(
+        "id_proyecto,mw,mwh,confirmado_por,fecha,nota\n"
+        "P0088,20,80,la persona dueña,2026-12-02,confirmado en el chat\n", encoding="utf-8")
+    assert capacidades.errores(tmp_path) == []
+
+
+def test_errores_con_confirmadas_danado_no_revienta(tmp_path):
+    estado(tmp_path, proyecto("P0088", "BESS Copihue Nuevo", 20, 100.0))
+    capacidades.guardar(tmp_path, copihue())
+    (tmp_path / "datos" / "capacidades_confirmadas.csv").write_text("id,mwh\nP0088,80\n",
+                                                                   encoding="utf-8")
+    problemas = capacidades.errores(tmp_path)
+    assert any("capacidades_confirmadas.csv" in p and "columnas" in p for p in problemas)
+
+
 # --- correcciones_mwh.csv ----------------------------------------------------------------------
 
 def test_guardar_y_cargar_ida_y_vuelta(tmp_path):
