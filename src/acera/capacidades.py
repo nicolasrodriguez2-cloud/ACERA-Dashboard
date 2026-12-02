@@ -9,7 +9,7 @@ BESS Cochrane (20 MW, 4 MWh) solo se avisa. Las cuatro cifras son opcionales en 
 Una corrección es una fila de `datos/correcciones_mwh.csv` con su fuente y su cita literal; la
 escribe el comando `corregir-capacidad` y la revisa `validar` (`errores`). `aplicar` la usa solo si
 el MWh actual de la fila del mapa es igual a `mwh_mapa`: si ACERA ya corrigió el mapa, la corrección
-queda "obsoleta" (sale en el PR como "ya no hace falta") y así nunca se corrige dos veces.
+queda "obsoleta" (sale en el PR como "no se aplica": el mapa cambió o ya está corregido) y así nunca se corrige dos veces.
 `pipeline._corregir` la llama justo después de que existen los ids de proyecto.
 """
 import csv
@@ -318,7 +318,7 @@ def aplicar_a_registros(regs: list[Registro], aplicadas: list[Correccion]) -> li
 
 def avisos(obsoletas: list[Correccion], regs: list[Registro]) -> list[str]:
     """Avisos de las correcciones que no se aplican porque su proyecto ya no está en el mapa
-    (retirado, o un id que no existe). Las demás obsoletas ("ya no hace falta") van en el PR."""
+    (retirado, o un id que no existe). Las demás obsoletas van en el PR."""
     por_id = {r.id: r for r in regs}
     salida = []
     for c in obsoletas:

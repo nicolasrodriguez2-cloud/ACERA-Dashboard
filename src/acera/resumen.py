@@ -3,6 +3,7 @@
 Las secciones de `resumen_pr` y `texto_alerta` están documentadas en docs/PR-plantilla.md; una
 prueba exige que ambos listados de títulos coincidan.
 """
+import math
 import random
 import re
 from datetime import date
@@ -146,11 +147,18 @@ def _correccion(c: Correccion, por_id: dict[str, Registro]) -> str:
 
 
 def _obsoleta(c: Correccion, por_id: dict[str, Registro]) -> str:
+    """Corrección que no se aplicó: el mapa ya trae el MWh corregido, trae otro valor, o el
+    proyecto ya no está."""
     r = por_id.get(c.id_proyecto)
-    ahora = (f"el mapa ahora trae {_mwh(r.mwh)}" if r is not None and not r.retirado
-             and r.mwh is not None else "el proyecto ya no está en el mapa")
+    if r is None or r.retirado or r.mwh is None:
+        motivo = "el proyecto ya no está en el mapa"
+    elif math.isclose(r.mwh, c.mwh_corregido, rel_tol=1e-9):
+        motivo = "ya corregido en el mapa"
+    else:
+        motivo = f"el mapa cambió: ahora trae {_mwh(r.mwh)}"
     return (f"{_proyecto(c.id_proyecto, por_id)} · corrección de {_mwh(c.mwh_mapa)} a "
-            f"{_mwh(c.mwh_corregido)}: **ya no hace falta** ({ahora}; no se aplica)")
+            f"{_mwh(c.mwh_corregido)}: **no se aplica** ({motivo}); revisa si hay que borrarla de "
+            "datos/correcciones_mwh.csv")
 
 
 def _sospecha(s: tuple[str, str, float, float]) -> str:
@@ -192,7 +200,7 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
     "Fuentes archivadas (revisar a mano)" antes de la muestra; sin ninguna no se imprime.
 
     `correcciones` (aplicadas) y `correcciones_obsoletas` arman "Capacidades corregidas (revisar)":
-    antes, después, factor, fuente y cita, y "ya no hace falta" para las obsoletas. `sospechas`
+    antes, después, factor, fuente y cita, y "no se aplica" para las obsoletas. `sospechas`
     (id, nombre, MWh, duración) arma "Sospechas sin confirmar". Las dos van después de "Proyectos
     grandes sin proveedor" y solo se imprimen si traen algo."""
     for tope in (MAX_LISTA, 100, 50, 25, 10, 5, 2, 1, 0):

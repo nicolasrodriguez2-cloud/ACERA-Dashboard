@@ -222,9 +222,12 @@ def _corregir(raiz: Path, ent: Entradas, regs: list[Registro], pares: dict[int, 
 
     Va justo después de `_comparacion`: los ids nacen ahí y la corrección se busca por id. `pares`
     es el mismo `fila -> id` (número de línea del CSV) que usa `_ensamblar`. Lo corregido lo ven el
-    dashboard, los pendientes, el resumen del PR y `estado/proyectos.csv`; el CSV del mapa no se
-    toca y `estado/resumen.json` sigue con los totales de las filas crudas (`ent` original), que
-    son los que compara `_errores_csv` el mes siguiente. Una corrección que se iba a aplicar y no
+    dashboard, los pendientes y el resumen del PR. El CSV del mapa no se toca, y `estado/proyectos.csv`
+    y `estado/resumen.json` se escriben CRUDOS (los regs y las filas de antes de corregir): con el
+    MWh corregido en el estado, el mes siguiente `identidad` emparejaría por la firma exacta
+    (tecnología, MW, MWh) y podría intercambiar los ids de dos filas con el mismo nombre, titular
+    y región; y `_errores_csv` compara totales crudos contra crudos. `corregir-capacidad` lee del
+    estado el `mwh_mapa`, que así es siempre el del mapa. Una corrección que se iba a aplicar y no
     pasa `validar_correccion` (factor, duración o cita) detiene la corrida."""
     correcciones = o_error("datos/correcciones_mwh.csv", lambda: capacidades.cargar(raiz))
     filas, aplicadas, obsoletas = capacidades.aplicar(ent.filas, correcciones, pares)
@@ -289,6 +292,7 @@ def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
     filas = ent.filas
     regs, pares, cmp, revividos = _comparacion(ent, previos_diff, previos_ids)
     resumen = totales(filas)  # de las filas crudas: lo que compara `_errores_csv` el mes siguiente
+    regs_crudos = regs  # estado/proyectos.csv se escribe crudo: ver `_corregir`
     ent, regs, aplicadas, obsoletas = _corregir(raiz, ent, regs, pares)
 
     matriz, avisos = _actualizar_matriz(raiz, tmp)
@@ -297,7 +301,7 @@ def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
     pendientes, texto_resumen = _pendientes_y_resumen(
         raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas)
 
-    escribir_estado(tmp / "estado", regs)
+    escribir_estado(tmp / "estado", regs_crudos)
     _escribir(tmp / "estado" / "resumen.json",
               json.dumps(resumen, allow_nan=False, indent=2) + "\n")
     _escribir(tmp / "estado" / "entradas.sha256", hash_entradas(raiz) + "\n")
@@ -316,16 +320,6 @@ def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
               f"{len(cmp['cambios_estado'])} cambios de estado).",
               f"{len(pendientes)} pendientes por investigar"]
     return Resultado("\n".join(lineas + [f"Aviso: {a}" for a in avisos]))
-
-
-def _refrescar_mwh_del_estado(tmp: Path, previos: list[Registro], regs: list[Registro]) -> None:
-    """Si una corrección de capacidad se registró o dejó de aplicarse después de `procesar`,
-    reescribe `estado/proyectos.csv` con el MWh de `regs` en los proyectos vigentes. Es lo único
-    que cambia: `render` no toca ids ni ningún otro campo del estado."""
-    mwh = {r.id: r.mwh for r in regs if not r.retirado}
-    nuevos = [replace(r, mwh=mwh[r.id]) if not r.retirado and r.id in mwh else r for r in previos]
-    if nuevos != previos:
-        escribir_estado(tmp / "estado", nuevos)
 
 
 def renderizar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None = None,
@@ -376,8 +370,6 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None
         ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
         pendientes, texto_resumen = _pendientes_y_resumen(
             raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas)
-        if Path(base_ids).resolve() == (raiz / "estado").resolve():
-            _refrescar_mwh_del_estado(tmp, previos, regs)
         destinos = [tmp]
         carpeta = _historial_del_csv(raiz)
         if carpeta is not None:

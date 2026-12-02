@@ -1093,6 +1093,7 @@ def test_resumen_json_usa_totales_crudos(raiz, correr):
     totales = json.loads(crudo)
     assert totales["mwh_alm"] == pytest.approx(1120.5)  # 400+200+80+0,5+240+160+40: crudos
     assert totales["mwh_alm"] == resumen_crudo(raiz)
+    assert "P0005" in leer(raiz, "estado/proyectos.csv")
     assert "Capacidad de almacenamiento: 1.620,0 MWh" in leer(raiz, "docs/resumen-pr.md")
     assert id_ in leer(raiz, "estado/proyectos.csv")
 
@@ -1111,12 +1112,12 @@ def test_procesar_no_falla_por_totales_al_corregir(raiz, correr):
     assert ids_por_nombre(raiz)["Epsilon Almacenamiento"] == "P0005"
 
 
-def test_estado_proyectos_guarda_el_mwh_corregido(raiz, correr):
+def test_estado_proyectos_queda_crudo(raiz, correr):
     preparar_correccion(raiz, correr)
     correr(raiz, "procesar")
     with open(raiz / "estado" / "proyectos.csv", encoding="utf-8", newline="") as f:
         filas = {r["nombre"]: r for r in csv.DictReader(f)}
-    assert float(filas["Epsilon Almacenamiento"]["mwh"]) == 500.0
+    assert float(filas["Epsilon Almacenamiento"]["mwh"]) == 0.5  # lo que dice el mapa
     assert float(filas["Alfa BESS"]["mwh"]) == 400.0
 
 
@@ -1160,8 +1161,21 @@ def test_resumen_pr_correccion_obsoleta_dice_que_ya_no_hace_falta(raiz, correr):
     editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 0.5')  # el salto es real
     assert correr(raiz, "procesar")[0] == 0
     corregidas = seccion(leer(raiz, "docs/resumen-pr.md"), "Capacidades corregidas (revisar)")
-    assert "P0005" in corregidas and "ya no hace falta" in corregidas
+    assert "P0005" in corregidas and "ya corregido en el mapa" in corregidas
     assert mwh_en_html(raiz, "Epsilon Almacenamiento") == 500.0  # no se multiplica otra vez
+
+
+def test_resumen_pr_correccion_con_el_mapa_cambiado_dice_el_mapa_cambio(raiz, correr):
+    con_error_de_unidad(raiz)
+    correr(raiz, "procesar")
+    registrar_correccion(raiz, "P0005")
+    editar(raiz, CSV, *ERROR_DE_UNIDAD[::-1])
+    editar(raiz, CSV, '"","100","500"', '"","100","450"')  # ACERA puso otro valor
+    editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 0.5')
+    assert correr(raiz, "procesar")[0] == 0
+    corregidas = seccion(leer(raiz, "docs/resumen-pr.md"), "Capacidades corregidas (revisar)")
+    assert "el mapa cambió" in corregidas and "450 MWh" in corregidas
+    assert "ya corregido" not in corregidas and mwh_en_html(raiz, "Epsilon Almacenamiento") == 450.0
 
 
 def test_correccion_de_proyecto_retirado_avisa_en_el_pr(raiz, correr):
@@ -1195,7 +1209,7 @@ def test_errores_correcciones_factor_invalido_hace_fallar_validar(raiz, correr):
     assert codigo == 1 and "correcciones_mwh.csv" in out and "factor" in out and "P0005" in out
 
 
-def test_render_aplica_la_correccion_y_actualiza_el_estado(raiz, correr):
+def test_render_aplica_la_correccion_y_deja_el_estado_crudo(raiz, correr):
     con_error_de_unidad(raiz)
     correr(raiz, "procesar")
     registrar_correccion(raiz, "P0005")
@@ -1207,7 +1221,7 @@ def test_render_aplica_la_correccion_y_actualiza_el_estado(raiz, correr):
     assert "Capacidades corregidas" in leer(raiz, "docs/resumen-pr.md")
     assert next(p for p in pendientes(raiz) if p["id"] == "P0005")["mwh"] == 500.0
     with open(raiz / "estado" / "proyectos.csv", encoding="utf-8", newline="") as f:
-        assert next(float(r["mwh"]) for r in csv.DictReader(f) if r["id"] == "P0005") == 500.0
+        assert next(float(r["mwh"]) for r in csv.DictReader(f) if r["id"] == "P0005") == 0.5
     assert json.loads(leer(raiz, "estado/resumen.json"))["mwh_alm"] == pytest.approx(1120.5)
     assert correr(raiz, "render")[1].strip().endswith("Sin cambios")
 
@@ -1319,3 +1333,76 @@ def test_cli_corregir_capacidad_pide_lo_que_falta(raiz, capsys):
     codigo, _, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "500", "--fuente-url", URL_PRENSA,
                               "--tipo-fuente", "prensa", "--cita", CITA_EPSILON)
     assert codigo == 2 and "--fecha-fuente" in err
+
+
+# --- ids estables con el estado crudo ------------------------------------------------------------
+
+def _dos_con_la_misma_clave(raiz: Path) -> None:
+    """Dos filas con el mismo nombre, titular y región (Alfa): A (430 MW, 3,01 MWh con error de
+    unidad) y B (430 MW, 3010 MWh)."""
+    ruta = raiz / CSV
+    texto = ruta.read_text(encoding="utf-8")
+    lineas = texto.splitlines(keepends=True)
+    alfa = next(ln for ln in lineas if ln.startswith('"Alfa BESS"'))
+    a = alfa.replace('"","100","400"', '"","430","3,01"')
+    b = alfa.replace('"","100","400"', '"","430","3010"').replace("id_expediente=9001", "id_expediente=")
+    a = a.replace("id_expediente=9001", "id_expediente=")
+    ruta.write_text(texto.replace(alfa, a + b), encoding="utf-8")
+
+
+def test_dos_proyectos_con_la_misma_clave_mantienen_sus_ids_con_una_correccion(raiz, correr):
+    _dos_con_la_misma_clave(raiz)
+    editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 0.5')
+    assert correr(raiz, "procesar")[0] == 0
+    with open(raiz / "estado" / "proyectos.csv", encoding="utf-8", newline="") as f:
+        ids = {(r["nombre"], float(r["mwh"])): r["id"]
+               for r in csv.DictReader(f) if r["nombre"] == "Alfa BESS"}
+    a, b = ids[("Alfa BESS", 3.01)], ids[("Alfa BESS", 3010.0)]
+    assert a != b
+    registrar_correccion(raiz, a, mwh_mapa=3.01, mwh_corregido=3010.0, duracion_antes=0.007,
+                         duracion_despues=7.0,
+                         cita="El sistema Alfa BESS de Titular Alfa tendrá 3.010 MWh de capacidad")
+    for _ in range(2):
+        assert correr(raiz, "procesar")[0] == 0
+        with open(raiz / "estado" / "proyectos.csv", encoding="utf-8", newline="") as f:
+            ahora = {(r["nombre"], float(r["mwh"])): r["id"]
+                     for r in csv.DictReader(f) if r["nombre"] == "Alfa BESS"}
+        assert ahora == ids
+        md = leer(raiz, "docs/resumen-pr.md")
+        assert "(1)" in seccion(md, "Capacidades corregidas (revisar)")
+        assert "ya corregido" not in md and "ya no hace falta" not in md
+
+
+# --- caso Elena de punta a punta -----------------------------------------------------------------
+
+def test_caso_elena_de_punta_a_punta_por_el_cli(raiz, capsys):
+    """430 MW y 3,01 MWh en el mapa; el registro del Ministerio dice 3.010 MWh."""
+    from acera import registro
+    editar(raiz, CSV, '"","100","500"', '"","430","3,01"')  # Epsilon hace de Elena
+    editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 0.15, '
+           f'"plantilla_url_reporte": "{URL_REPORTE.replace("octubre_2026", "{mes_nombre}_{anio}")}"')
+    assert main(["procesar", "--raiz", str(raiz), "--fecha", FECHA]) == 0
+    assert "P0005 Epsilon Almacenamiento" in seccion(leer(raiz, "docs/resumen-pr.md"), "Sospechas sin confirmar")
+    registro._guardar(raiz, [registro.FilaRegistro(
+        mes="2026-10", nombre="Epsilon Almacenamiento", nombre_anterior="", grupo="Titular Epsilon",
+        region="Tarapacá", comuna="María Elena", mw=None, mwh=3010.0, estado="operacion",
+        fecha_prevista="")])
+    capsys.readouterr()
+    assert main(["cruzar-nombres", "--nombre", "Epsilon Almacenamiento", "--raiz", str(raiz)]) == 0
+    codigo, out, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "3010",
+                                "--fuente-url", URL_REPORTE)
+    assert codigo == 0, err
+    antes = leer(raiz, CSV)
+    assert main(["procesar", "--raiz", str(raiz), "--fecha", FECHA]) == 0
+    assert leer(raiz, CSV) == antes
+    for html in ("dashboard.html", "dashboard_sin_interno.html"):
+        assert mwh_en_html(raiz, "Epsilon Almacenamiento", html) == 3010.0
+    assert next(p for p in pendientes(raiz) if p["id"] == "P0005")["mwh"] == 3010.0
+    md = leer(raiz, "docs/resumen-pr.md")
+    corregidas = seccion(md, "Capacidades corregidas (revisar)")
+    assert "P0005 Epsilon Almacenamiento" in corregidas and "3,01 MWh" in corregidas and "3.010 MWh" in corregidas
+    assert "Sospechas sin confirmar" not in md
+    with open(raiz / "estado" / "proyectos.csv", encoding="utf-8", newline="") as f:
+        assert next(float(r["mwh"]) for r in csv.DictReader(f) if r["id"] == "P0005") == 3.01
+    assert json.loads(leer(raiz, "estado/resumen.json"))["mwh_alm"] == pytest.approx(
+        resumen_crudo(raiz))

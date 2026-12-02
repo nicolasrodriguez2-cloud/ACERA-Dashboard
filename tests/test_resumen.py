@@ -176,12 +176,17 @@ def test_seccion_de_correcciones_muestra_antes_despues_factor_fuente_y_cita():
         f"## {resumen.TITULO_CORRECCIONES}") < texto.index("## Avisos de los datos")
 
 
-def test_correccion_obsoleta_dice_que_ya_no_hace_falta():
-    mapa_arreglado = reg(1, "BESS Elena")
-    texto = armar([mapa_arreglado], correcciones_obsoletas=[correccion()])
-    cuerpo = texto.split(f"## {resumen.TITULO_CORRECCIONES} (1)")[1].split("\n## ")[0]
-    assert "ya no hace falta" in cuerpo and "el mapa ahora trae 301 MWh" in cuerpo
+def test_correccion_obsoleta_distingue_mapa_cambiado_de_ya_corregido():
+    def cuerpo(mwh):
+        r = reg(1, "BESS Elena")
+        r.mwh = mwh
+        texto = armar([r], correcciones_obsoletas=[correccion()])
+        return texto.split(f"## {resumen.TITULO_CORRECCIONES} (1)")[1].split("\n## ")[0]
+
+    assert "el mapa cambió" in cuerpo(301.0) and "301 MWh" in cuerpo(301.0)
+    assert "ya corregido en el mapa" in cuerpo(3010.0) and "el mapa cambió" not in cuerpo(3010.0)
     assert "ya no está en el mapa" in armar([], correcciones_obsoletas=[correccion()])
+    assert "ya no hace falta" not in cuerpo(301.0)
 
 
 def test_seccion_de_sospechas_y_su_tope():
