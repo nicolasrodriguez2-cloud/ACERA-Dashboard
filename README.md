@@ -22,7 +22,9 @@ mecánico sin gastar tokens; Claude solo investiga lo nuevo, y tú revisas y fus
      corregir. Corrige el archivo, súbelo de nuevo y cierra el Issue.
    - Si la alerta dice que un total salió de ±15 % del mes anterior y el salto es real (ACERA
      agregó o quitó muchos proyectos), sube `tolerancia` en `config/pais.json` (por ejemplo
-     `0.3`) y vuelve a subir el CSV.
+     `0.3`) y vuelve a subir el CSV. Esa clave solo controla los totales mensuales; la
+     comparación de cifras de MWh (cruces, citas de las correcciones, `verificar-datos`,
+     capacidades distintas) usa `tolerancia_cifras` (0,15), que no hay que tocar para esto.
    - Si no hay nada nuevo (mismo CSV y mismos boletines que lo ya aprobado), no hace nada.
    - Si el PR nació solo de un boletín, espera a subir el CSV antes de fusionarlo.
    - Si un push de la Action es rechazado, la corrida queda en rojo y no abre Issue: vuelve a

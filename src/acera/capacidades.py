@@ -43,7 +43,6 @@ PREFIJO_TMP = ".tmp-"
 FACTORES = (1000.0, 0.001)
 TIPOS_FUENTE = ("oficial", "empresa", "prensa")
 TOLERANCIA_FACTOR = 0.01  # mwh_corregido = mwh_mapa * factor, con ±1 %
-TOLERANCIA_DEFECTO = 0.15
 
 # Valores por defecto cuando `config/pais.json` no trae las cifras (las reales viven allí).
 DURACIONES = {"duracion_min": 0.5, "duracion_max": 12.0,
@@ -190,7 +189,7 @@ def validar_correccion(c: Correccion, mw: float | None, config: dict,
     `cargar_confirmadas`: con ella y el registro del Ministerio como fuente se acepta cualquier
     factor), `mwh_corregido` que no es `mwh_mapa * factor` (±1 %), duración final fuera de la banda
     plausible o sin MW para calcularla, y cita sin una cifra de MWh igual al `mwh_corregido`
-    (±`tolerancia`). La cita entiende "1.300 MWh" (punto de miles), "3,01 GWh" (coma decimal, ×1000)
+    (±`tolerancia_cifras`). La cita entiende "1.300 MWh" (punto de miles), "3,01 GWh" (coma decimal, ×1000)
     y MWh."""
     from acera import verificar  # import tardío: verificar importa entradas, que importa este módulo
     fallos = []
@@ -204,7 +203,7 @@ def validar_correccion(c: Correccion, mw: float | None, config: dict,
                       "almacenamiento")
     elif not lo <= d <= hi:
         fallos.append(f"la duración final ({d:.4g} h) queda fuera de {lo:g} a {hi:g} h")
-    tolerancia = config.get("tolerancia", TOLERANCIA_DEFECTO)
+    tolerancia = _cruces.tolerancia_cifras(config)
     coincide = verificar.cifras_coinciden(c.cita, None, c.mwh_corregido, tolerancia)
     if coincide is None:
         fallos.append("la cita no trae ninguna cifra de MW o MWh")
@@ -464,7 +463,7 @@ def distintas(registro: list[_registro.FilaRegistro], proyectos: list[Registro],
               hoy: date) -> list[tuple[str, str, float, float, float]]:
     """(id, nombre, MWh del mapa, MWh del registro, razón mapa/registro) de los proyectos que
     cruzan con el registro del mes más reciente y cuyo MWh del mapa difiere del del registro en más
-    de `config["tolerancia"]` sin ser un error de unidad (×1000 o ÷1000: esos salen como
+    de `config["tolerancia_cifras"]` sin ser un error de unidad (×1000 o ÷1000: esos salen como
     correcciones o como sospechas). De mayor a menor distancia entre las cifras.
 
     Cada fila del último mes se evalúa con su propio nombre y la misma regla que `cruces.evaluar`
@@ -473,7 +472,7 @@ def distintas(registro: list[_registro.FilaRegistro], proyectos: list[Registro],
     registro. Un proyecto al que llegan dos filas no se compara (ver `dos_filas`), y una fila
     ambigua o con un MWh que no es un número positivo no cruza. Los proyectos retirados o sin MWh no
     entran."""
-    tolerancia = config["tolerancia"]
+    tolerancia = _cruces.tolerancia_cifras(config)
     por_id = {p.id: p for p in proyectos}
     salida = []
     for id_, lista in _cruzados(registro, proyectos, grupos, config, hoy).items():
@@ -511,11 +510,11 @@ def separar_confirmadas(distintas_: list[tuple[str, str, float, float, float]],
 
     - por revisar: las distintas sin confirmación de la persona dueña (misma tupla que `distintas`);
     - correctas: (id, nombre, MWh del registro, MWh confirmado) cuando el MWh confirmado coincide con
-      el del mapa (±`tolerancia`): el mapa es correcto y el registro está mal;
+      el del mapa (±`tolerancia_cifras`): el mapa es correcto y el registro está mal;
     - por corregir: (id, nombre, MWh del mapa, MWh del registro, MWh confirmado) cuando el confirmado
       difiere del mapa: falta registrar la corrección (`corregir-capacidad`).
     Una confirmación de un proyecto que no es distinto no aparece en ningún grupo."""
-    tolerancia = config["tolerancia"]
+    tolerancia = _cruces.tolerancia_cifras(config)
     por_revisar, correctas, por_corregir = [], [], []
     for d in distintas_:
         id_, nombre, mwh_mapa, mwh_registro, _ = d
@@ -646,9 +645,9 @@ def ejecutar(raiz: Path, id_: str, mwh: float, url: str, tipo_fuente: str | None
             print(f"ACERA: {r}.", file=err)
             return 1
         cruce, fila = r
-        if not _cerca(mwh, fila.mwh, config.get("tolerancia", TOLERANCIA_DEFECTO)):
+        if not _cerca(mwh, fila.mwh, _cruces.tolerancia_cifras(config)):
             print(f"ACERA: el MWh del registro ({formato(fila.mwh)}) no coincide con {formato(mwh)} "
-                  f"(±{config.get('tolerancia', TOLERANCIA_DEFECTO):.0%}).", file=err)
+                  f"(±{_cruces.tolerancia_cifras(config):.0%}).", file=err)
             return 1
         tipo_fuente, cita = "oficial", cruce.cita
     else:

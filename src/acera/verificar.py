@@ -21,7 +21,7 @@ proyecto (`nombres_extra`); nunca se agrega a los `conocidos` de los demás.
 Correcciones de capacidad: las filas de `datos/correcciones_mwh.csv` se verifican igual que las de
 proveedor (descarga en vivo, copia archivada solo si robots.txt bloquea): la cita aparece en la
 fuente, nombra al proyecto (su nombre, un alias o un nombre comercial con cruce) y trae una cifra
-de MWh igual al `mwh_corregido` (±`tolerancia`, con "1.300 MWh", "3,01 GWh"...). Una corrección
+de MWh igual al `mwh_corregido` (±`tolerancia_cifras`, con "1.300 MWh", "3,01 GWh"...). Una corrección
 `oficial` cuya fuente es el reporte del Ministerio no se descarga: su cita debe ser una línea de
 `datos/registro_ministerio.csv` del mes de la URL, con el MWh que se corrige y un cruce fuerte
 entre esa línea y el proyecto.
@@ -46,7 +46,7 @@ from acera.identidad import Registro, leer_estado
 from acera.normalizar import Alias, clave_titular, normalizar
 from acera.red import Descarga, Sesion
 
-TOLERANCIA = 0.15
+TOLERANCIA = cruces.TOLERANCIA_CIFRAS  # `config["tolerancia_cifras"]`, ver `cruces.tolerancia_cifras`
 CONTEXTO_CIFRAS = 300  # caracteres a cada lado de la cita que forman su ventana
 MIN_PALABRAS_CITA = 6
 
@@ -183,7 +183,8 @@ def _ventana(texto: str, ini: int, fin: int) -> str:
 
 def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *,
                    conocidos: Iterable[str] = (), hermanos_en_region: int = 0,
-                   nombres_extra: Iterable[str] = ()) -> list[str]:
+                   nombres_extra: Iterable[str] = (),
+                   tolerancia: float = TOLERANCIA) -> list[str]:
     """Fallos de una fila pública confirmada frente al texto de su fuente (vacía si pasa).
 
     Cada comprobación va atada a la cita, no a la página entera (una página con varios
@@ -235,7 +236,7 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
         if sin_nombre and otros_en_ventana:  # cita anónima en una lista o tabla de proyectos
             ambiguas.append(otros_en_ventana[0][0])
             continue
-        cifras = cifras_coinciden(ventana, reg.mw_alm, reg.mwh)
+        cifras = cifras_coinciden(ventana, reg.mw_alm, reg.mwh, tolerancia)
         menciona = (bool(en_ventana)
                     or (cifras is True and hermanos_en_region <= 1 and doc.menciona(reg.region)
                         and any(doc.menciona(t) for t in titular)))
@@ -256,7 +257,7 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
         fallos.append("las cifras junto a la cita ("
                       + ", ".join(f"{v:g} {u.replace('mwh', 'MWh').replace('mw', 'MW')}"
                                   for u, v in _cifras(cifras_malas[0]))
-                      + f") no coinciden (±{TOLERANCIA:.0%}) con las del proyecto "
+                      + f") no coinciden (±{tolerancia:.0%}) con las del proyecto "
                       f"({reg.mw_alm or 'sin dato'} MW, {reg.mwh or 'sin dato'} MWh)")
     return fallos
 
@@ -382,7 +383,7 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion,
              and (desde is None or d.fecha >= desde.isoformat())]
     correcciones = [c for c in todas_correcciones if desde is None or c.fecha >= desde.isoformat()]
     config = capacidades._config(raiz)
-    tolerancia = config.get("tolerancia", TOLERANCIA)
+    tolerancia = cruces.tolerancia_cifras(config)
     filas_registro = o_error("datos/registro_ministerio.csv",
                              lambda: _registro.cargar(raiz)) if correcciones else []
 
@@ -424,7 +425,8 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion,
         de_la_fila = [f"{_etiqueta(d)}: {f} ({d.fuente_url})"
                       for f in verificar_fila(d, texto, reg, alias, conocidos=conocidos,
                                               hermanos_en_region=hermanos,
-                                              nombres_extra=comerciales.get(reg.id, ()))]
+                                              nombres_extra=comerciales.get(reg.id, ()),
+                                              tolerancia=tolerancia)]
         fallos += de_la_fila
         if es_copia and not de_la_fila:
             solo_copia += 1

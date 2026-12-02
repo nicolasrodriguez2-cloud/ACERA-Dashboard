@@ -112,6 +112,8 @@ def _validar_config(config: dict) -> list[str]:
     for clave in ("palabras_tipo", "palabras_genericas"):  # opcionales: cruces usa valores por defecto
         if clave in config and not _lista_de_texto(config[clave]):
             malo(clave, "una lista no vacía de textos")
+    if "tolerancia_cifras" in config and not _numero_positivo(config["tolerancia_cifras"]):
+        malo("tolerancia_cifras", "un número mayor que 0")  # opcional: 0,15 por defecto
     for clave in capacidades.DURACIONES:  # opcionales: capacidades usa valores por defecto
         if clave in config and not _numero_positivo(config[clave]):
             malo(clave, "un número mayor que 0")

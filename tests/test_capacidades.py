@@ -584,8 +584,23 @@ def test_distintas_lista_las_salinas_y_copihue():
 def test_distintas_no_lista_lo_que_coincide_dentro_de_la_tolerancia():
     cerca = proy("P0002", "BESS Copihue Nuevo", 20, 90, region="O'Higgins")  # 90 frente a 80: 12,5 %
     assert distintas([COPIHUE_REG], [cerca]) == []
-    assert distintas([COPIHUE_REG], [cerca], {**CONFIG_C, "tolerancia": 0.05})[0][:2] == (
+    assert distintas([COPIHUE_REG], [cerca], {**CONFIG_C, "tolerancia_cifras": 0.05})[0][:2] == (
         "P0002", "BESS Copihue Nuevo")
+
+
+def test_distintas_no_usa_la_tolerancia_de_totales():
+    lejos = proy("P0002", "BESS Copihue Nuevo", 20, 100, region="O'Higgins")  # 25 % sobre 80
+    assert distintas([COPIHUE_REG], [lejos], {**CONFIG_C, "tolerancia": 0.5})[0][:2] == (
+        "P0002", "BESS Copihue Nuevo")
+    assert distintas([COPIHUE_REG], [lejos], {**CONFIG_C, "tolerancia_cifras": 0.3}) == []
+
+
+def test_la_cita_de_una_correccion_usa_tolerancia_cifras():
+    cita = "El proyecto BESS Elena Fase I de Grenergy tendrá 3.700 MWh de almacenamiento"  # 23 %
+    c = correccion(cita=cita)
+    assert capacidades.validar_correccion(c, 430, CONFIG) != []
+    assert capacidades.validar_correccion(c, 430, {**CONFIG, "tolerancia": 0.5}) != []
+    assert capacidades.validar_correccion(c, 430, {**CONFIG, "tolerancia_cifras": 0.3}) == []
 
 
 def test_distintas_ignora_error_de_unidad():

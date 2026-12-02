@@ -93,6 +93,29 @@ def test_grupo_conocido_por_patron_es_fuerte():
     assert evaluar("Cumbre Norte", reg, mapa, grupos={}) == "anclas_insuficientes"
 
 
+def test_tolerancia_de_totales_no_toca_los_cruces_pero_tolerancia_cifras_si():
+    """`tolerancia` es solo el control de totales del CSV; el ancla A3 usa `tolerancia_cifras`."""
+    mapa = [proyecto("P0806", "Parque Fotovoltaico Layla del Verano", "LAYLA DE VERANO SPA",
+                     "O'Higgins", 700.0, estado="Aprobado")]  # 15,3 % sobre los 607 del registro
+    assert evaluar("Observatorio del Verano", proyectos=mapa) == "sin_candidato"
+    assert evaluar("Observatorio del Verano", proyectos=mapa,
+                   config={**CONFIG, "tolerancia": 0.3}) == "sin_candidato"
+    c = evaluar("Observatorio del Verano", proyectos=mapa,
+                config={**CONFIG, "tolerancia_cifras": 0.2})
+    assert isinstance(c, cruces.Cruce) and c.id_proyecto == "P0806" and "mwh" in c.anclas
+    # sin ninguna de las dos claves en la config sigue valiendo 0,15
+    assert isinstance(evaluar("Observatorio del Verano", config={"plantilla_url_reporte": URL}),
+                      cruces.Cruce)
+
+
+def test_la_pista_de_mwh_de_la_fuente_usa_tolerancia_cifras():
+    assert evaluar("Observatorio del Verano", mwh=700.0) == "sin_registro"
+    assert evaluar("Observatorio del Verano", mwh=700.0,
+                   config={**CONFIG, "tolerancia": 0.5}) == "sin_registro"
+    assert isinstance(evaluar("Observatorio del Verano", mwh=700.0,
+                              config={**CONFIG, "tolerancia_cifras": 0.2}), cruces.Cruce)
+
+
 def test_dos_candidatos_no_cruzan():
     otro = proyecto("P0807", "BESS Santa Rosa", "Otra SpA", "O'Higgins", 590.0)
     assert evaluar("Observatorio del Verano", proyectos=MAPA + [otro]) == "candidatos_multiples"

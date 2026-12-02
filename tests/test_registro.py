@@ -306,6 +306,16 @@ def test_validar_config_acepta_y_comprueba_plantilla_url_reporte():
         assert len(problemas) == 1 and "plantilla_url_reporte" in problemas[0]
 
 
+def test_validar_config_acepta_y_comprueba_tolerancia_cifras():
+    base = json.loads((PROYECTO / "config" / "pais.json").read_text(encoding="utf-8"))
+    assert entradas._validar_config({**base, "tolerancia_cifras": 0.2}) == []
+    for malo in (0, -0.1, "0.15", None, True, float("nan")):
+        problemas = entradas._validar_config({**base, "tolerancia_cifras": malo})
+        assert len(problemas) == 1 and "tolerancia_cifras" in problemas[0], malo
+    real = json.loads((AQUI.parent / "config" / "pais.json").read_text(encoding="utf-8"))
+    assert real["tolerancia_cifras"] == 0.15
+
+
 # --- conexión con el pipeline -------------------------------------------------------------------
 
 @pytest.fixture

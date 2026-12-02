@@ -1299,6 +1299,18 @@ def test_cli_corregir_capacidad_rechaza_mwh_distinto_del_registro(raiz, capsys):
     assert codigo == 1 and "registro" in err and "700" in err
 
 
+def test_cli_corregir_capacidad_compara_el_registro_con_tolerancia_cifras(raiz, capsys):
+    con_registro(raiz, mwh=700.0)
+    assert main(["cruzar-nombres", "--nombre", "Epsilon Almacenamiento", "--raiz", str(raiz)]) == 0
+    capsys.readouterr()
+    args = ("--id", "P0005", "--mwh", "500", "--fuente-url", URL_REPORTE)
+    editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 0.5')
+    assert corregir(raiz, capsys, *args)[0] == 1  # la tolerancia de totales no cuenta
+    editar(raiz, "config/pais.json", '"tolerancia": 0.5', '"tolerancia": 0.15, "tolerancia_cifras": 0.5')
+    codigo, _, err = corregir(raiz, capsys, *args)
+    assert codigo == 0, err
+
+
 def test_cli_corregir_capacidad_con_prensa(raiz, capsys):
     con_registro(raiz)
     args = ("--id", "P0005", "--fuente-url", URL_PRENSA, "--tipo-fuente", "prensa",

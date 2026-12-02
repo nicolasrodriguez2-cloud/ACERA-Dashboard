@@ -183,6 +183,13 @@ def test_cifras_incoherentes_fallan_y_sin_cifras_pasan():
                           registro(), ALIAS) == []
 
 
+def test_verificar_fila_usa_la_tolerancia_de_cifras_que_recibe():
+    cita = "BYD suministrará las baterías de Kimal BESS"
+    texto = f"{cita}, de 150 MW y 480 MWh."  # 20 % sobre los 400 MWh del proyecto
+    assert any("cifras" in f for f in verificar_fila(dato(cita=cita), texto, registro(), ALIAS))
+    assert verificar_fila(dato(cita=cita), texto, registro(), ALIAS, tolerancia=0.25) == []
+
+
 def test_cifras_se_miran_junto_a_la_cita_no_en_todo_el_articulo():
     cita = "BYD suministrará las baterías de Kimal BESS"
     lejos = "relleno " * 200 + "Otro dato: 100 MW y 400 MWh."
@@ -1264,3 +1271,20 @@ def test_correccion_oficial_con_cita_que_no_es_la_linea_del_registro_falla(raiz,
     codigo, out, _ = verificar_sin_red(capsys, raiz)
     assert codigo == 1 and "registro_ministerio.csv" in out
     assert capacidades.cargar(raiz)[0].tipo_fuente == "oficial"
+
+
+def test_verificar_datos_usa_tolerancia_cifras_y_no_la_de_totales(raiz, capsys):
+    import json
+    nota = NOTA.replace("100 MW y 400 MWh", "150 MW y 480 MWh")  # 20 % sobre los 400 MWh del proyecto
+
+    def correr(**claves):
+        (raiz / "config").mkdir(exist_ok=True)
+        (raiz / "config" / "pais.json").write_text(
+            json.dumps({"tolerancia": 0.15, **claves}), encoding="utf-8")
+        with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{nota}</p>")}) as srv:
+            escribir_proveedores(raiz, [fila(srv.url("/n"))])
+            return verificar(capsys, raiz)[0]
+
+    assert correr() == 1
+    assert correr(tolerancia=0.5) == 1  # la tolerancia de totales no cambia la verificación
+    assert correr(tolerancia_cifras=0.25) == 0

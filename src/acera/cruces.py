@@ -51,6 +51,7 @@ GRUPOS = Path("datos") / "grupos.csv"
 PREFIJO_TMP = ".tmp-"
 FUERZAS = ("fuerte", "debil")
 SEPARADOR_ANCLAS = ";"
+TOLERANCIA_CIFRAS = 0.15  # `config["tolerancia_cifras"]` (opcional): ancla A3, citas, `distintas`
 MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
          "octubre", "noviembre", "diciembre")
 
@@ -145,6 +146,13 @@ def _ordinal_en_conflicto(a: frozenset[str], b: frozenset[str], config: dict) ->
 
 
 # --- cifras y grupos ---------------------------------------------------------------------------
+
+def tolerancia_cifras(config: dict) -> float:
+    """Tolerancia relativa para comparar cifras de MWh (ancla A3 de los cruces, citas de las
+    correcciones, `distintas`, `verificar-datos`): `config["tolerancia_cifras"]` o 0,15. Es otra
+    clave que `config["tolerancia"]`, que solo controla los totales mensuales del CSV."""
+    return config.get("tolerancia_cifras", TOLERANCIA_CIFRAS)
+
 
 def _cerca(valor: float | None, ref: float, tolerancia: float) -> bool:
     return valor is not None and ref > 0 and abs(valor - ref) / ref <= tolerancia
@@ -244,7 +252,7 @@ def _filas_del_nombre(nombre: str, registro: list[FilaRegistro], config: dict,
         canonica = _region_canonica(region)
         filas = [f for f in filas if f.region == canonica]
     if mwh is not None:
-        filas = [f for f in filas if _cerca(mwh, f.mwh, config["tolerancia"])]
+        filas = [f for f in filas if _cerca(mwh, f.mwh, tolerancia_cifras(config))]
     return filas
 
 
@@ -252,7 +260,7 @@ def _buscar(nombre: str, registro: list[FilaRegistro], proyectos: list[Registro]
             grupos: dict[str, tuple[str, ...]], config: dict, mwh: float | None = None,
             region: str | None = None):
     """(fila, proyecto, anclas, fuerza, estado_distinto) o el motivo de rechazo."""
-    tol = config["tolerancia"]
+    tol = tolerancia_cifras(config)
     filas = _filas_del_nombre(nombre, registro, config, mwh, region)
     if not filas:
         return "sin_registro"
