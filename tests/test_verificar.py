@@ -1152,6 +1152,13 @@ def verificar_sin_red(capsys, raiz: Path):
     return codigo, salida.out, salida.err
 
 
+LINEA_FALTA = ("la cita no es una línea del reporte de 2026-10 en "
+               "datos/registro_ministerio.csv (falta ese mes o esa línea, o cambió)")
+SIN_CRUCE = ("no hay un cruce fuerte en datos/cruces.csv entre P0003 y la línea "
+             "«BESS Elena Fase I» del registro de 2026-10")
+MWH_DISTINTO = "el MWh del registro (3.010) no coincide con mwh_corregido (700; ±15%)"
+
+
 def test_verificar_datos_correccion_oficial_exige_linea_en_el_registro(raiz, capsys):
     from acera import registro as reg_mod
     f = con_registro(raiz)
@@ -1159,13 +1166,67 @@ def test_verificar_datos_correccion_oficial_exige_linea_en_el_registro(raiz, cap
     assert codigo == 0 and out == "", out + err
     reg_mod._guardar(raiz, [replace(f, mwh=700.0)])  # el registro ya no dice 3.010 MWh
     codigo, out, _ = verificar_sin_red(capsys, raiz)
-    assert codigo == 1 and "P0003" in out and "registro_ministerio.csv" in out
+    assert codigo == 1 and "P0003" in out and LINEA_FALTA in out
+    assert MWH_DISTINTO not in out and "cruce fuerte" not in out
     reg_mod._guardar(raiz, [replace(f, mes="2026-09")])  # el mes citado ya no está
     codigo, out, _ = verificar_sin_red(capsys, raiz)
-    assert codigo == 1 and "2026-10" in out and "registro_ministerio.csv" in out
+    assert codigo == 1 and LINEA_FALTA in out
     (raiz / "datos" / "registro_ministerio.csv").unlink()  # sin registro
     codigo, out, _ = verificar_sin_red(capsys, raiz)
-    assert codigo == 1 and "registro_ministerio.csv" in out
+    assert codigo == 1 and LINEA_FALTA in out
+
+
+def test_correccion_oficial_con_mwh_corregido_distinto_del_registro_falla(raiz, capsys):
+    con_registro(raiz)  # la línea existe y dice 3.010 MWh; la corrección dice 700
+    ruta = raiz / "datos" / "correcciones_mwh.csv"
+    ruta.write_text(ruta.read_text(encoding="utf-8").replace(",3010,", ",700,"), encoding="utf-8")
+    codigo, out, _ = verificar_sin_red(capsys, raiz)
+    assert codigo == 1 and MWH_DISTINTO in out
+    assert LINEA_FALTA not in out and "cruce fuerte" not in out
+
+
+def test_correccion_oficial_con_cruce_debil_falla(raiz, capsys):
+    con_registro(raiz)
+    ruta = raiz / "datos" / "cruces.csv"
+    ruta.write_text(ruta.read_text(encoding="utf-8").replace(",fuerte,", ",debil,"),
+                    encoding="utf-8")
+    codigo, out, _ = verificar_sin_red(capsys, raiz)
+    assert codigo == 1 and SIN_CRUCE in out
+    assert LINEA_FALTA not in out and MWH_DISTINTO not in out
+
+
+def test_correccion_oficial_con_dos_filas_del_mismo_nombre_exige_el_cruce_de_esa_linea(raiz, capsys):
+    """Dos filas "BESS Aurora" en octubre: el cruce fuerte de P0099 es con la de Tarapacá; una
+    corrección que cita la línea de Antofagasta (otro proyecto) no pasa."""
+    import json
+    from acera import capacidades, cruces, registro as reg_mod
+    (raiz / "config").mkdir(exist_ok=True)
+    (raiz / "config" / "pais.json").write_text(
+        json.dumps({"tolerancia": 0.15, "plantilla_url_reporte": URL_PLANTILLA}), encoding="utf-8")
+    tarapaca = reg_mod.FilaRegistro(
+        mes="2026-10", nombre="BESS Aurora", nombre_anterior="", grupo="Zelestra Energy",
+        region="Tarapacá", comuna="Pozo Almonte", mw=None, mwh=935.0, estado="operacion",
+        fecha_prevista="")
+    antofagasta = replace(tarapaca, grupo="Otro Grupo", region="Antofagasta", comuna="Calama",
+                          mwh=120.0)
+    reg_mod._guardar(raiz, [tarapaca, antofagasta])
+    cruces.guardar(raiz, cruce(nombre="Aurora", nombre_registro="BESS Aurora",
+                               cita=cruces._cita(tarapaca), fuente_url=URL_OCTUBRE))
+    escribir_estado(raiz / "estado", [registro(), estela(mwh=0.935)])
+    escribir_proveedores(raiz, [])
+
+    def corregir(linea, mwh):
+        (raiz / "datos" / "correcciones_mwh.csv").unlink(missing_ok=True)
+        capacidades.guardar(raiz, correccion(
+            URL_OCTUBRE, id_proyecto="P0099", mwh_mapa=0.935 if mwh > 500 else 0.12,
+            mwh_corregido=mwh, tipo_fuente="oficial", cita=cruces._cita(linea), fecha_fuente=""))
+        return verificar_sin_red(capsys, raiz)
+
+    codigo, out, err = corregir(tarapaca, 935.0)  # la línea del cruce: pasa
+    assert codigo == 0 and out == "", out + err
+    codigo, out, _ = corregir(antofagasta, 120.0)  # la otra fila con el mismo nombre
+    assert codigo == 1 and "no hay un cruce fuerte en datos/cruces.csv entre P0099 y la línea " \
+        "«BESS Aurora» del registro de 2026-10" in out
 
 
 def test_correccion_oficial_con_la_linea_de_otro_proyecto_falla(raiz, capsys):

@@ -297,7 +297,8 @@ def verificar_registro(c: Correccion, mes: str, filas: list[_registro.FilaRegist
     """Fallos de una corrección `oficial` cuya fuente es el reporte del Ministerio de `mes`: la
     cita debe ser la línea de una fila de `datos/registro_ministerio.csv` de ese mes, su MWh debe
     estar a ±`tolerancia` del `mwh_corregido`, y `datos/cruces.csv` debe tener un cruce fuerte
-    entre esa línea y el proyecto. No usa la red."""
+    entre esa misma línea (su `cita`, no solo el nombre: dos filas pueden llamarse igual) y el
+    proyecto. No usa la red."""
     fila = next((f for f in filas if f.mes == mes and cruces._cita(f) == c.cita), None)
     if fila is None:
         return [f"la cita no es una línea del reporte de {mes} en datos/registro_ministerio.csv "
@@ -307,7 +308,7 @@ def verificar_registro(c: Correccion, mes: str, filas: list[_registro.FilaRegist
         fallos.append(f"el MWh del registro ({capacidades.formato(fila.mwh)}) no coincide con "
                       f"mwh_corregido ({capacidades.formato(c.mwh_corregido)}; ±{tolerancia:.0%})")
     if not any(k.id_proyecto == c.id_proyecto and k.fuerza == "fuerte" and k.mes_registro == mes
-               and k.nombre_registro == fila.nombre for k in encontrados):
+               and k.cita == c.cita for k in encontrados):
         fallos.append(f"no hay un cruce fuerte en datos/cruces.csv entre {c.id_proyecto} y la "
                       f"línea «{fila.nombre}» del registro de {mes}")
     return fallos
