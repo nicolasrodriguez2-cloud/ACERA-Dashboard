@@ -1,0 +1,173 @@
+# Puente de nombres: del nombre de la prensa al proyecto del mapa
+
+Fecha: 2026-12-02. Estado: borrador para aprobación. Amplía el diseño base
+(`2026-11-30-dashboard-bess-chile-design.md`); no cambia nada de lo ya aprobado salvo lo que se
+dice en "Reglas que cambian".
+
+## Intención y por qué
+
+El mapa de ACERA nombra cada proyecto con el nombre del permiso (por ejemplo "Layla del Verano",
+titular "LAYLA DE VERANO SPA"). La prensa y las empresas usan el nombre comercial ("Observatorio",
+"Aurora", "Oasis de Atacama"). Hoy Claude no puede unir los dos sin que la persona dueña le dicte
+cada nombre. Eso no escala, y adivinar rompe la regla de no estimar.
+
+Meta: que Claude encuentre solo, con fuente, el nombre comercial y la capacidad de cada proyecto, y
+que las filas de proveedor puedan escribirse sobre el proyecto correcto sin que nadie dicte nombres.
+La persona dueña revisa los cruces en el PR, después de que ya pasaron (decisión suya del
+2026-12-02: "que pase solo y lo revisas en el PR").
+
+Éxito (pruebas de aceptación con los datos reales de octubre 2026):
+- "Aurora" → P0099 "BESS Estela" (Zelestra, Tarapacá, 935 MWh), por el nombre anterior del
+  registro. Cruce fuerte.
+- "BESS Elena Fase I", "Algarrobal 200 MW", "Gran Teno", "Planchón", "Tamango" y "Monte Águila"
+  (fases de Grenergy) se cruzan por nombre idéntico y región, sin intervención. Cruces fuertes.
+- "Observatorio del Verano" → P0806 "Layla del Verano" (Verano Energy, O'Higgins, 607 frente a 600
+  MWh) pasa como cruce **débil** y sale marcado (además con "estado distinto": el mapa lo tiene
+  Aprobado y el registro en construcción).
+- Un nombre que da dos candidatos no cruza nada.
+- "Oasis de Atacama" es un nombre paraguas, no un proyecto: no cruza. Una fuente que solo nombra el
+  paraguas no confirma el proveedor de ninguna fase; solo sirven las fuentes que nombran la fase.
+
+## Metas, no metas y anti-metas
+
+Metas
+- Leer el "Reporte de proyectos" mensual del Ministerio de Energía (PDF) y guardar sus filas BESS
+  como registro estructurado: nombre, nombres anteriores, grupo dueño, región, comuna, MW, MWh,
+  estado (operación, pruebas, construcción) y fecha prevista.
+- Cruzar nombre comercial → registro → proyecto del mapa con una regla determinista y probada.
+- Detectar capacidades distintas entre mapa y registro, incluido el error de unidad MWh/GWh
+  (P0098 Elena Fase I: mapa 3,01 frente a 3.010 MWh del Ministerio).
+- Mostrar todo cruce y toda discrepancia en el resumen del PR.
+
+No metas (en esta fase)
+- No se corrige ninguna cifra del dashboard: el mapa sigue siendo la fuente de las cifras y las
+  discrepancias solo se avisan. Corregir es una decisión aparte (ver preguntas abiertas).
+- No se raspa SEIA: su `robots.txt` es un desafío anti-bot de JavaScript; entrar sería saltarse una
+  protección.
+- No se descarga el PDF desde el pipeline ni desde Claude: `energia.gob.cl` da 403 en `robots.txt`.
+  La persona dueña sube el PDF cada mes.
+- No se leen las páginas de las empresas para sacar nombres (camino 2 de la conversación): queda
+  para una fase posterior, solo si el registro oficial no alcanza.
+
+Anti-metas (fallan aunque "funcionen")
+- Un cruce incorrecto que haga escribir una fila de proveedor sobre el proyecto equivocado.
+- Un cruce que pase por parecido de cifras entre dos proyectos que se confunden.
+- Una discrepancia de capacidad que cambie en silencio lo que muestra el dashboard.
+
+## Restricciones
+
+- Solo biblioteca estándar; `pdftotext` ya lo usa `boletin.py` (`_pdf_a_texto`), se reutiliza.
+- Nada de "Chile" en `src/`; lo propio del país va en `config/pais.json`.
+- `CLAUDE.md` no pasa de 60 líneas; las reglas nuevas van en la skill y en el spec.
+- El pipeline es determinista y sin red; la CI no cambia de permisos.
+- Los archivos nuevos entran al hash de entradas (si no, `render` no regenera).
+
+## Enfoques considerados
+
+1. **Registros oficiales como puente (elegido).** Nombre en la prensa → mismo nombre (o nombre
+   anterior) en el reporte del Ministerio → proyecto del mapa por región, capacidad y grupo.
+   Fiable y con fuente oficial; cubre proyectos en construcción, pruebas y operación, que son los
+   que tienen proveedor. Costo: una subida mensual y un lector de tablas de PDF.
+2. **Páginas de las empresas.** Listan sus proyectos con comuna y MW. Cubre más, pero hay un sitio
+   distinto por empresa y cada uno puede bloquear. Se deja para una fase posterior.
+3. **Solo prensa.** Cruzar por cifras y región. Es lo más débil (dos proyectos de tamaño parecido
+   se confunden). Se descarta como mecanismo único; la prensa sigue siendo la fuente del proveedor,
+   no del cruce.
+
+Decisión del dueño: cruce automático con revisión posterior en el PR. Mis decisiones (marcadas como
+mías): el nombre idéntico cuenta como ancla; la discrepancia de capacidad solo se avisa; la persona
+dueña sube el reporte cada mes.
+
+## Diseño
+
+### 1. Lector del reporte (`src/acera/registro.py`)
+- Entrada: `entrada/ministerio/reporte_proyectos*.pdf` (carpeta propia, para que `boletin.py` no lo
+  confunda con un boletín). Se usa el más reciente por nombre de archivo.
+- Texto con `_pdf_a_texto`; se leen solo las tablas de BESS (columna tecnología con "BESS"). Una
+  fila entra solo si se puede leer completa (nombre, titular, región, comuna, MW, MWh); las que
+  no, se cuentan y se avisan, nunca se adivinan. Nombres partidos en dos líneas se unen.
+- "(Ex-…)" en el nombre separa nombre actual y nombre anterior.
+- Solo cuentan las filas cuya tecnología dice "BESS". Los proyectos híbridos que aparecen como
+  "Solar" en otra tabla se ignoran. Las columnas de MW cambian entre tablas (operación tiene una,
+  construcción más de una): el parser lee el encabezado de cada tabla. Los cruces solo usan MWh y
+  región, no MW, así que esa ambigüedad no afecta a los cruces. Nombres partidos en 2 o 3 líneas, con
+  el número de fila en medio, se unen.
+- Salida generada: `datos/registro_ministerio.csv`, con una fila por proyecto y mes, acumulada
+  (el mismo mes se reemplaza; los meses anteriores se conservan). Columnas: `mes, nombre,
+  nombre_anterior, grupo, region, comuna, mw, mwh, estado, fecha_prevista`. Los números con punto
+  de miles ("1.360") se leen con reglas propias del reporte, no con `parse_numero`.
+- El PDF se guarda en git como el resto de `entrada/`.
+- Si el PDF no trae ninguna fila BESS, o trae un 30 % menos que el mes anterior del registro,
+  `validar` falla: el formato cambió y hay que revisar el lector. El primer mes no tiene mes anterior
+  y solo exige al menos una fila.
+
+### 2. Regla de cruce (`src/acera/cruces.py`)
+Entrada: un nombre comercial (o un nombre del mapa), y opcionalmente MWh, región y grupo dados por
+la fuente que lo cita. Candidatos: todos los proyectos del mapa.
+- Nombre núcleo (decisión mía): al nombre normalizado de `normalizar.py` se le quitan las palabras
+  de tipo (lista en `config/pais.json`: bess, pfv, pmgd, parque, fotovoltaico, proyecto, sistema,
+  almacenamiento, energía, central, planta, de, del, la, el, ex y guiones). Quedan las palabras
+  distintivas. Dos nombres coinciden si las palabras del nombre buscado están, como palabras
+  completas, dentro de las del otro, y el buscado tiene al menos una palabra distintiva que no
+  sea genérica (lista aparte: solar, sur, norte, este, oeste, fase, etapa y números solos). Así
+  "Aurora" calza con "BESS PFV Aurora Solar" y "Parque Fotovoltaico Planchón" con "BESS Parque
+  Fotovoltaico Planchón".
+- Paso 1, nombre → registro: coincidencia de nombre núcleo con `nombre` o `nombre_anterior`. Si
+  hay más de una fila del registro, no hay cruce.
+- Paso 2, registro → mapa. Anclas:
+  - A1 nombre del registro igual (normalizado) al del mapa;
+  - A2 región igual;
+  - A3 MWh dentro de ±15 % (también tras multiplicar el MWh del mapa por 1000, si la razón mapa /
+    registro está en 0,001 ±15 %; eso es un error de unidad, y se avisa);
+  - A4 grupo: el titular del mapa contiene el grupo del registro, o una palabra distintiva del
+    grupo, o está en `datos/grupos.csv` (por ejemplo prefijo "GR " = Grenergy).
+- Pasa solo si hay un único candidato y cumple (A1 y A2) o (A2 y A3 y A4). Con dos o más
+  candidatos no pasa nada (decisión mía; "débil" no significa "ambiguo"). Es "fuerte" si cumple A1 y
+  A2, o A2, A3 y A4 con A4 por grupo conocido; es "débil" si A4 es solo por una palabra del
+  nombre. Se agrega la marca "estado distinto" cuando el mapa y el registro no están en la misma
+  etapa.
+- Un nombre comercial corresponde a un solo proyecto del mapa; un proyecto puede tener varios
+  nombres comerciales (una fila por par).
+- Cada cruce se guarda en `datos/cruces.csv`: `id_proyecto, nombre_comercial, nombre_registro,
+  anclas, fuerza (fuerte|debil), estado_distinto, mes_registro, fuente_url, cita, fecha`. La fuente
+  es el reporte del Ministerio: `fuente_url` se arma con la plantilla de URL de `config/pais.json`
+  y el mes (por ejemplo `.../reporte_de_proyectos_-_octubre_2026.pdf`), la `cita` es la fila del
+  registro tal como sale del PDF y la clase de fuente es "oficial". Lo escribe el comando
+  `cruzar-nombres`, no Claude a mano.
+- Cada mes `validar` vuelve a evaluar los cruces. Si uno ya no cumple (el registro cambió), no se
+  borra ni se cambia ninguna fila de proveedor: sale en el PR como "cruce que ya no se sostiene" y
+  la persona dueña decide.
+- `cruces.csv` es independiente de `alias.csv`: nunca alimenta a `identidad.py`, así que no puede
+  alterar la identidad de un proyecto entre meses. Solo `verificar_fila` lo usa.
+
+### 3. Uso en las filas de proveedor
+- `verificar_fila` acepta como nombre del proyecto el del mapa y los nombres comerciales de
+  `datos/cruces.csv`. Todo lo demás de la confirmación queda igual: cita literal con proyecto y
+  proveedor en la misma frase, cifras ±15 %, verbo, segundo verificador independiente.
+- La cifra de la cita se compara contra el MWh del registro si el del mapa tiene error de unidad.
+
+### 4. Resumen del PR
+- Sección "Cruces nuevos (revisar)": nombre comercial, proyecto del mapa, anclas, fuerza, fuente.
+- Sección "Capacidades distintas (mapa frente a registro)": id, nombre, MWh del mapa, MWh del
+  registro, razón, causa probable (unidad, distinto). Sin cambios en el dashboard. Solo se revisan
+  los proyectos cruzados con el registro; los que no están en él (por ejemplo los que están en
+  calificación) no tienen con qué compararse y quedan fuera.
+
+### 5. Flujo mensual
+La persona dueña sube el CSV, el boletín y el reporte del Ministerio. `procesar` genera
+`registro_ministerio.csv`. Claude, al investigar, llama `cruzar-nombres` con el nombre de la prensa
+y escribe la fila de proveedor con la regla de siempre.
+
+## Reglas que cambian
+- Skill y spec: el nombre del proyecto en una cita puede ser un nombre comercial con cruce en
+  `datos/cruces.csv`.
+- `entrada/ministerio/` pasa a ser entrada mensual de la persona dueña (README y `docs/PR-plantilla.md`).
+
+## Lo que queda al constructor
+Formato exacto de las columnas y del parser de tablas (probar con los reportes de octubre 2026 y de
+meses anteriores), nombres de funciones y tests, qué palabras cuentan como distintivas del grupo,
+el contenido inicial de `datos/grupos.csv`, redacción de las secciones del PR.
+
+## Preguntas abiertas para la persona dueña
+- Capacidad con error de unidad: ¿se corrige en el dashboard con una tabla de correcciones
+  aprobada por ella, o solo se avisa? (Propuesta: solo avisar en esta fase.)
