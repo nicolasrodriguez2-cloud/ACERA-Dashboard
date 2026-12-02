@@ -258,3 +258,73 @@ def test_las_secciones_de_cruces_respetan_el_tope_de_caracteres():
     texto = armar([reg(1)], cruces_nuevos=muchos, cruces_perdidos=muchos)
     assert len(texto) < resumen.MAX_CARACTERES
     assert resumen.TITULO_CRUCES_NUEVOS in texto
+
+
+# --- capacidades distintas (mapa frente a registro) --------------------------------------------
+
+DISTINTAS = [("P0001", "BESS Las Salinas", 800.0, 200.0, 4.0),
+             ("P0002", "BESS Copihue Nuevo", 100.0, 80.0, 1.25)]
+
+
+def test_sin_capacidades_distintas_no_hay_seccion():
+    texto = armar([reg(1)], capacidades_distintas=[], capacidades_confirmadas=[],
+                  capacidades_por_corregir=[])
+    assert resumen.TITULO_DISTINTAS not in texto
+    assert texto == armar([reg(1)])
+
+
+def test_resumen_lista_capacidades_distintas_y_no_sale_vacia():
+    texto = armar([reg(1, "BESS Las Salinas"), reg(2, "BESS Copihue Nuevo")],
+                  capacidades_distintas=DISTINTAS)
+    assert "## Capacidades distintas (mapa frente a registro) (2)" in texto
+    cuerpo = cuerpo_de(texto, resumen.TITULO_DISTINTAS, 2)
+    salinas, copihue = [l for l in cuerpo.splitlines() if l.startswith("- ")]
+    for esperado in ("P0001 BESS Las Salinas", "mapa 800 MWh", "registro 200 MWh", "razón 4,0"):
+        assert esperado in salinas, esperado
+    for esperado in ("P0002 BESS Copihue Nuevo", "mapa 100 MWh", "registro 80 MWh", "razón 1,25"):
+        assert esperado in copihue, esperado
+    assert texto.index("## Proyectos grandes sin proveedor") < texto.index(
+        f"## {resumen.TITULO_DISTINTAS}") < texto.index("## Avisos de los datos")
+    assert "confirmadas por la persona dueña" not in texto
+
+
+def test_confirmadas_tienen_su_linea_y_no_se_listan_como_distintas():
+    texto = armar([reg(1, "BESS Las Salinas"), reg(2, "BESS Copihue Nuevo")],
+                  capacidades_distintas=[DISTINTAS[1]],
+                  capacidades_confirmadas=[("P0001", "BESS Las Salinas", 200.0, 800.0)],
+                  capacidades_por_corregir=[("P0003", "BESS Otro", 100.0, 80.0, 80.0)])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_DISTINTAS, 3)
+    assert cuerpo.count("P0001 BESS Las Salinas") == 1
+    linea = next(l for l in cuerpo.splitlines() if "P0001" in l)
+    assert "registro 200 MWh" in linea and "confirmado 800 MWh" in linea
+    assert "confirmadas por la persona dueña (el mapa es correcto)" in cuerpo
+    assert cuerpo.index("P0002") < cuerpo.index("confirmadas por la persona dueña")
+    assert "razón" not in linea  # no es una capacidad distinta pendiente
+    falta = next(l for l in cuerpo.splitlines() if "P0003" in l)
+    assert "confirmada, falta corregir" in cuerpo and "`corregir-capacidad`" in cuerpo
+    for esperado in ("mapa 100 MWh", "registro 80 MWh", "confirmado 80 MWh"):
+        assert esperado in falta, esperado
+
+
+def test_solo_confirmadas_tambien_imprime_la_seccion():
+    texto = armar([reg(1)], capacidades_confirmadas=[("P0001", "BESS Las Salinas", 200.0, 800.0)])
+    assert "## Capacidades distintas (mapa frente a registro) (1)" in texto
+
+
+def test_los_nombres_de_las_capacidades_distintas_se_escapan():
+    texto = armar([reg(1)], capacidades_distintas=[("P0001", "Sal\n## Falso | `x`", 8.0, 2.0, 4.0)],
+                  capacidades_confirmadas=[("P0002", "Con\n## Otro `y`", 2.0, 8.0)],
+                  capacidades_por_corregir=[("P0003", "Per\n## Tres `z`", 8.0, 2.0, 2.0)])
+    assert "\n## Falso" not in texto and "\n## Otro" not in texto and "\n## Tres" not in texto
+    assert "\\`x\\`" in texto and "\\`y\\`" in texto and "\\`z\\`" in texto
+
+
+def test_las_capacidades_distintas_respetan_el_tope_de_caracteres():
+    muchas = [(f"P{n:04d}", f"BESS número {n} " + "x" * 200, 800.0, 200.0, 4.0)
+              for n in range(1, 2000)]
+    texto = armar([reg(1)], capacidades_distintas=muchas,
+                  capacidades_confirmadas=[(d[0], d[1], 200.0, 800.0) for d in muchas],
+                  capacidades_por_corregir=[(d[0], d[1], 800.0, 200.0, 200.0) for d in muchas])
+    assert len(texto) < resumen.MAX_CARACTERES
+    assert resumen.TITULO_DISTINTAS in texto
+    assert "… y " in texto

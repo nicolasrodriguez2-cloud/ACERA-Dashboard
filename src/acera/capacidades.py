@@ -11,6 +11,11 @@ escribe el comando `corregir-capacidad` y la revisa `validar` (`errores`). `apli
 el MWh actual de la fila del mapa es igual a `mwh_mapa`: si ACERA ya corrigió el mapa, la corrección
 queda "obsoleta" (sale en el PR como "no se aplica": el mapa cambió o ya está corregido) y así nunca se corrige dos veces.
 `pipeline._corregir` la llama justo después de que existen los ids de proyecto.
+
+`distintas` compara el MWh del mapa con el del registro del Ministerio (último mes) para los
+proyectos que cruzan con él, sin corregir nada; `datos/capacidades_confirmadas.csv` guarda lo que
+la persona dueña confirma en el chat (`cargar_confirmadas`) y `separar_confirmadas` lo cruza con
+las distintas para el resumen del PR.
 """
 import csv
 import io
@@ -29,6 +34,8 @@ from acera.lectura import Fila
 from acera.render import leer_config
 
 CSV = Path("datos") / "correcciones_mwh.csv"
+CSV_CONFIRMADAS = Path("datos") / "capacidades_confirmadas.csv"
+COLUMNAS_CONFIRMADAS = ("id_proyecto", "mw", "mwh", "confirmado_por", "fecha", "nota")
 PREFIJO_TMP = ".tmp-"
 FACTORES = (1000.0, 0.001)
 TIPOS_FUENTE = ("oficial", "empresa", "prensa")
@@ -265,11 +272,12 @@ def _config(raiz: Path) -> dict:
 def errores(raiz: Path) -> list[str]:
     """Problemas de `datos/correcciones_mwh.csv` para `validar`: columnas, tipo de fuente o fecha
     inválidos, id que no existe en el estado de proyectos, un id repetido y cada fallo de
-    `validar_correccion` (factor distinto de 1000 y 0,001, duración final o cita incoherentes)."""
+    `validar_correccion` (factor distinto de 1000 y 0,001, duración final o cita incoherentes).
+    Suma los de `datos/capacidades_confirmadas.csv` (`errores_confirmadas`)."""
     try:
         lineas, problemas = _leer(raiz)
     except ValueError as e:
-        return [str(e)]
+        return [str(e)] + errores_confirmadas(raiz)
     nombre = CSV.as_posix()
     por_id = {r.id: r for r in leer_estado(Path(raiz) / "estado")}
     config = _config(raiz)
@@ -284,7 +292,158 @@ def errores(raiz: Path) -> list[str]:
             problemas.append(f"{donde}: el id {c.id_proyecto} no existe en el estado de proyectos")
             continue
         problemas += [f"{donde}: {f}" for f in validar_correccion(c, reg.mw_alm, config)]
-    return problemas
+    return problemas + errores_confirmadas(raiz)
+
+
+# --- capacidades_confirmadas.csv ---------------------------------------------------------------
+
+def _leer_confirmadas(raiz: Path) -> tuple[dict[str, tuple[float | None, float]], list[str]]:
+    """({id: (mw, mwh)} de las filas válidas, problemas por línea). Un archivo ausente es "ninguna";
+    ValueError solo si no se puede leer o las columnas no son las esperadas."""
+    ruta = Path(raiz) / CSV_CONFIRMADAS
+    if not ruta.is_file():
+        return {}, []
+    nombre = CSV_CONFIRMADAS.as_posix()
+    por_id = {r.id for r in leer_estado(Path(raiz) / "estado")}
+    confirmadas: dict[str, tuple[float | None, float]] = {}
+    problemas: list[str] = []
+    try:
+        with open(ruta, encoding="utf-8-sig", newline="") as f:
+            lector = csv.reader(f)
+            cabecera = next(lector, None)
+            if cabecera is None or tuple(cabecera) != COLUMNAS_CONFIRMADAS:
+                raise ValueError(f"{nombre}: las columnas deben ser "
+                                 f"{', '.join(COLUMNAS_CONFIRMADAS)}")
+            for n, r in enumerate(lector, start=2):
+                donde = f"{nombre}, línea {n}"
+                if len(r) != len(COLUMNAS_CONFIRMADAS):
+                    problemas.append(f"{donde}: debe tener {len(COLUMNAS_CONFIRMADAS)} columnas")
+                    continue
+                d = dict(zip(COLUMNAS_CONFIRMADAS, r))
+                id_ = d["id_proyecto"].strip()
+                if not id_:
+                    problemas.append(f"{donde}: falta id_proyecto")
+                    continue
+                donde = f"{donde} ({id_})"
+                if id_ not in por_id:
+                    problemas.append(f"{donde}: el id {id_} no existe en el estado de proyectos")
+                    continue
+                if id_ in confirmadas:
+                    problemas.append(f"{donde}: el id está más de una vez (un id solo una "
+                                     "confirmación)")
+                    continue
+                if not d["mwh"].strip():
+                    problemas.append(f"{donde}: falta mwh (el MWh confirmado es obligatorio)")
+                    continue
+                try:
+                    mw = float(d["mw"]) if d["mw"].strip() else None
+                    mwh = float(d["mwh"])
+                except ValueError:
+                    problemas.append(f"{donde}: mw y mwh deben ser números (con punto decimal, "
+                                     "sin separador de miles)")
+                    continue
+                if not (math.isfinite(mwh) and mwh > 0 and (mw is None or (math.isfinite(mw) and mw > 0))):
+                    problemas.append(f"{donde}: mw y mwh deben ser números finitos y positivos")
+                elif not d["confirmado_por"].strip():
+                    problemas.append(f"{donde}: falta confirmado_por")
+                elif not _fecha_valida(d["fecha"]):
+                    problemas.append(f"{donde}: fecha debe ser AAAA-MM-DD")
+                else:
+                    confirmadas[id_] = (mw, mwh)
+    except (OSError, UnicodeDecodeError) as e:
+        raise ValueError(f"{nombre}: no se pudo leer ({e})") from None
+    return confirmadas, problemas
+
+
+def cargar_confirmadas(raiz: Path) -> dict[str, tuple[float | None, float]]:
+    """`datos/capacidades_confirmadas.csv` -> {id: (mw, mwh)} con lo que la persona dueña confirmó
+    en el chat (`mw` puede ir vacío: None). {} si el archivo no existe; ValueError con un mensaje
+    por línea si hay un id que no existe en el estado de proyectos, cifras que no son números
+    positivos, un id repetido o columnas distintas de las esperadas."""
+    confirmadas, problemas = _leer_confirmadas(raiz)
+    if problemas:
+        raise ValueError("; ".join(problemas))
+    return confirmadas
+
+
+def errores_confirmadas(raiz: Path) -> list[str]:
+    """Problemas de `datos/capacidades_confirmadas.csv` para `validar` (uno por línea)."""
+    try:
+        return _leer_confirmadas(raiz)[1]
+    except ValueError as e:
+        return [str(e)]
+
+
+# --- capacidades distintas: mapa frente a registro ---------------------------------------------
+
+def distintas(registro: list[_registro.FilaRegistro], proyectos: list[Registro],
+              grupos: dict[str, tuple[str, ...]], config: dict,
+              hoy: date) -> list[tuple[str, str, float, float, float]]:
+    """(id, nombre, MWh del mapa, MWh del registro, razón mapa/registro) de los proyectos que
+    cruzan con el registro del mes más reciente y cuyo MWh del mapa difiere del del registro en más
+    de `config["tolerancia"]` sin ser un error de unidad (×1000 o ÷1000: esos salen como
+    correcciones o como sospechas). De mayor a menor distancia entre las cifras.
+
+    Cada fila del último mes se evalúa con su propio nombre y la misma regla que `cruces.evaluar`
+    (un cruce fuerte por nombre basta; nada se guarda). Un proyecto al que llegan dos filas, o una
+    fila ambigua, no se compara: no hay una cifra única del registro. Los proyectos retirados o sin
+    MWh no entran."""
+    if not registro:
+        return []
+    tolerancia = config["tolerancia"]
+    ultimo = max(f.mes for f in registro)
+    filas = {}
+    for f in registro:
+        if f.mes == ultimo:
+            filas.setdefault(f.nombre, []).append(f)
+    por_id = {p.id: p for p in proyectos}
+    cruzados: dict[str, list[_registro.FilaRegistro]] = {}
+    for nombre, mismas in filas.items():
+        if len(mismas) > 1:
+            continue
+        c = _cruces.evaluar(nombre, registro, proyectos, grupos, config, hoy)
+        if not isinstance(c, str) and c.mes_registro == ultimo:
+            cruzados.setdefault(c.id_proyecto, []).append(mismas[0])
+    salida = []
+    for id_, lista in cruzados.items():
+        p = por_id[id_]
+        if len(lista) != 1 or p.retirado or not p.mwh or p.mwh <= 0:
+            continue
+        mwh_registro = lista[0].mwh
+        if _cerca(p.mwh, mwh_registro, tolerancia):
+            continue
+        if any(_cerca(p.mwh * f, mwh_registro, tolerancia) for f in FACTORES):
+            continue  # error de unidad: va como corrección o como sospecha
+        salida.append((id_, p.nombre, p.mwh, mwh_registro, p.mwh / mwh_registro))
+    return sorted(salida, key=lambda s: (-abs(math.log(s[4])), s[0]))
+
+
+def separar_confirmadas(distintas_: list[tuple[str, str, float, float, float]],
+                        confirmadas: dict[str, tuple[float | None, float]], config: dict
+                        ) -> tuple[list[tuple[str, str, float, float, float]],
+                                   list[tuple[str, str, float, float]],
+                                   list[tuple[str, str, float, float, float]]]:
+    """(por revisar, correctas, por corregir) a partir de `distintas` y `cargar_confirmadas`.
+
+    - por revisar: las distintas sin confirmación de la persona dueña (misma tupla que `distintas`);
+    - correctas: (id, nombre, MWh del registro, MWh confirmado) cuando el MWh confirmado coincide con
+      el del mapa (±`tolerancia`): el mapa es correcto y el registro está mal;
+    - por corregir: (id, nombre, MWh del mapa, MWh del registro, MWh confirmado) cuando el confirmado
+      difiere del mapa: falta registrar la corrección (`corregir-capacidad`).
+    Una confirmación de un proyecto que no es distinto no aparece en ningún grupo."""
+    tolerancia = config["tolerancia"]
+    por_revisar, correctas, por_corregir = [], [], []
+    for d in distintas_:
+        id_, nombre, mwh_mapa, mwh_registro, _ = d
+        if id_ not in confirmadas:
+            por_revisar.append(d)
+            continue
+        mwh_confirmado = confirmadas[id_][1]
+        if _cerca(mwh_mapa, mwh_confirmado, tolerancia):
+            correctas.append((id_, nombre, mwh_registro, mwh_confirmado))
+        else:
+            por_corregir.append((id_, nombre, mwh_mapa, mwh_registro, mwh_confirmado))
+    return por_revisar, correctas, por_corregir
 
 
 # --- aplicación --------------------------------------------------------------------------------

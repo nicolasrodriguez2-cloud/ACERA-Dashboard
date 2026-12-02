@@ -95,6 +95,20 @@ ninguna fila de proveedor: la persona dueña decide si lo quita de `datos/cruces
 - «Nombre comercial» → Pxxxx Nombre (cruzado el AAAA-MM-DD con «Nombre del registro» del registro
   de AAAA-MM): **ya no se sostiene**
 
+## Capacidades distintas (mapa frente a registro) (N)
+
+Solo aparece si el MWh del mapa difiere (más de `tolerancia`) del MWh del registro del Ministerio
+para un proyecto que cruza con él, sin ser un error de unidad ×1000 (esos van en las correcciones y
+las sospechas). No cambia el dashboard. Lo que la persona dueña confirmó en
+`datos/capacidades_confirmadas.csv` sale aparte: «el mapa es correcto» (el confirmado coincide con
+el mapa) o «falta corregir» (el confirmado difiere del mapa: `corregir-capacidad`).
+
+- Pxxxx Nombre · mapa N MWh · registro N MWh · razón N (mapa/registro)
+- Capacidades confirmadas por la persona dueña (el mapa es correcto): Pxxxx Nombre · registro N MWh ·
+  confirmado N MWh
+- Capacidad confirmada, falta corregir (usa `corregir-capacidad`): Pxxxx Nombre · mapa N MWh ·
+  registro N MWh · confirmado N MWh
+
 ## Avisos de los datos (N)
 
 - Estado desconocido «X» en N proyecto(s) del CSV (no está en `estados` de config/pais.json)
@@ -138,8 +152,8 @@ Notas:
   `datos/fuentes/`; si la copia es inválida (cabecera, https, via, fecha, texto vacío o grande, o
   `sha256_texto` que no coincide) la fila sale con "copia alterada: no verificable", y `validar`
   falla además si hay una copia inválida o un mes con más copias que `tope_copias_mes`.
-- "Capacidades corregidas (revisar)", "Sospechas sin confirmar", "Cruces nuevos (revisar)" y
-  "Cruces que ya no se sostienen" son condicionales como "Fuentes archivadas": no están en
+- "Capacidades corregidas (revisar)", "Sospechas sin confirmar", "Cruces nuevos (revisar)",
+  "Cruces que ya no se sostienen" y "Capacidades distintas (mapa frente a registro)" son condicionales como "Fuentes archivadas": no están en
   `TITULOS`, llevan número de elementos y, si no hay ninguno, no se imprimen. Van entre
   "Proyectos grandes sin proveedor" y "Avisos de los datos".
 - La última línea es siempre `N pendientes por investigar`; la Action la repite en un

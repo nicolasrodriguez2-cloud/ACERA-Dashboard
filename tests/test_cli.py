@@ -1509,3 +1509,58 @@ def test_una_correccion_obsoleta_no_marca_el_proyecto(raiz, correr):
     assert correr(raiz, "render")[0] == 0
     p = next(p for p in datos_html(raiz)["proyectos"] if p["id"] == id_)
     assert (p["corregido"], p["mwh_mapa"], p["mwh"]) == (False, None, 500.0)
+
+
+# --- capacidades distintas (mapa frente a registro) en el PR ---------------------------------------
+
+def con_registro_distinto(raiz: Path, mwh_registro: float = 200.0) -> None:
+    """Epsilon (100 MW, 500 MWh en el mapa) con otro MWh en el registro del Ministerio de octubre."""
+    from acera import registro
+    editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 0.15, '
+           f'"plantilla_url_reporte": "{URL_REPORTE.replace("octubre_2026", "{mes_nombre}_{anio}")}"')
+    assert main(["procesar", "--raiz", str(raiz), "--fecha", FECHA]) == 0
+    registro._guardar(raiz, [registro.FilaRegistro(
+        mes="2026-10", nombre="Epsilon Almacenamiento", nombre_anterior="", grupo="Titular Epsilon",
+        region="Tarapacá", comuna="Pozo Almonte", mw=80.0, mwh=mwh_registro, estado="construccion",
+        fecha_prevista="2027-03")])
+
+
+def confirmar(raiz: Path, mwh: str, mw: str = "100") -> None:
+    ruta = raiz / "datos" / "capacidades_confirmadas.csv"
+    ruta.write_text("id_proyecto,mw,mwh,confirmado_por,fecha,nota\n"
+                    f"P0005,{mw},{mwh},la persona dueña,2026-11-30,confirmado en el chat\n",
+                    encoding="utf-8")
+
+
+def test_resumen_pr_lista_las_capacidades_distintas_y_las_confirmadas(raiz, correr):
+    assert correr(raiz, "procesar")[0] == 0
+    assert "Capacidades distintas" not in leer(raiz, "docs/resumen-pr.md")  # sin registro no hay con qué comparar
+    con_registro_distinto(raiz)
+    assert correr(raiz, "procesar")[0] == 0
+    distintas = seccion(leer(raiz, "docs/resumen-pr.md"), "Capacidades distintas (mapa frente a registro)")
+    assert "(1)" in distintas and "P0005 Epsilon Almacenamiento" in distintas
+    assert "mapa 500 MWh" in distintas and "registro 200 MWh" in distintas and "razón 2,5" in distintas
+
+    confirmar(raiz, "500")  # la persona dueña confirma el MWh del mapa: el registro está mal
+    assert correr(raiz, "procesar")[0] == 0
+    cuerpo = seccion(leer(raiz, "docs/resumen-pr.md"), "Capacidades distintas (mapa frente a registro)")
+    assert "razón" not in cuerpo and "confirmado 500 MWh" in cuerpo and "registro 200 MWh" in cuerpo
+    assert "capacidades confirmadas por la persona dueña (el mapa es correcto)" in cuerpo.lower()
+
+    confirmar(raiz, "200", mw="80")  # confirma el del registro: falta corregir el mapa
+    assert correr(raiz, "procesar")[0] == 0
+    cuerpo = seccion(leer(raiz, "docs/resumen-pr.md"), "Capacidades distintas (mapa frente a registro)")
+    assert "confirmada, falta corregir" in cuerpo and "`corregir-capacidad`" in cuerpo
+    assert "confirmado 200 MWh" in cuerpo and "mapa 500 MWh" in cuerpo
+
+
+def test_capacidades_confirmadas_danado_detiene_procesar_sin_escribir(raiz, correr):
+    con_registro_distinto(raiz)
+    (raiz / "datos" / "capacidades_confirmadas.csv").write_text(
+        "id_proyecto,mw,mwh,confirmado_por,fecha,nota\nP9999,,80,la persona dueña,2026-11-30,\n",
+        encoding="utf-8")
+    antes = foto(raiz)
+    codigo, out, _ = correr(raiz, "procesar")
+    assert codigo == 1 and "capacidades_confirmadas.csv" in out and "P9999" in out
+    assert foto(raiz) == antes
+    assert correr(raiz, "validar")[0] == 1

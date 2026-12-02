@@ -284,3 +284,193 @@ def test_config_de_duraciones_es_opcional_y_el_repo_las_trae():
     assert entradas._validar_config(sin) == []
     orden = {**config, "duracion_min": 20}
     assert any("duracion_min" in p for p in entradas._validar_config(orden))
+
+
+# --- capacidades_confirmadas.csv ---------------------------------------------------------------
+
+CONFIRMADAS = "id_proyecto,mw,mwh,confirmado_por,fecha,nota"
+
+
+def escribir_confirmadas(tmp_path, *lineas, cabecera=CONFIRMADAS):
+    ruta = tmp_path / "datos" / "capacidades_confirmadas.csv"
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text("\n".join([cabecera, *lineas]) + "\n", encoding="utf-8")
+
+
+def test_cargar_confirmadas_sin_archivo_es_vacio(tmp_path):
+    assert capacidades.cargar_confirmadas(tmp_path) == {}
+    assert capacidades.errores_confirmadas(tmp_path) == []
+
+
+def test_cargar_confirmadas_lee_mw_y_mwh_y_acepta_mw_vacio(tmp_path):
+    estado(tmp_path, proyecto("P0001", "BESS Las Salinas", 200, 800),
+           proyecto("P0002", "BESS Copihue Nuevo", 20, 100))
+    escribir_confirmadas(
+        tmp_path,
+        "P0001,200,800,la persona dueña,2026-12-02,el mapa es correcto; el registro está mal",
+        "P0002,,80,la persona dueña,2026-12-02,")
+    assert capacidades.cargar_confirmadas(tmp_path) == {"P0001": (200.0, 800.0),
+                                                        "P0002": (None, 80.0)}
+    assert capacidades.errores_confirmadas(tmp_path) == []
+
+
+def test_cargar_confirmadas_rechaza_id_inexistente(tmp_path):
+    estado(tmp_path, proyecto("P0001", "BESS Las Salinas", 200, 800))
+    escribir_confirmadas(tmp_path, "P9999,200,800,la persona dueña,2026-12-02,")
+    with pytest.raises(ValueError, match=r"línea 2.*P9999.*no existe"):
+        capacidades.cargar_confirmadas(tmp_path)
+    assert any("P9999" in p and "no existe" in p for p in capacidades.errores_confirmadas(tmp_path))
+
+
+@pytest.mark.parametrize("linea, esperado", [
+    ("P0001,200,mucho,la persona dueña,2026-12-02,", "números"),
+    ("P0001,rápido,800,la persona dueña,2026-12-02,", "números"),
+    ("P0001,200,-5,la persona dueña,2026-12-02,", "positivo"),
+    ("P0001,200,nan,la persona dueña,2026-12-02,", "positivo"),
+    ("P0001,200,,la persona dueña,2026-12-02,", "mwh"),
+    ("P0001,200,800,,2026-12-02,", "confirmado_por"),
+    ("P0001,200,800,la persona dueña,ayer,", "fecha"),
+    ("P0001,200,800,la persona dueña,2026-12-02", "columnas"),
+])
+def test_cargar_confirmadas_errores_por_linea(tmp_path, linea, esperado):
+    estado(tmp_path, proyecto("P0001", "BESS Las Salinas", 200, 800))
+    escribir_confirmadas(tmp_path, linea)
+    problemas = capacidades.errores_confirmadas(tmp_path)
+    assert len(problemas) == 1 and "línea 2" in problemas[0] and esperado in problemas[0]
+    with pytest.raises(ValueError, match="línea 2"):
+        capacidades.cargar_confirmadas(tmp_path)
+
+
+def test_cargar_confirmadas_id_duplicado_y_columnas(tmp_path):
+    estado(tmp_path, proyecto("P0001", "BESS Las Salinas", 200, 800))
+    escribir_confirmadas(tmp_path, "P0001,200,800,la persona dueña,2026-12-02,",
+                         "P0001,200,810,la persona dueña,2026-12-03,")
+    assert any("línea 3" in p and "más de una vez" in p
+               for p in capacidades.errores_confirmadas(tmp_path))
+    escribir_confirmadas(tmp_path, "P0001,200,800", cabecera="id_proyecto,mw,mwh")
+    assert any("columnas" in p for p in capacidades.errores_confirmadas(tmp_path))
+
+
+def test_los_errores_de_confirmadas_entran_a_errores_y_a_validar_entrada(tmp_path):
+    estado(tmp_path, proyecto("P0001", "BESS Las Salinas", 200, 800))
+    escribir_confirmadas(tmp_path, "P9999,200,800,la persona dueña,2026-12-02,")
+    assert any("P9999" in p for p in capacidades.errores(tmp_path))
+    assert any("P9999" in p for p in entradas.validar_entrada(tmp_path))
+
+
+# --- distintas: mapa frente a registro ---------------------------------------------------------
+
+URL_REPORTE = ("https://energia.gob.cl/sites/default/files/documentos/"
+               "reporte_de_proyectos_-_{mes_nombre}_{anio}.pdf")
+CONFIG_C = {"tolerancia": 0.15, "plantilla_url_reporte": URL_REPORTE}
+HOY = date(2026, 12, 2)
+
+
+def fila_reg(nombre, mw, mwh, region="Antofagasta", mes="2026-10", grupo="Grupo Uno"):
+    from acera.registro import FilaRegistro
+    return FilaRegistro(mes=mes, nombre=nombre, nombre_anterior="", grupo=grupo, region=region,
+                        comuna="Comuna", mw=mw, mwh=float(mwh), estado="operacion",
+                        fecha_prevista="")
+
+
+def proy(id_, nombre, mw_alm, mwh, region="Antofagasta", retirado=False):
+    return replace(proyecto(id_, nombre, mw_alm, mwh, retirado), region=region)
+
+
+SALINAS_REG = fila_reg("BESS Las Salinas", 170, 200)
+COPIHUE_REG = fila_reg("BESS Copihue Nuevo", 20, 80, region="O'Higgins")
+P_SALINAS = proy("P0001", "BESS Las Salinas", 200, 800)
+P_COPIHUE = proy("P0002", "BESS Copihue Nuevo", 20, 100, region="O'Higgins")
+
+
+def distintas(registro, proyectos, config=CONFIG_C):
+    return capacidades.distintas(registro, proyectos, {}, config, HOY)
+
+
+def test_distintas_lista_las_salinas_y_copihue():
+    r = distintas([SALINAS_REG, COPIHUE_REG], [P_SALINAS, P_COPIHUE])
+    assert [x[:4] for x in r] == [("P0001", "BESS Las Salinas", 800.0, 200.0),
+                                  ("P0002", "BESS Copihue Nuevo", 100.0, 80.0)]
+    assert r[0][4] == pytest.approx(4.0) and r[1][4] == pytest.approx(1.25)
+
+
+def test_distintas_no_lista_lo_que_coincide_dentro_de_la_tolerancia():
+    cerca = proy("P0002", "BESS Copihue Nuevo", 20, 90, region="O'Higgins")  # 90 frente a 80: 12,5 %
+    assert distintas([COPIHUE_REG], [cerca]) == []
+    assert distintas([COPIHUE_REG], [cerca], {**CONFIG_C, "tolerancia": 0.05})[0][:2] == (
+        "P0002", "BESS Copihue Nuevo")
+
+
+def test_distintas_ignora_error_de_unidad():
+    elena = fila_reg("BESS Elena Fase I", 430, 3010)
+    assert distintas([elena], [proy("P0098", "BESS Elena Fase I", 430, 3.01)]) == []
+    assert distintas([fila_reg("BESS Cochrane", 20, 4)],
+                     [proy("P0099", "BESS Cochrane", 20, 4000)]) == []  # al revés: mapa en kWh
+
+
+def test_distintas_ignora_los_que_no_cruzan():
+    sin_registro = proy("P0003", "BESS Otro Nombre Muy Distinto", 50, 1000)
+    otra_region = proy("P0004", "BESS Las Salinas", 200, 800, region="Atacama")
+    retirado = proy("P0005", "BESS Copihue Nuevo", 20, 100, region="O'Higgins", retirado=True)
+    assert distintas([SALINAS_REG, COPIHUE_REG], [sin_registro, otra_region, retirado]) == []
+    # sin cifra de MWh en el mapa no hay con qué comparar
+    assert distintas([SALINAS_REG], [proy("P0001", "BESS Las Salinas", 200, None)]) == []
+    # un nombre repetido en el registro es ambiguo: no cruza
+    assert distintas([SALINAS_REG, SALINAS_REG], [P_SALINAS]) == []
+
+
+def test_distintas_usa_el_mes_mas_reciente():
+    septiembre = fila_reg("BESS Las Salinas", 170, 800, mes="2026-09")  # septiembre coincidía
+    octubre = SALINAS_REG
+    assert [x[0] for x in distintas([septiembre, octubre], [P_SALINAS])] == ["P0001"]
+    assert distintas([septiembre], [P_SALINAS]) == []  # solo septiembre: coincide
+    nuevo = fila_reg("BESS Las Salinas", 170, 800, mes="2026-11")
+    assert distintas([octubre, nuevo], [P_SALINAS]) == []  # el último mes ya coincide
+
+
+def test_distintas_un_cruce_fuerte_por_nombre_basta_aunque_el_mwh_no_coincida():
+    r = distintas([SALINAS_REG], [P_SALINAS])
+    assert len(r) == 1  # nombre + región cruzan con 800 frente a 200
+
+
+def test_distintas_usa_el_nombre_anterior_del_registro():
+    from acera.registro import FilaRegistro
+    estela = FilaRegistro(mes="2026-10", nombre="BESS Estela", nombre_anterior="BESS PFV Aurora Solar",
+                          grupo="Zelestra Energy", region="Tarapacá", comuna="Pozo Almonte",
+                          mw=None, mwh=935.0, estado="operacion", fecha_prevista="")
+    p = proy("P0099", "BESS Estela", 300, 1400, region="Tarapacá")
+    assert [x[:2] for x in distintas([estela], [p])] == [("P0099", "BESS Estela")]
+
+
+# --- confirmadas frente a distintas ------------------------------------------------------------
+
+def test_confirmada_con_el_mapa_correcto_no_se_lista_como_distinta():
+    d = distintas([SALINAS_REG, COPIHUE_REG], [P_SALINAS, P_COPIHUE])
+    por_revisar, correctas, por_corregir = capacidades.separar_confirmadas(
+        d, {"P0001": (200.0, 800.0)}, CONFIG_C)
+    assert [x[0] for x in por_revisar] == ["P0002"]
+    assert correctas == [("P0001", "BESS Las Salinas", 200.0, 800.0)]  # registro, confirmado
+    assert por_corregir == []
+
+
+def test_confirmada_distinta_del_mapa_sale_como_falta_corregir():
+    d = distintas([SALINAS_REG, COPIHUE_REG], [P_SALINAS, P_COPIHUE])
+    por_revisar, correctas, por_corregir = capacidades.separar_confirmadas(
+        d, {"P0002": (20.0, 80.0)}, CONFIG_C)
+    assert [x[0] for x in por_revisar] == ["P0001"]
+    assert correctas == []
+    assert por_corregir == [("P0002", "BESS Copihue Nuevo", 100.0, 80.0, 80.0)]  # mapa, registro, confirmado
+
+
+def test_confirmada_que_no_es_distinta_no_aparece_en_ningun_grupo():
+    d = distintas([SALINAS_REG], [P_SALINAS])
+    assert capacidades.separar_confirmadas(d, {"P0777": (None, 5.0)}, CONFIG_C) == (d, [], [])
+    assert capacidades.separar_confirmadas([], {"P0001": (200.0, 800.0)}, CONFIG_C) == ([], [], [])
+    assert capacidades.separar_confirmadas(d, {}, CONFIG_C) == (d, [], [])
+
+
+def test_confirmada_coincide_con_el_mapa_dentro_de_la_tolerancia():
+    d = distintas([SALINAS_REG], [P_SALINAS])
+    _, correctas, por_corregir = capacidades.separar_confirmadas(
+        d, {"P0001": (None, 760.0)}, CONFIG_C)  # 760 frente a 800: 5 %
+    assert len(correctas) == 1 and por_corregir == []

@@ -33,6 +33,7 @@ TITULO_CORRECCIONES = "Capacidades corregidas (revisar)"  # solo si hay correcci
 TITULO_SOSPECHAS = "Sospechas sin confirmar"  # solo si hay sospechas: no está en TITULOS
 TITULO_CRUCES_NUEVOS = "Cruces nuevos (revisar)"  # solo si hay cruces nuevos: no está en TITULOS
 TITULO_CRUCES_PERDIDOS = "Cruces que ya no se sostienen"  # solo si los hay: no está en TITULOS
+TITULO_DISTINTAS = "Capacidades distintas (mapa frente a registro)"  # solo si las hay: no está en TITULOS
 TITULOS_ALERTA = ("Errores", "Qué hacer")
 TAMANO_MUESTRA = 10
 MAX_GRANDES = 20
@@ -169,6 +170,44 @@ def _sospecha(s: tuple[str, str, float, float]) -> str:
     return f"{id_} {md(nombre)} · {_mwh(mwh)} · duración {_horas(duracion)}"
 
 
+def _razon(valor: float) -> str:
+    texto = f"{valor:.2f}"
+    return (texto[:-1] if texto.endswith("0") else texto).replace(".", ",")
+
+
+def _distinta(d: tuple[str, str, float, float, float]) -> str:
+    id_, nombre, mwh_mapa, mwh_registro, razon = d
+    return (f"{id_} {md(nombre)} · mapa {_mwh(mwh_mapa)} · registro {_mwh(mwh_registro)} · "
+            f"razón {_razon(razon)} (mapa/registro)")
+
+
+def _confirmada_correcta(c: tuple[str, str, float, float]) -> str:
+    id_, nombre, mwh_registro, mwh_confirmado = c
+    return (f"{id_} {md(nombre)} · registro {_mwh(mwh_registro)} · confirmado "
+            f"{_mwh(mwh_confirmado)} (el mapa es correcto)")
+
+
+def _confirmada_por_corregir(c: tuple[str, str, float, float, float]) -> str:
+    id_, nombre, mwh_mapa, mwh_registro, mwh_confirmado = c
+    return (f"{id_} {md(nombre)} · mapa {_mwh(mwh_mapa)} · registro {_mwh(mwh_registro)} · "
+            f"confirmado {_mwh(mwh_confirmado)}")
+
+
+def _seccion_distintas(distintas: list, correctas: list, por_corregir: list, tope: int) -> str:
+    """Cuerpo de "Capacidades distintas": las sin confirmar, luego las confirmadas por la persona
+    dueña (el mapa es correcto) y las confirmadas que faltan corregir. Cada grupo con su tope."""
+    partes = ["MWh del mapa frente al del registro del Ministerio, solo para proyectos que "
+              "cruzan con él (los errores de unidad van en las correcciones y las sospechas).\n\n"
+              + _lista([_distinta(d) for d in distintas], tope)]
+    if correctas:
+        partes.append("Capacidades confirmadas por la persona dueña (el mapa es correcto):\n\n"
+                      + _lista([_confirmada_correcta(c) for c in correctas], tope))
+    if por_corregir:
+        partes.append("Capacidad confirmada, falta corregir (usa `corregir-capacidad`):\n\n"
+                      + _lista([_confirmada_por_corregir(c) for c in por_corregir], tope))
+    return "\n\n".join(partes)
+
+
 def _cruce_nuevo(c: Cruce, por_id: dict[str, Registro]) -> str:
     distinto = (" · **estado distinto** (el mapa y el registro no están en la misma etapa)"
                 if c.estado_distinto else "")
@@ -208,7 +247,11 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
                correcciones_obsoletas: list[Correccion] | None = None,
                sospechas: list[tuple[str, str, float, float]] | None = None,
                cruces_nuevos: list[Cruce] | None = None,
-               cruces_perdidos: list[Cruce] | None = None) -> str:
+               cruces_perdidos: list[Cruce] | None = None,
+               capacidades_distintas: list[tuple[str, str, float, float, float]] | None = None,
+               capacidades_confirmadas: list[tuple[str, str, float, float]] | None = None,
+               capacidades_por_corregir: list[tuple[str, str, float, float, float]] | None = None
+               ) -> str:
     """Texto del PR. `cmp` y `revividos` ya vienen con los ids definitivos de `regs`.
 
     "Proyectos grandes sin proveedor": los pendientes de al menos `umbral_mwh` sea cual sea su
@@ -227,13 +270,20 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
     `cruces_nuevos` (nombres comerciales cruzados este mes: nombre, proyecto del mapa, anclas,
     fuerza, "estado distinto" y fuente) y `cruces_perdidos` (cruces guardados que el registro y el
     mapa de ahora ya no sostienen) arman "Cruces nuevos (revisar)" y "Cruces que ya no se
-    sostienen", justo después de las sospechas; tampoco se imprimen vacías."""
+    sostienen", justo después de las sospechas; tampoco se imprimen vacías.
+
+    `capacidades_distintas` (id, nombre, MWh del mapa, MWh del registro, razón), `capacidades_confirmadas`
+    (id, nombre, MWh del registro, MWh confirmado: la persona dueña dijo que el mapa es correcto) y
+    `capacidades_por_corregir` (id, nombre, MWh del mapa, MWh del registro, MWh confirmado: falta
+    `corregir-capacidad`) arman "Capacidades distintas (mapa frente a registro)", tras los cruces y
+    solo si alguna lista trae algo (ver `capacidades.distintas` y `capacidades.separar_confirmadas`)."""
     for tope in (MAX_LISTA, 100, 50, 25, 10, 5, 2, 1, 0):
         texto = _resumen(hoy, regs, cmp, revividos, sin_asociar, discrepancias, pendientes,
                          avisos, publicos, totales, umbral_mwh, avisos_datos or [], tope,
                          copiadas or {}, copias_alteradas or {}, correcciones or [],
                          correcciones_obsoletas or [], sospechas or [], cruces_nuevos or [],
-                         cruces_perdidos or [])
+                         cruces_perdidos or [], capacidades_distintas or [],
+                         capacidades_confirmadas or [], capacidades_por_corregir or [])
         if len(texto) < MAX_CARACTERES:
             return texto
     corte = texto[:MAX_CARACTERES - 200].rsplit("\n", 1)[0]
@@ -246,7 +296,8 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
              avisos_datos: list[str], tope: int, copiadas: dict[str, list[Dato]],
              alteradas: dict[str, tuple[list[Dato], str]], correcciones: list[Correccion],
              obsoletas: list[Correccion], sospechas: list[tuple[str, str, float, float]],
-             cruces_nuevos: list[Cruce], cruces_perdidos: list[Cruce]) -> str:
+             cruces_nuevos: list[Cruce], cruces_perdidos: list[Cruce],
+             distintas: list, confirmadas_ok: list, por_corregir: list) -> str:
     por_id = {r.id: r for r in regs}
     nuevos = [f"{_proyecto(i, por_id)} · {md(por_id[i].titular)} · {md(por_id[i].region)} · "
               f"{_num(por_id[i].mwh)}" for i in cmp["nuevos"] if i in por_id]
@@ -303,6 +354,10 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
             TITULO_CRUCES_PERDIDOS,
             _lista([_cruce_perdido(c, por_id) for c in cruces_perdidos], tope),
             len(cruces_perdidos)))
+    if distintas or confirmadas_ok or por_corregir:
+        nuevas.append(_seccion(
+            TITULO_DISTINTAS, _seccion_distintas(distintas, confirmadas_ok, por_corregir, tope),
+            len(distintas) + len(confirmadas_ok) + len(por_corregir)))
     secciones[TITULOS.index("Avisos de los datos"):TITULOS.index("Avisos de los datos")] = nuevas
     if copiadas or alteradas:  # entre "Avisos del boletín" y "Muestra para auditar"
         secciones.insert(-1, _seccion(TITULO_COPIAS, _seccion_copias(copiadas, alteradas, por_id)))
