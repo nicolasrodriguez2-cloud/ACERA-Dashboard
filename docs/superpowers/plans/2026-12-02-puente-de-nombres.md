@@ -235,3 +235,24 @@
 - [ ] **Step 3: Implement** la corrección con `mwh_mapa = 0`/factor vacío y su lectura/validación sin romper las columnas del CSV.
 - [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
 - [ ] **Step 5: Commit** `git add -A src tests config && git commit -m "correcciones: capacidad completada desde el registro cuando el mapa no trae MWh"`.
+
+### Task 12: Cifras distintas son aviso (no rechazo) cuando la cita nombra el proyecto
+
+**Decisión de la persona dueña (2026-12-02, "sí"):** si la cita nombra el proyecto (por el nombre del mapa, un alias o un nombre comercial guardado en `cruces.csv`) y nombra al proveedor, una diferencia de cifras entre la fuente y el mapa deja de ser un fallo y pasa a ser un aviso que ella revisa en el PR. Si la cita NO nombra el proyecto (se identifica solo por la ventana o por titular + región), la regla de cifras sigue bloqueando como hoy. Caso real: "The deal covers 468 batteries of BYD’s MC Cube T model ... Gran Teno, Planchón, Tamango, and Monte Águila." (prensa 939/402/168 MWh frente a 800/300/140 en el mapa) debe confirmar BYD en los cuatro.
+
+**Files:**
+- Modify: `src/acera/verificar.py` (`verificar_fila`, `verificar_publicos`, salida y resumen de `verificar-datos`), `src/acera/resumen.py` y `src/acera/pipeline.py` (sección del PR), `src/acera/cli.py` si hace falta, `.claude/skills/investigar-pendientes-bess/referencias/cruces-y-capacidades.md` (una frase), `docs/PR-plantilla.md`
+- Create: nada en el repo; `verificar-datos` escribe el archivo derivado `datos/avisos_verificacion.csv`
+- Test: `tests/test_verificar.py`, `tests/test_resumen.py`, `tests/test_cli.py`
+
+**Interfaces:**
+- Produces:
+  - `verificar_fila(dato, texto_fuente, reg, alias, *, conocidos=(), hermanos_en_region=0, nombres_extra=(), avisos: list[str] | None = None) -> list[str]`: si se pasa `avisos`, el aviso de cifras distintas se agrega ahí y NO a los fallos cuando el proyecto aparece nombrado dentro de la cita; la firma anterior sigue funcionando (sin `avisos` el comportamiento es el actual para todo lo demás, y la discrepancia de cifras con proyecto nombrado en la cita se descarta en silencio solo si `avisos` es None? NO: sin `avisos`, se conserva el rechazo de hoy para no cambiar a llamadores desconocidos).
+  - `verificar-datos` escribe `datos/avisos_verificacion.csv` con columnas `id_proyecto,campo,valor,fuente_url,aviso,fecha`, reemplazando las filas de las filas verificadas en esa corrida (las filas que ya no tienen aviso se quitan; las de filas no verificadas en esta corrida se conservan), escritura atómica; la salida imprime `aviso: P0102 bateria BYD: cifras de la fuente (939 MWh, 402 MWh...) distintas de las del mapa (200,0 MW, 800,0 MWh)` y el resumen cuenta `N fila(s) con aviso de cifras`.
+  - Sección condicional del PR "Filas con cifras distintas a las del mapa (revisar)" (fuera de `TITULOS`, con límite propio) que lista id, nombre del proyecto, proveedor, fuente y el texto del aviso; `validar` revisa el formato del archivo (ids existentes, columnas).
+
+- [ ] **Step 1: Write the failing tests:** `test_cifras_distintas_con_proyecto_nombrado_en_la_cita_son_aviso` (cita real de BYD y Gran Teno con nombre comercial guardado; sin fallos y con un aviso que menciona 939 MWh y 800), `test_cifras_distintas_sin_nombre_en_la_cita_siguen_siendo_fallo` (proyecto solo por ventana o por titular + región), `test_sin_parametro_avisos_conserva_el_rechazo`, `test_verificar_datos_escribe_el_archivo_de_avisos_y_lo_reemplaza`, `test_las_filas_ya_sin_aviso_se_quitan_del_archivo`, `test_resumen_del_pr_lista_las_cifras_distintas`, `test_validar_rechaza_un_archivo_de_avisos_con_id_inexistente`, `test_el_aviso_no_oculta_otros_fallos` (si además falta el proveedor en la cita, sigue fallando).
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_verificar.py tests/test_resumen.py tests/test_cli.py -q` → FAIL.
+- [ ] **Step 3: Implement.** Reutiliza el cálculo de cifras existente; el único cambio de regla es dónde cae el mensaje de cifras cuando el proyecto está nombrado en la cita.
+- [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A src tests docs .claude && git commit -m "verificar: cifras distintas son aviso cuando la cita nombra el proyecto; archivo de avisos y seccion del PR"`.
