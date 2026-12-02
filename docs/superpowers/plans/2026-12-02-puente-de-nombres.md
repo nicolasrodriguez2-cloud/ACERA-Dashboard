@@ -200,3 +200,38 @@
 - [ ] **Step 3: Implement** el lector, el CSV derivado, el cableado del `dict` de matriz y la tarjeta.
 - [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
 - [ ] **Step 5: Commit** `git add -A src plantilla tests config && git commit -m "dashboard: matriz instalada del boletin (potencia total y por tecnologia)"`.
+
+### Task 10: `fragmentos` encuentra proyectos por nombre núcleo y nombre comercial
+
+**Pedido de la persona dueña (2026-12-02):** lo más importante del dashboard es saber qué fabricante de baterías (BESS) tiene cada proyecto; solo `bateria`, no EPC ni BoP. Hallazgo: `fragmentos` busca el nombre completo del mapa ("BESS Gran Teno", "Parque Fotovoltaico Monte Águila") y la prensa escribe "Gran Teno" o "Monte Águila"; un artículo de ess-news que dice que BYD suministra Gran Teno, Planchón, Tamango y Monte Águila no produjo ningún fragmento.
+
+**Files:**
+- Modify: `src/acera/fragmentos.py` (y `src/acera/cli.py` si el comando necesita `--raiz` o leer `config/pais.json`), `.claude/skills/investigar-pendientes-bess/referencias/cruces-y-capacidades.md` (una frase de uso)
+- Test: `tests/test_fragmentos.py`, `tests/test_skill.py` si hace falta
+
+**Interfaces:**
+- Consumes: `cruces.nombre_nucleo(texto: str, config: dict) -> frozenset[str]` y la lista de palabras de tipo y genéricas de `config/pais.json`; `cruces.cargar(raiz)` para `nombre_comercial` guardados; `datos/alias.csv` como hoy.
+- Produces: `fragmentos` busca por proyecto, además del nombre completo y los alias de hoy: (a) el nombre núcleo como frase contigua ("gran teno", "monte aguila") cuando tiene al menos una palabra distintiva no genérica y la frase mide 5 caracteres o más, y (b) cada `nombre_comercial` guardado en `datos/cruces.csv` para ese proyecto. El campo `por` de cada fragmento dice `nombre`, `titular`, `nucleo` o `comercial`. Un nombre núcleo que sea de más de un proyecto pendiente (p. ej. "Algarrobal" de dos proyectos) no se usa (evita atribuir el fragmento a ambos) y el resumen impreso lo dice; los ordinales se respetan ("Arica" no encuentra "Arica II", como en `verificar_fila`).
+
+- [ ] **Step 1: Write the failing tests:** `test_encuentra_gran_teno_por_nombre_nucleo` (pendiente `BESS Gran Teno`, texto "...BYD ... Gran Teno has 939 MWh of storage..." → fragmento con `id`, `por == "nucleo"`), `test_encuentra_monte_aguila_sin_prefijo_de_tipo` (pendiente `Parque Fotovoltaico Monte Águila`), `test_nombre_generico_no_genera_fragmentos` (`Solar Norte`), `test_nucleo_ambiguo_entre_dos_pendientes_no_se_usa_y_se_avisa`, `test_ordinal_no_se_mezcla_en_fragmentos` (`Arica` frente a `Arica II`), `test_encuentra_por_nombre_comercial_guardado` (cruces.csv con `Aurora` para P0099), `test_el_comportamiento_por_nombre_completo_no_cambia` (los tests existentes siguen verdes) y el test de rendimiento existente sigue verde.
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_fragmentos.py -q` → FAIL.
+- [ ] **Step 3: Implement** la búsqueda por núcleo y por nombre comercial con la misma ventana de frase (300 a 500 caracteres) y sin cambiar las reglas de acceso (`red.py`).
+- [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A src tests .claude && git commit -m "fragmentos: busca por nombre nucleo y por nombre comercial guardado"`.
+
+### Task 11: Proyectos con BESS en el registro pero sin MWh en el mapa
+
+**Hallazgo:** Observatorio del Verano (P0841, Verano Energy, BESS 607 MWh en construcción según el Ministerio, Sungrow confirmado por la prensa) y Los Maitenes (P0695) están en el mapa como "Aprobado" sin MWh, así que `pendientes.json` no los lista, el dashboard los muestra sin capacidad y la tabla de proveedores no puede contarlos.
+
+**Files:**
+- Modify: `src/acera/capacidades.py`, `src/acera/pipeline.py`, `src/acera/pendientes.py` si el umbral lo filtra, `src/acera/resumen.py`, `config/pais.json` si hace falta
+- Test: `tests/test_capacidades.py`, `tests/test_pendientes.py`, `tests/test_cli.py`, `tests/test_resumen.py`
+
+**Interfaces:**
+- Produces: una corrección "capacidad completada": cuando el MWh del mapa falta (vacío o 0), el proyecto tiene un cruce FUERTE con una fila del registro del Ministerio y la fuente es esa fila, `corregir-capacidad` registra `mwh_mapa = 0`, `factor` vacío y `mwh_corregido` = MWh del registro (sin confirmación de la persona dueña: es un dato que el mapa no trae, no una discrepancia); `validar` la acepta solo con fuente oficial del reporte del Ministerio (misma regla de URL), duración (MWh / MW del registro) entre 0,5 y 12 h y `mwh_corregido` > 0. `aplicar` la aplica solo mientras el mapa siga sin MWh; si el mapa ya trae uno, queda "el mapa cambió". Con la capacidad completada el proyecto entra a `pendientes.json` (ordenado como cualquier otro) y a las tablas del dashboard con la marca †. El PR la lista en "Capacidades corregidas (revisar)" como "completada desde el registro".
+
+- [ ] **Step 1: Write the failing tests:** `test_completa_capacidad_faltante_con_cruce_fuerte` (P0841 con MWh vacío, registro 607 → corrección aplicada, MWh 607), `test_no_completa_sin_cruce_fuerte`, `test_no_completa_si_el_mapa_ya_trae_mwh`, `test_proyecto_completado_entra_a_pendientes`, `test_completada_se_marca_en_el_dashboard`, `test_validar_rechaza_completada_con_url_que_no_es_del_registro`, `test_resumen_dice_completada_desde_el_registro`.
+- [ ] **Step 2: Run** los tests nuevos → FAIL.
+- [ ] **Step 3: Implement** la corrección con `mwh_mapa = 0`/factor vacío y su lectura/validación sin romper las columnas del CSV.
+- [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A src tests config && git commit -m "correcciones: capacidad completada desde el registro cuando el mapa no trae MWh"`.
