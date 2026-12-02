@@ -102,7 +102,7 @@ PLANTILLA_HASH = ("*.js", "*.html", "*.css", "regiones.json")
 def hash_entradas(raiz: Path) -> str:
     """sha256 de lo que determina el dashboard (ruta relativa + contenido).
 
-    CSV del mapa, boletines, links y `datos/*.csv` salvo la matriz (que se deriva de los
+    CSV del mapa, boletines, `entrada/ministerio/*`, links y `datos/*.csv` salvo la matriz (que se deriva de los
     boletines), las copias `datos/fuentes/*.txt`, más `config/pais.json` y los archivos de
     `plantilla/` (`*.js`, `*.html`, `*.css`, `regiones.json`; no sus pruebas): así `render` y `procesar --solo-si-cambio`
     reconstruyen también tras cambiar la configuración o la página. Los archivos ausentes se
@@ -115,6 +115,9 @@ def hash_entradas(raiz: Path) -> str:
     if boletines.is_dir():
         rutas += [r for r in boletines.iterdir() if r.is_file()]
     datos = raiz / "datos"
+    ministerio = raiz / "entrada" / "ministerio"  # reporte del Ministerio (PDF)
+    if ministerio.is_dir():
+        rutas += [r for r in ministerio.iterdir() if r.is_file()]
     if datos.is_dir():
         rutas += [r for r in datos.glob("*.csv")
                   if r.is_file() and r.name != "matriz_energia.csv"]

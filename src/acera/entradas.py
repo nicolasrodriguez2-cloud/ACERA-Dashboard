@@ -12,6 +12,7 @@ from pathlib import Path
 from acera.comparar import validar
 from acera.datos import Dato, cargar_proveedores
 from acera.lectura import EsquemaError, Fila, leer_csv
+from acera import registro
 from acera.normalizar import Alias, normalizar_region
 from acera.render import canonizar_datos, leer_config
 
@@ -104,6 +105,10 @@ def _validar_config(config: dict) -> list[str]:
         malo("tope_busquedas", "un entero de al menos 1")
     if "tope_copias_mes" in config and not _entero(config["tope_copias_mes"], 1):
         malo("tope_copias_mes", "un entero de al menos 1")
+    if "plantilla_url_reporte" in config:  # opcional: solo se exige con PDF en entrada/ministerio/
+        url = config["plantilla_url_reporte"]
+        if not (isinstance(url, str) and "{mes_nombre}" in url and "{anio}" in url):
+            malo("plantilla_url_reporte", "un texto con {mes_nombre} y {anio}")
     return problemas
 
 
@@ -181,5 +186,6 @@ def preparar(raiz: Path, base_diff: Path | None) -> tuple[Entradas | None, list[
 
 def validar_entrada(raiz: Path, base_diff: Path | None = None) -> list[str]:
     """Errores de las entradas (lista vacía si todo está bien). `base_diff` aporta el resumen
-    contra el que se comparan los totales; si no existe, solo se exige un CSV no vacío."""
-    return preparar(Path(raiz), base_diff)[1]
+    contra el que se comparan los totales; si no existe, solo se exige un CSV no vacío. Suma los
+    errores del reporte del Ministerio (`entrada/ministerio/`, ver `registro.errores`)."""
+    return preparar(Path(raiz), base_diff)[1] + registro.errores(Path(raiz))

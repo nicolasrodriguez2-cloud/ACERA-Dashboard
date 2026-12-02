@@ -6,5 +6,6 @@
   "tolerancia": 0.15,
   "dias_revision": 90,
   "tope_busquedas": 60,
-  "tope_copias_mes": 30
+  "tope_copias_mes": 30,
+  "plantilla_url_reporte": "https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_{mes_nombre}_{anio}.pdf"
 }

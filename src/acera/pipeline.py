@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+from acera import registro
 from acera.boletin import actualizar_matriz, ultimo_valor
 from acera.comparar import comparar
 from acera.datos import Dato, asociar_byd, resolver
@@ -262,6 +263,7 @@ def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
     regs, pares, cmp, revividos = _comparacion(ent, previos_diff, previos_ids)
 
     matriz, avisos = _actualizar_matriz(raiz, tmp)
+    avisos += registro.actualizar(raiz)[1]  # antes de ensamblar y de calcular el hash de entradas
     ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
     pendientes, texto_resumen = _pendientes_y_resumen(
         raiz, ent, ens, regs, cmp, revividos, avisos, hoy)
@@ -327,6 +329,11 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None
     tmp = Path(tempfile.mkdtemp(prefix=TMP_PREFIJO, dir=raiz))
     try:
         matriz, avisos = _actualizar_matriz(raiz, tmp)
+        try:
+            avisos += registro.actualizar(raiz)[1]
+        except ValueError as e:  # datos/registro_ministerio.csv dañado
+            raise ErrorDatos([str(e)]) from e
+        huella = hash_entradas(raiz)  # el registro pudo cambiar: el hash guardado es el final
         ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
         pendientes, texto_resumen = _pendientes_y_resumen(
             raiz, ent, ens, regs, cmp, revividos, avisos, hoy)
