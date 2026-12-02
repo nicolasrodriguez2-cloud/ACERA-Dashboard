@@ -99,11 +99,14 @@ ninguna fila de proveedor: la persona dueña decide si lo quita de `datos/cruces
 
 Solo aparece si el MWh del mapa difiere (más de `tolerancia`) del MWh del registro del Ministerio
 para un proyecto que cruza con él, sin ser un error de unidad ×1000 (esos van en las correcciones y
-las sospechas). No cambia el dashboard. Lo que la persona dueña confirmó en
+las sospechas). El MWh del mapa es el ya corregido (un proyecto corregido sale cuando coincide con el
+registro). No cambia el dashboard. El número del título cuenta solo lo que pide acción. Lo que la persona dueña confirmó en
 `datos/capacidades_confirmadas.csv` sale aparte: «el mapa es correcto» (el confirmado coincide con
 el mapa) o «falta corregir» (el confirmado difiere del mapa: `corregir-capacidad`).
 
 - Pxxxx Nombre · mapa N MWh · registro N MWh · razón N (mapa/registro)
+- Cruzados por dos filas del registro (no se comparan cifras): Pxxxx Nombre · mapa N MWh · dos filas
+  del registro: «A» N MWh, «B» N MWh · sin comparar cifras
 - Capacidades confirmadas por la persona dueña (el mapa es correcto): Pxxxx Nombre · registro N MWh ·
   confirmado N MWh
 - Capacidad confirmada, falta corregir (usa `corregir-capacidad`): Pxxxx Nombre · mapa N MWh ·

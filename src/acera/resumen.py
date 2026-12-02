@@ -193,18 +193,35 @@ def _confirmada_por_corregir(c: tuple[str, str, float, float, float]) -> str:
             f"confirmado {_mwh(mwh_confirmado)}")
 
 
-def _seccion_distintas(distintas: list, correctas: list, por_corregir: list, tope: int) -> str:
-    """Cuerpo de "Capacidades distintas": las sin confirmar, luego las confirmadas por la persona
-    dueña (el mapa es correcto) y las confirmadas que faltan corregir. Cada grupo con su tope."""
-    partes = ["MWh del mapa frente al del registro del Ministerio, solo para proyectos que "
-              "cruzan con él (los errores de unidad van en las correcciones y las sospechas).\n\n"
-              + _lista([_distinta(d) for d in distintas], tope)]
-    if correctas:
-        partes.append("Capacidades confirmadas por la persona dueña (el mapa es correcto):\n\n"
-                      + _lista([_confirmada_correcta(c) for c in correctas], tope))
+def _dos_filas(d: tuple[str, str, float | None, tuple[tuple[str, float], ...]]) -> str:
+    id_, nombre, mwh_mapa, filas = d
+    quienes = ", ".join(f"«{md(n)}» {_mwh(m)}" for n, m in filas)
+    mapa = _mwh(mwh_mapa) if mwh_mapa is not None else "sin MWh"
+    return (f"{id_} {md(nombre)} · mapa {mapa} · dos filas del registro: {quienes} · "
+            "sin comparar cifras")
+
+
+def _seccion_distintas(distintas: list, correctas: list, por_corregir: list, dos_filas: list,
+                       tope: int) -> str:
+    """Cuerpo de "Capacidades distintas": las sin confirmar, los proyectos cruzados por dos filas
+    del registro, las confirmadas que faltan corregir y, al final, las confirmadas por la persona
+    dueña (el mapa es correcto). Cada grupo con su tope y solo los que traen algo."""
+    partes = []
+    if distintas or dos_filas or por_corregir:
+        partes.append("MWh del mapa frente al del registro del Ministerio, solo para proyectos que "
+                      "cruzan con él (los errores de unidad van en las correcciones y las "
+                      "sospechas).")
+    if distintas:
+        partes.append(_lista([_distinta(d) for d in distintas], tope))
+    if dos_filas:
+        partes.append("Cruzados por dos filas del registro (no se comparan cifras):\n\n"
+                      + _lista([_dos_filas(d) for d in dos_filas], tope))
     if por_corregir:
         partes.append("Capacidad confirmada, falta corregir (usa `corregir-capacidad`):\n\n"
                       + _lista([_confirmada_por_corregir(c) for c in por_corregir], tope))
+    if correctas:
+        partes.append("Capacidades confirmadas por la persona dueña (el mapa es correcto):\n\n"
+                      + _lista([_confirmada_correcta(c) for c in correctas], tope))
     return "\n\n".join(partes)
 
 
@@ -250,8 +267,8 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
                cruces_perdidos: list[Cruce] | None = None,
                capacidades_distintas: list[tuple[str, str, float, float, float]] | None = None,
                capacidades_confirmadas: list[tuple[str, str, float, float]] | None = None,
-               capacidades_por_corregir: list[tuple[str, str, float, float, float]] | None = None
-               ) -> str:
+               capacidades_por_corregir: list[tuple[str, str, float, float, float]] | None = None,
+               capacidades_dos_filas: list | None = None) -> str:
     """Texto del PR. `cmp` y `revividos` ya vienen con los ids definitivos de `regs`.
 
     "Proyectos grandes sin proveedor": los pendientes de al menos `umbral_mwh` sea cual sea su
@@ -283,7 +300,8 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
                          copiadas or {}, copias_alteradas or {}, correcciones or [],
                          correcciones_obsoletas or [], sospechas or [], cruces_nuevos or [],
                          cruces_perdidos or [], capacidades_distintas or [],
-                         capacidades_confirmadas or [], capacidades_por_corregir or [])
+                         capacidades_confirmadas or [], capacidades_por_corregir or [],
+                         capacidades_dos_filas or [])
         if len(texto) < MAX_CARACTERES:
             return texto
     corte = texto[:MAX_CARACTERES - 200].rsplit("\n", 1)[0]
@@ -297,7 +315,8 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
              alteradas: dict[str, tuple[list[Dato], str]], correcciones: list[Correccion],
              obsoletas: list[Correccion], sospechas: list[tuple[str, str, float, float]],
              cruces_nuevos: list[Cruce], cruces_perdidos: list[Cruce],
-             distintas: list, confirmadas_ok: list, por_corregir: list) -> str:
+             distintas: list, confirmadas_ok: list, por_corregir: list,
+             dos_filas: list) -> str:
     por_id = {r.id: r for r in regs}
     nuevos = [f"{_proyecto(i, por_id)} · {md(por_id[i].titular)} · {md(por_id[i].region)} · "
               f"{_num(por_id[i].mwh)}" for i in cmp["nuevos"] if i in por_id]
@@ -354,10 +373,12 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
             TITULO_CRUCES_PERDIDOS,
             _lista([_cruce_perdido(c, por_id) for c in cruces_perdidos], tope),
             len(cruces_perdidos)))
-    if distintas or confirmadas_ok or por_corregir:
+    if distintas or confirmadas_ok or por_corregir or dos_filas:
+        accion = len(distintas) + len(por_corregir) + len(dos_filas)  # las confirmadas no piden nada
         nuevas.append(_seccion(
-            TITULO_DISTINTAS, _seccion_distintas(distintas, confirmadas_ok, por_corregir, tope),
-            len(distintas) + len(confirmadas_ok) + len(por_corregir)))
+            TITULO_DISTINTAS,
+            _seccion_distintas(distintas, confirmadas_ok, por_corregir, dos_filas, tope),
+            accion or None))
     secciones[TITULOS.index("Avisos de los datos"):TITULOS.index("Avisos de los datos")] = nuevas
     if copiadas or alteradas:  # entre "Avisos del boletín" y "Muestra para auditar"
         secciones.insert(-1, _seccion(TITULO_COPIAS, _seccion_copias(copiadas, alteradas, por_id)))

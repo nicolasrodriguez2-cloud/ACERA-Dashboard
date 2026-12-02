@@ -293,7 +293,7 @@ def test_confirmadas_tienen_su_linea_y_no_se_listan_como_distintas():
                   capacidades_distintas=[DISTINTAS[1]],
                   capacidades_confirmadas=[("P0001", "BESS Las Salinas", 200.0, 800.0)],
                   capacidades_por_corregir=[("P0003", "BESS Otro", 100.0, 80.0, 80.0)])
-    cuerpo = cuerpo_de(texto, resumen.TITULO_DISTINTAS, 3)
+    cuerpo = cuerpo_de(texto, resumen.TITULO_DISTINTAS, 2)
     assert cuerpo.count("P0001 BESS Las Salinas") == 1
     linea = next(l for l in cuerpo.splitlines() if "P0001" in l)
     assert "registro 200 MWh" in linea and "confirmado 800 MWh" in linea
@@ -306,9 +306,31 @@ def test_confirmadas_tienen_su_linea_y_no_se_listan_como_distintas():
         assert esperado in falta, esperado
 
 
-def test_solo_confirmadas_tambien_imprime_la_seccion():
+def test_solo_confirmadas_imprime_la_seccion_sin_numero_ni_introduccion_ni_ninguno():
     texto = armar([reg(1)], capacidades_confirmadas=[("P0001", "BESS Las Salinas", 200.0, 800.0)])
-    assert "## Capacidades distintas (mapa frente a registro) (1)" in texto
+    cuerpo = texto.split(f"## {resumen.TITULO_DISTINTAS}\n")[1].split("\n## ")[0]
+    assert f"## {resumen.TITULO_DISTINTAS} (" not in texto  # nada que necesite acción: sin (N)
+    assert "Ninguno" not in cuerpo and "MWh del mapa frente al del registro" not in cuerpo
+    assert "P0001 BESS Las Salinas" in cuerpo and "el mapa es correcto" in cuerpo
+
+
+def test_el_numero_de_la_seccion_cuenta_solo_lo_que_pide_accion():
+    texto = armar([reg(1)], capacidades_distintas=DISTINTAS,
+                  capacidades_confirmadas=[("P0003", "BESS Tres", 200.0, 800.0)] * 3,
+                  capacidades_por_corregir=[("P0004", "BESS Cuatro", 100.0, 80.0, 80.0)],
+                  capacidades_dos_filas=[("P0005", "BESS Cinco", 800.0, (("A", 100.0), ("B", 810.0)))])
+    assert f"## {resumen.TITULO_DISTINTAS} (4)" in texto
+
+
+def test_dos_filas_del_registro_se_listan_sin_comparar_cifras():
+    texto = armar([reg(1)], capacidades_dos_filas=[
+        ("P0005", "BESS Cinco", 800.0, (("BESS Cinco", 100.0), ("Otro `x`", 810.0)))])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_DISTINTAS, 1)
+    linea = next(l for l in cuerpo.splitlines() if "P0005" in l)
+    for esperado in ("P0005 BESS Cinco", "mapa 800 MWh", "dos filas del registro", "«BESS Cinco» 100 MWh",
+                     "«Otro \\`x\\`» 810 MWh", "sin comparar"):
+        assert esperado in linea, esperado
+    assert "razón" not in linea
 
 
 def test_los_nombres_de_las_capacidades_distintas_se_escapan():

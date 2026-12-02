@@ -1582,3 +1582,36 @@ def test_procesar_arma_la_potencia_instalada_desde_los_boletines(raiz, correr, m
     assert correr(raiz, "procesar")[0] == 0  # la segunda corrida ya no marca proyectos "nuevo"
     foto_1 = foto(raiz)
     assert correr(raiz, "procesar")[0] == 0 and foto(raiz) == foto_1  # idempotente
+
+
+def test_capacidades_distintas_compara_el_mwh_corregido_con_el_registro(raiz, correr):
+    """Epsilon: el mapa trae 0,5 MWh (error de unidad) y se corrige a 500."""
+    from acera import registro
+    con_error_de_unidad(raiz)
+    editar(raiz, "config/pais.json", '"tolerancia": 0.15', '"tolerancia": 0.15, '
+           f'"plantilla_url_reporte": "{URL_REPORTE.replace("octubre_2026", "{mes_nombre}_{anio}")}"')
+    assert correr(raiz, "procesar")[0] == 0
+
+    def con_registro_de(mwh: float) -> str:
+        registro._guardar(raiz, [registro.FilaRegistro(
+            mes="2026-10", nombre="Epsilon Almacenamiento", nombre_anterior="", grupo="Titular Epsilon",
+            region="Tarapacá", comuna="Pozo Almonte", mw=80.0, mwh=mwh, estado="construccion",
+            fecha_prevista="2027-03")])
+        assert correr(raiz, "procesar")[0] == 0
+        return leer(raiz, "docs/resumen-pr.md")
+
+    # sin corregir: 0,5 frente a 500 es un error de unidad, no una capacidad distinta
+    assert "Capacidades distintas" not in con_registro_de(500.0)
+    registrar_correccion(raiz, "P0005")  # 0,5 -> 500
+    assert "Capacidades distintas" not in con_registro_de(500.0)  # lo corregido ya coincide
+    md = con_registro_de(200.0)  # la corrección no cuadra con el registro: sigue visible
+    distintas = seccion(md, "Capacidades distintas (mapa frente a registro)")
+    assert "(1)" in distintas and "P0005 Epsilon Almacenamiento" in distintas
+    assert "mapa 500 MWh" in distintas and "registro 200 MWh" in distintas
+    assert "P0005" in seccion(md, "Capacidades corregidas (revisar)")
+
+
+def test_un_registro_con_mwh_cero_no_rompe_procesar(raiz, correr):
+    con_registro_distinto(raiz, mwh_registro=0.0)
+    assert correr(raiz, "procesar")[0] == 0
+    assert "Capacidades distintas" not in leer(raiz, "docs/resumen-pr.md")

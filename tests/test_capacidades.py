@@ -474,3 +474,36 @@ def test_confirmada_coincide_con_el_mapa_dentro_de_la_tolerancia():
     _, correctas, por_corregir = capacidades.separar_confirmadas(
         d, {"P0001": (None, 760.0)}, CONFIG_C)  # 760 frente a 800: 5 %
     assert len(correctas) == 1 and por_corregir == []
+
+
+@pytest.mark.parametrize("mwh_registro", [0.0, -5.0, float("nan"), float("inf")])
+def test_distintas_ignora_un_mwh_de_registro_invalido(mwh_registro):
+    mala = fila_reg("BESS Las Salinas", 170, mwh_registro)
+    assert distintas([mala], [P_SALINAS]) == []
+    assert capacidades.dos_filas([mala], [P_SALINAS], {}, CONFIG_C, HOY) == []
+
+
+def test_distintas_con_el_mwh_ya_corregido_solo_lista_lo_que_aun_difiere():
+    corregido_ok = proy("P0002", "BESS Copihue Nuevo", 20, 80, region="O'Higgins")
+    assert distintas([COPIHUE_REG], [corregido_ok]) == []  # corregido a 80 frente a 80: coincide
+    corregido_mal = proy("P0002", "BESS Copihue Nuevo", 20, 200, region="O'Higgins")
+    assert [x[:4] for x in distintas([COPIHUE_REG], [corregido_mal])] == [
+        ("P0002", "BESS Copihue Nuevo", 200.0, 80.0)]
+    sin_corregir = proy("P0002", "BESS Copihue Nuevo", 20, 0.08, region="O'Higgins")
+    assert distintas([COPIHUE_REG], [sin_corregir]) == []  # error de unidad aún sin corregir
+
+
+def test_dos_filas_del_registro_para_un_proyecto_se_listan_sin_comparar():
+    a = fila_reg("BESS Las Salinas", 100, 100)  # cruza por nombre
+    b = fila_reg("BESS Otro Parque Distinto", 100, 810)  # cruza por región, cifra y grupo
+    p = proy("P0001", "BESS Las Salinas", 200, 800)
+    grupos = {"Grupo Uno": ("titular",)}
+    assert capacidades.distintas([a, b], [p], grupos, CONFIG_C, HOY) == []  # sin cifra única
+    assert capacidades.dos_filas([a, b], [p], grupos, CONFIG_C, HOY) == [
+        ("P0001", "BESS Las Salinas", 800.0,
+         (("BESS Las Salinas", 100.0), ("BESS Otro Parque Distinto", 810.0)))]
+
+
+def test_dos_filas_no_lista_los_proyectos_de_una_sola_fila():
+    assert capacidades.dos_filas([SALINAS_REG, COPIHUE_REG], [P_SALINAS, P_COPIHUE], {},
+                                 CONFIG_C, HOY) == []

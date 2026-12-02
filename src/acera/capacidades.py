@@ -376,6 +376,29 @@ def errores_confirmadas(raiz: Path) -> list[str]:
 
 # --- capacidades distintas: mapa frente a registro ---------------------------------------------
 
+def _cruzados(registro: list[_registro.FilaRegistro], proyectos: list[Registro],
+              grupos: dict[str, tuple[str, ...]], config: dict, hoy: date
+              ) -> dict[str, list[_registro.FilaRegistro]]:
+    """{id del proyecto: filas del último mes del registro que cruzan con él}, con la regla de
+    `cruces.evaluar` (cada fila con su propio nombre; nada se guarda). Una fila cuyo nombre se
+    repite en el mes es ambigua y no cruza. Filas con MWh que no es un número positivo no entran."""
+    if not registro:
+        return {}
+    ultimo = max(f.mes for f in registro)
+    filas: dict[str, list[_registro.FilaRegistro]] = {}
+    for f in registro:
+        if f.mes == ultimo:
+            filas.setdefault(f.nombre, []).append(f)
+    cruzados: dict[str, list[_registro.FilaRegistro]] = {}
+    for nombre, mismas in filas.items():
+        if len(mismas) > 1 or not math.isfinite(mismas[0].mwh) or mismas[0].mwh <= 0:
+            continue
+        c = _cruces.evaluar(nombre, registro, proyectos, grupos, config, hoy)
+        if not isinstance(c, str) and c.mes_registro == ultimo:
+            cruzados.setdefault(c.id_proyecto, []).append(mismas[0])
+    return cruzados
+
+
 def distintas(registro: list[_registro.FilaRegistro], proyectos: list[Registro],
               grupos: dict[str, tuple[str, ...]], config: dict,
               hoy: date) -> list[tuple[str, str, float, float, float]]:
@@ -385,27 +408,15 @@ def distintas(registro: list[_registro.FilaRegistro], proyectos: list[Registro],
     correcciones o como sospechas). De mayor a menor distancia entre las cifras.
 
     Cada fila del último mes se evalúa con su propio nombre y la misma regla que `cruces.evaluar`
-    (un cruce fuerte por nombre basta; nada se guarda). Un proyecto al que llegan dos filas, o una
-    fila ambigua, no se compara: no hay una cifra única del registro. Los proyectos retirados o sin
-    MWh no entran."""
-    if not registro:
-        return []
+    (un cruce fuerte por nombre basta; nada se guarda). `proyectos` trae el MWh que se quiere
+    comparar: con el MWh ya corregido, un proyecto corregido sale de la lista cuando coincide con el
+    registro. Un proyecto al que llegan dos filas no se compara (ver `dos_filas`), y una fila
+    ambigua o con un MWh que no es un número positivo no cruza. Los proyectos retirados o sin MWh no
+    entran."""
     tolerancia = config["tolerancia"]
-    ultimo = max(f.mes for f in registro)
-    filas = {}
-    for f in registro:
-        if f.mes == ultimo:
-            filas.setdefault(f.nombre, []).append(f)
     por_id = {p.id: p for p in proyectos}
-    cruzados: dict[str, list[_registro.FilaRegistro]] = {}
-    for nombre, mismas in filas.items():
-        if len(mismas) > 1:
-            continue
-        c = _cruces.evaluar(nombre, registro, proyectos, grupos, config, hoy)
-        if not isinstance(c, str) and c.mes_registro == ultimo:
-            cruzados.setdefault(c.id_proyecto, []).append(mismas[0])
     salida = []
-    for id_, lista in cruzados.items():
+    for id_, lista in _cruzados(registro, proyectos, grupos, config, hoy).items():
         p = por_id[id_]
         if len(lista) != 1 or p.retirado or not p.mwh or p.mwh <= 0:
             continue
@@ -416,6 +427,19 @@ def distintas(registro: list[_registro.FilaRegistro], proyectos: list[Registro],
             continue  # error de unidad: va como corrección o como sospecha
         salida.append((id_, p.nombre, p.mwh, mwh_registro, p.mwh / mwh_registro))
     return sorted(salida, key=lambda s: (-abs(math.log(s[4])), s[0]))
+
+
+def dos_filas(registro: list[_registro.FilaRegistro], proyectos: list[Registro],
+              grupos: dict[str, tuple[str, ...]], config: dict, hoy: date
+              ) -> list[tuple[str, str, float | None, tuple[tuple[str, float], ...]]]:
+    """(id, nombre, MWh del mapa, ((nombre de la fila, MWh), ...)) de los proyectos vigentes a los
+    que cruzan dos o más filas del último mes del registro. `distintas` no los compara (no hay una
+    cifra única del registro y no se suman); el PR los lista para que la persona dueña los mire."""
+    por_id = {p.id: p for p in proyectos}
+    salida = [(id_, por_id[id_].nombre, por_id[id_].mwh, tuple((f.nombre, f.mwh) for f in lista))
+              for id_, lista in _cruzados(registro, proyectos, grupos, config, hoy).items()
+              if len(lista) > 1 and not por_id[id_].retirado]
+    return sorted(salida, key=lambda s: s[0])
 
 
 def separar_confirmadas(distintas_: list[tuple[str, str, float, float, float]],

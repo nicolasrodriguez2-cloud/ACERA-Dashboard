@@ -290,23 +290,24 @@ def _cruces_del_pr(raiz: Path, config: dict, regs_crudos: list[Registro],
             cruces.ya_no_se_sostienen(raiz, filas, regs_crudos, grupos, config))
 
 
-def _capacidades_del_pr(raiz: Path, config: dict, regs_crudos: list[Registro],
-                        aplicadas: list[capacidades.Correccion], hoy: date) -> tuple[list, list, list]:
-    """(distintas, confirmadas correctas, confirmadas por corregir) para "Capacidades distintas":
-    el mapa crudo frente al último mes del registro (`capacidades.distintas`) y lo que la persona
-    dueña confirmó en `datos/capacidades_confirmadas.csv` (`capacidades.separar_confirmadas`). Los
-    proyectos con una corrección aplicada ya salen en "Capacidades corregidas" y no se repiten.
-    Un archivo dañado detiene la corrida con un mensaje claro."""
+def _capacidades_del_pr(raiz: Path, config: dict, regs: list[Registro],
+                        hoy: date) -> tuple[list, list, list, list]:
+    """(distintas, confirmadas correctas, confirmadas por corregir, cruzadas por dos filas) para
+    "Capacidades distintas": el MWh del mapa YA CORREGIDO (`regs`, lo que devuelve `_corregir`)
+    frente al último mes del registro (`capacidades.distintas`) y lo que la persona dueña confirmó en
+    `datos/capacidades_confirmadas.csv` (`capacidades.separar_confirmadas`). Un proyecto corregido
+    sale de la lista cuando el valor corregido ya coincide con el registro; un error de unidad sin
+    corregir tampoco entra (lo cubren las sospechas). Un archivo dañado detiene la corrida con un
+    mensaje claro."""
     filas = o_error("datos/registro_ministerio.csv", lambda: registro.cargar(raiz))
     confirmadas = o_error("datos/capacidades_confirmadas.csv",
                           lambda: capacidades.cargar_confirmadas(raiz))
     if not filas:
-        return [], [], []
+        return [], [], [], []
     grupos = o_error("datos/grupos.csv", lambda: cruces.cargar_grupos(raiz))
-    corregidos = {c.id_proyecto for c in aplicadas}
-    distintas = [d for d in capacidades.distintas(filas, regs_crudos, grupos, config, hoy)
-                 if d[0] not in corregidos]
-    return capacidades.separar_confirmadas(distintas, confirmadas, config)
+    distintas = capacidades.distintas(filas, regs, grupos, config, hoy)
+    return (*capacidades.separar_confirmadas(distintas, confirmadas, config),
+            capacidades.dos_filas(filas, regs, grupos, config, hoy))
 
 
 def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[Registro],
@@ -322,16 +323,16 @@ def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[R
 
     `ent` y `regs` ya traen el MWh corregido (`_corregir`); `pares` es `fila -> id`, y `aplicadas`
     y `obsoletas` son las correcciones de capacidad que sí y que ya no se aplican. `regs_crudos`
-    es el mapa sin corregir: con él se re-evalúan los cruces de nombres (como al guardarlos) y se
-    comparan los MWh del mapa con los del registro del Ministerio.
+    es el mapa sin corregir: con él se re-evalúan los cruces de nombres (como al guardarlos). Los
+    MWh de `regs` (ya corregidos) son los que se comparan con el registro del Ministerio.
     """
     umbral = ent.config["umbral_mwh"]
     pendientes = generar_pendientes(regs, ent.publicos, cmp, hoy, umbral,
                                     orden_estados=ent.config["estados"])
     copiadas, alteradas = filas_con_copia(raiz, ent.publicos)
     cruces_nuevos, cruces_perdidos = _cruces_del_pr(raiz, ent.config, regs_crudos, hoy)
-    distintas, confirmadas_ok, por_corregir = _capacidades_del_pr(
-        raiz, ent.config, regs_crudos, aplicadas, hoy)
+    distintas, confirmadas_ok, por_corregir, dos_filas = _capacidades_del_pr(
+        raiz, ent.config, regs, hoy)
     texto = resumen_pr(
         hoy, regs=regs, cmp=cmp, revividos=revividos, sin_asociar=ens.sin_asociar,
         discrepancias=ens.discrepancias, pendientes=pendientes, avisos=avisos,
@@ -342,7 +343,7 @@ def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[R
         sospechas=capacidades.sospechas(ent.filas, pares, aplicadas, ent.config),
         cruces_nuevos=cruces_nuevos, cruces_perdidos=cruces_perdidos,
         capacidades_distintas=distintas, capacidades_confirmadas=confirmadas_ok,
-        capacidades_por_corregir=por_corregir)
+        capacidades_por_corregir=por_corregir, capacidades_dos_filas=dos_filas)
     return pendientes, texto
 
 
