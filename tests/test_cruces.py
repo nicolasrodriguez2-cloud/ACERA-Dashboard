@@ -302,3 +302,68 @@ def test_cli_cruzar_nombres_sin_datos_sale_con_2(tmp_path, capsys):
     assert main(["cruzar-nombres", "--nombre", "Aurora", "--raiz", str(tmp_path)]) == 2
     assert main(["cruzar-nombres", "--nombre", "Aurora", "--region", "Narnia",
                  "--raiz", str(tmp_path)]) == 2
+
+
+# --- ronda de arreglos: ordinales frente al mapa y bordes de la regla -------------------------
+
+def _enel(nombre, mwh=400.0, id="P1", region="Arica y Parinacota", titular="Enel Green Power SpA",
+          estado="En Operación"):
+    return proyecto(id, nombre, titular, region, mwh, estado=estado)
+
+
+def _reg_enel(nombre, mwh=400, region="Arica y Parinacota"):
+    return fila(nombre, "Enel Green Power", region, "Arica", mwh)
+
+
+def test_ordinal_del_registro_frente_al_mapa_no_se_mezcla():
+    # registro sin ordinal, mapa con ordinal: misma región, mismo MWh, mismo grupo
+    assert evaluar("BESS Arica", [_reg_enel("BESS Arica")],
+                   [_enel("BESS Arica II")]) == "sin_candidato"
+    # y al revés
+    assert evaluar("BESS Arica II", [_reg_enel("BESS Arica II")],
+                   [_enel("BESS Arica")]) == "sin_candidato"
+    assert evaluar("BESS Arica II", [_reg_enel("BESS Arica II")],
+                   [_enel("BESS Arica III")]) == "sin_candidato"
+    # el ordinal correcto sigue cruzando y la otra etapa no bloquea
+    c = evaluar("BESS Arica II", [_reg_enel("BESS Arica II")],
+                [_enel("BESS Arica"), _enel("BESS Arica II", id="P2")])
+    assert isinstance(c, cruces.Cruce) and c.id_proyecto == "P2"
+
+
+def test_mismo_nombre_en_dos_proyectos_de_la_misma_region():
+    mapa = [_enel("BESS Arica"), _enel("BESS Arica", id="P2")]
+    assert evaluar("BESS Arica", [_reg_enel("BESS Arica")], mapa) == "candidatos_multiples"
+
+
+def test_proyecto_retirado_no_cruza():
+    retirado = _enel("BESS Arica")
+    retirado.retirado = True
+    assert evaluar("BESS Arica", [_reg_enel("BESS Arica")], [retirado]) == "sin_candidato"
+
+
+def test_mismo_nombre_en_otra_region_no_cruza():
+    mapa = [_enel("BESS Arica", region="Tarapacá")]
+    assert evaluar("BESS Arica", [_reg_enel("BESS Arica")], mapa) == "sin_candidato"
+
+
+def test_mwh_sin_grupo_es_anclas_insuficientes():
+    mapa = [_enel("BESS Cóndor Austral", titular="Otra Empresa SpA")]
+    assert evaluar("BESS Arica", [_reg_enel("BESS Arica")], mapa) == "anclas_insuficientes"
+
+
+@pytest.mark.parametrize("mwh_mapa,ancla", [(1.14, "mwh_unidad"), (1.16, None), (0.86, "mwh_unidad"),
+                                           (0.84, None), (1.0, "mwh_unidad")])
+def test_borde_de_la_razon_por_mil(mwh_mapa, ancla):
+    # registro 1000 MWh: el mapa en GWh vale 0,001 +-15 % (0,85 a 1,15)
+    reg = [fila("BESS Atlas Sur", "Atlas", "Atacama", "Copiapó", 1000)]
+    mapa = [proyecto("P0900", "BESS Otro Nombre", "Atlas Chile SpA", "Atacama", mwh_mapa)]
+    c = evaluar("Atlas Sur", reg, mapa)
+    if ancla is None:
+        assert c == "sin_candidato"
+    else:
+        assert isinstance(c, cruces.Cruce) and c.anclas == ("region", ancla, "grupo")
+
+
+def test_nombre_generico_no_cruza_exige_sin_registro():
+    reg = REGISTRO + [fila("BESS Solar Norte", "Atlas", "Atacama", "Copiapó", 200)]
+    assert evaluar("Solar Norte", reg) == "sin_registro"

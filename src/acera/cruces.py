@@ -113,6 +113,13 @@ def _coincide(buscado: frozenset[str], otro: frozenset[str], config: dict) -> bo
     return {p for p in buscado if _es_ordinal(p)} == {p for p in otro if _es_ordinal(p)}
 
 
+def _ordinal_en_conflicto(a: frozenset[str], b: frozenset[str], config: dict) -> bool:
+    """Mismas palabras distintivas (al menos una en común) pero ordinales distintos: otra etapa
+    del mismo nombre ("BESS Arica" frente a "BESS Arica II"), nunca el mismo proyecto."""
+    return ({p for p in a if _es_ordinal(p)} != {p for p in b if _es_ordinal(p)}
+            and bool(_distintivas(a, config) & _distintivas(b, config)))
+
+
 # --- cifras y grupos ---------------------------------------------------------------------------
 
 def _cerca(valor: float | None, ref: float, tolerancia: float) -> bool:
@@ -225,8 +232,9 @@ def _buscar(nombre: str, registro: list[FilaRegistro], proyectos: list[Registro]
             a3 = "mwh"
         elif p.mwh and _cerca(p.mwh * 1000, fila.mwh, tol):
             a3 = "mwh_unidad"
-        if a1 or a3:
-            candidatos.append((p, a1, a3))
+        if not (a1 or a3) or _ordinal_en_conflicto(nombre_nucleo(p.nombre, config), nucleo, config):
+            continue
+        candidatos.append((p, a1, a3))
     if not candidatos:
         return "sin_candidato"
     if len(candidatos) > 1:
