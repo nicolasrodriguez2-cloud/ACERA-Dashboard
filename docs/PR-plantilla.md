@@ -5,6 +5,10 @@ la Action lo usa como cuerpo del PR `datos/AAAA-MM`. Si `procesar` o `validar` f
 problema en los datos, el CLI imprime el texto de la segunda plantilla (sin escribir nada en el
 repo) y la Action lo publica como Issue con la etiqueta `alerta-dashboard`.
 
+Entradas mensuales de la persona dueña: el CSV del mapa en `entrada/`, los boletines en
+`entrada/boletines/` y el "Reporte de proyectos" del Ministerio (PDF, con el mes en español y el
+año en el nombre) en `entrada/ministerio/`.
+
 Los títulos de cada plantilla están definidos en `src/acera/resumen.py` (`TITULOS` y
 `TITULOS_ALERTA`); una prueba exige que este documento los nombre todos.
 
@@ -59,6 +63,38 @@ Calificación; dentro de cada etapa de mayor a menor MWh).
 
 - Pxxxx Nombre · Titular · Región · N MWh
 
+## Capacidades corregidas (revisar) (N)
+
+Solo aparece si hay correcciones de MWh (`datos/correcciones_mwh.csv`). El mapa no se toca: el
+dashboard usa el MWh corregido y el resumen muestra antes, después, factor, fuente y cita.
+
+- Pxxxx Nombre · antes N MWh (N h) → después N MWh (N h) · ×1000 · fuente: tipo, URL · cita: «…»
+- Pxxxx Nombre · corrección de N MWh a N MWh: **no se aplica** (el mapa cambió: ahora trae N MWh, o
+  ya corregido en el mapa); revisa si hay que borrarla de datos/correcciones_mwh.csv
+
+## Sospechas sin confirmar (N)
+
+Solo aparece si hay proyectos con duración (MWh / MW) fuera de lo plausible y sin corrección
+registrada. Quedan a la espera de una fuente (`corregir-capacidad`).
+
+- Pxxxx Nombre · N MWh · duración N h
+
+## Cruces nuevos (revisar) (N)
+
+Solo aparece si este mes `cruzar-nombres` unió un nombre comercial con un proyecto del mapa a
+través del reporte del Ministerio (`datos/cruces.csv`). Un cruce débil coincide solo por región,
+cifra y grupo; «estado distinto» marca que el mapa y el registro no están en la misma etapa.
+
+- «Nombre comercial» → Pxxxx Nombre · anclas: … · fuerza: fuerte|debil · fuente: URL · registro: «…»
+
+## Cruces que ya no se sostienen (N)
+
+Solo aparece si un cruce guardado ya no cumple con el registro y el mapa de ahora. No se tocó
+ninguna fila de proveedor: la persona dueña decide si lo quita de `datos/cruces.csv`.
+
+- «Nombre comercial» → Pxxxx Nombre (cruzado el AAAA-MM-DD con «Nombre del registro» del registro
+  de AAAA-MM): **ya no se sostiene**
+
 ## Avisos de los datos (N)
 
 - Estado desconocido «X» en N proyecto(s) del CSV (no está en `estados` de config/pais.json)
@@ -102,6 +138,10 @@ Notas:
   `datos/fuentes/`; si la copia es inválida (cabecera, https, via, fecha, texto vacío o grande, o
   `sha256_texto` que no coincide) la fila sale con "copia alterada: no verificable", y `validar`
   falla además si hay una copia inválida o un mes con más copias que `tope_copias_mes`.
+- "Capacidades corregidas (revisar)", "Sospechas sin confirmar", "Cruces nuevos (revisar)" y
+  "Cruces que ya no se sostienen" son condicionales como "Fuentes archivadas": no están en
+  `TITULOS`, llevan número de elementos y, si no hay ninguno, no se imprimen. Van entre
+  "Proyectos grandes sin proveedor" y "Avisos de los datos".
 - La última línea es siempre `N pendientes por investigar`; la Action la repite en un
   comentario del PR.
 

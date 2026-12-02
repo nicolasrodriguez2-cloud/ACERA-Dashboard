@@ -433,3 +433,15 @@ def test_archivar_fuente_no_ofrece_fecha_en_ninguna_doc():
         for linea in ruta.read_text(encoding="utf-8").splitlines():
             if "archivar-fuente" in linea:
                 assert "--fecha" not in linea, (ruta.name, linea)
+
+
+def test_skill_enlaza_cruces_y_capacidades():
+    """El flujo de cruces y correcciones de capacidad vive en un archivo aparte (la skill está al tope)."""
+    texto = SKILL.read_text(encoding="utf-8")
+    assert "referencias/cruces-y-capacidades.md" in texto
+    ref = CARPETA / "referencias" / "cruces-y-capacidades.md"
+    assert ref.is_file()
+    contenido = ref.read_text(encoding="utf-8")
+    assert "cruzar-nombres" in contenido and "corregir-capacidad" in contenido
+    assert "Oasis de Atacama" in contenido and "entrada/ministerio/" in contenido
+    assert len(texto.splitlines()) <= 270

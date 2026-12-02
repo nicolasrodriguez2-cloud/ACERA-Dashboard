@@ -1,6 +1,6 @@
 # Puente de nombres: del nombre de la prensa al proyecto del mapa
 
-Fecha: 2026-12-02. Estado: borrador para aprobación. Amplía el diseño base
+Fecha: 2026-12-02. Estado: Implementado (secciones 1 a 4 y 6; la sección "Capacidades distintas" del PR queda para su tarea propia). Amplía el diseño base
 (`2026-11-30-dashboard-bess-chile-design.md`); no cambia nada de lo ya aprobado salvo lo que se
 dice en "Reglas que cambian".
 
@@ -124,8 +124,12 @@ la fuente que lo cita. Candidatos: todos los proyectos del mapa.
     registro está en 0,001 ±15 %; eso es un error de unidad, y se avisa);
   - A4 grupo: el titular del mapa contiene el grupo del registro, o una palabra distintiva del
     grupo, o está en `datos/grupos.csv` (por ejemplo prefijo "GR " = Grenergy).
-- Pasa solo si hay un único candidato y cumple (A1 y A2) o (A2 y A3 y A4). Con dos o más
-  candidatos no pasa nada (decisión mía; "débil" no significa "ambiguo"). Es "fuerte" si cumple A1 y
+- Candidatos: proyectos de la misma región con A1 o A3. Regla de desempate (R8): si exactamente un
+  candidato tiene A1, gana aunque otros solo coincidan por cifra (una coincidencia casual de MWh no
+  hace ambiguo un nombre idéntico); con 2 o más con A1 no cruza nada; y sin A1, con 2 o más que
+  coinciden solo por cifra, tampoco cruza nada.
+- Pasa solo si queda un único candidato y cumple (A1 y A2) o (A2 y A3 y A4). Con dos o más
+  candidatos del mismo nivel no pasa nada (decisión mía; "débil" no significa "ambiguo"). Es "fuerte" si cumple A1 y
   A2, o A2, A3 y A4 con A4 por grupo conocido; es "débil" si A4 es solo por una palabra del
   nombre. Se agrega la marca "estado distinto" cuando el mapa y el registro no están en la misma
   etapa.
@@ -181,7 +185,8 @@ error de factor 1000 (el mapa trae GWh donde debería haber MWh). Monte Águila 
   fuente que `verificar-datos` no pueda verificar.
 - Aplicación: `procesar` y `render` reemplazan el MWh del proyecto solo si el MWh actual del mapa es
   igual a `mwh_mapa` guardado. Si ACERA ya corrigió el mapa, la corrección sobra: no se aplica y
-  sale en el PR como "ya no hace falta". Así nunca se corrige dos veces.
+  sale en el PR como "no se aplica" ("el mapa cambió: ahora trae N MWh" o "ya corregido en el mapa").
+  Así nunca se corrige dos veces.
 - Efecto: los números del dashboard, el orden de `pendientes.json` y los totales usan el MWh
   corregido. El PR muestra "Capacidades corregidas (revisar)" con antes, después, fuente y cita, y
   "Sospechas sin confirmar".
