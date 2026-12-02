@@ -146,3 +146,19 @@
 - [ ] **Step 3: Implement.** La tabla de proyectos muestra el MWh con el símbolo "†" pegado y el texto de `notaCorreccion` como `title` y en el pie de la tabla ("† Capacidad corregida respecto al mapa de ACERA; ver nota al pasar el cursor"); el símbolo solo aparece en proyectos corregidos. Sin datos internos nuevos: la versión sin interno lleva la misma marca.
 - [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
 - [ ] **Step 5: Commit** `git add -A src plantilla tests && git commit -m "dashboard: marca de valor corregido con el MWh del mapa y la fuente"`.
+
+### Task 7: Sección "Capacidades distintas" del resumen del PR
+
+**Files:**
+- Modify: `src/acera/resumen.py`, `src/acera/pipeline.py` (`_pendientes_y_resumen` pasa el registro y los proyectos), `src/acera/capacidades.py` (función de comparación)
+- Test: `tests/test_resumen.py`, `tests/test_capacidades.py`
+
+**Interfaces:**
+- Consumes: `registro.cargar`, `cruces.evaluar` (o `cruces.cargar`), `identidad.Registro`.
+- Produces: `capacidades.distintas(registro: list[FilaRegistro], proyectos: list[Registro], grupos: dict, config: dict, hoy: date) -> list[tuple[str, str, float, float, float]]` (id, nombre, MWh del mapa, MWh del registro, razón mapa/registro) para los proyectos que cruzan con el registro del mes más reciente y cuyo MWh del mapa difiere más de `config["tolerancia"]` y NO es un error de unidad ×1000 (esos ya salen como corregidos o como sospechas); sección condicional "Capacidades distintas (mapa frente a registro)" en el resumen, fuera de `TITULOS`, con id, nombre, MWh del mapa, MWh del registro y la razón; sin cambios en el dashboard.
+
+- [ ] **Step 1: Write the failing tests:** `test_distintas_lista_las_salinas_y_copihue` (mapa 800 frente a registro 200 → razón 4,0; mapa 100 frente a registro 80 → razón 1,25), `test_distintas_ignora_error_de_unidad` (3,01 frente a 3010 no aparece), `test_distintas_ignora_los_que_no_cruzan`, `test_distintas_usa_el_mes_mas_reciente`, `test_resumen_lista_capacidades_distintas_y_no_sale_vacia`.
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_capacidades.py tests/test_resumen.py -q` → FAIL.
+- [ ] **Step 3: Implement** `distintas` y la sección (tope `MAX_LISTA`, respeta `MAX_CARACTERES`).
+- [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A src tests && git commit -m "resumen del PR: capacidades distintas entre el mapa y el registro"`.
