@@ -288,6 +288,18 @@ def _con_estado(raiz, proyectos):
     escribir_estado(raiz / "estado", proyectos)
 
 
+def test_misma_cita_compara_el_mwh_como_numero_y_el_resto_como_texto():
+    base = "BESS X | G | Tarapacá | Pozo Almonte | 3,01 MWh"
+    assert cruces.misma_cita(base, base)
+    assert cruces.misma_cita(base, base.replace("3,01 MWh", "3,010 MWh"))
+    assert cruces.misma_cita(base, base.replace(" | ", "  |  "))  # espacios de más
+    assert cruces.misma_cita("A | B | C | D | 3.010 MWh", "A | B | C | D | 3010 MWh")
+    assert not cruces.misma_cita(base, base.replace("3,01 MWh", "3,02 MWh"))
+    assert not cruces.misma_cita(base, base.replace("Tarapacá", "Atacama"))
+    assert not cruces.misma_cita(base, "algo que no es una línea del registro")
+    assert cruces.misma_cita("texto  libre", "texto libre")  # sin la forma de línea: por texto
+
+
 def test_errores_id_inexistente_fuerza_y_columnas(tmp_path):
     _con_estado(tmp_path, MAPA)
     assert cruces.errores(tmp_path) == []  # sin cruces.csv
@@ -375,26 +387,63 @@ def test_errores_nombre_comercial_con_saltos_de_linea_o_control(tmp_path):
         ruta.write_text(salida.getvalue(), encoding="utf-8")
 
 
-def test_errores_un_cruce_debil_editado_a_fuerte_se_detecta(tmp_path):
+def test_errores_un_cruce_debil_editado_a_fuerte_no_bloquea_pero_no_cuenta(tmp_path):
+    """R13: la fuerza guardada puede derivar, así que `validar` no la juzga; pero los consumidores
+    solo usan la fuerza de HOY (`vigentes`), así que editar el CSV no sube un cruce débil."""
     ruta = _cruces_en_disco(tmp_path, "Observatorio del Verano")
     assert ",debil," in ruta.read_text(encoding="utf-8")
     _editar(ruta, ",debil,", ",fuerte,")
-    assert any("fuerza" in e and "P0806" in e for e in cruces.errores(tmp_path))
+    assert cruces.errores(tmp_path) == []
+    assert [(c.id_proyecto, c.fuerza) for c in cruces.vigentes_de(tmp_path)] == [("P0806", "debil")]
 
 
-def test_errores_un_cruce_inventado_que_no_cruza_se_detecta(tmp_path):
-    """La fila de la finding: "Bolero **x**" -> P0083, con otro nombre de registro y datos falsos."""
+def test_errores_con_el_ancla_nombre_la_fuerza_debe_ser_fuerte(tmp_path):
+    """Lo único de la fuerza que no deriva: el nombre idéntico siempre es fuerte."""
+    ruta = _cruces_en_disco(tmp_path, "BESS Elena Fase I")
+    assert "nombre" in cruces.cargar(tmp_path)[0].anclas
+    _editar(ruta, ",fuerte,", ",debil,")
+    assert any("ancla nombre" in e and "fuerte" in e for e in cruces.errores(tmp_path))
+
+
+def test_errores_un_cruce_inventado_que_no_cruza_no_bloquea_pero_no_cuenta(tmp_path):
+    """La fila de la finding: "Bolero **x**" -> P0083, con otro nombre de registro y datos falsos.
+    Cita y nombre_registro sí están en el registro, así que `validar` no puede distinguirla de una
+    deriva; lo que importa es que ningún consumidor la cuente (`vigentes`)."""
     ruta = _cruces_en_disco(tmp_path, "Aurora")
     linea = ("P0098,Bolero **x**,BESS Elena Fase I,nombre;region,fuerte,0,2026-10,"
              f"{cruces._url_fuente(CONFIG, '2026-10')},{cruces._cita(ELENA)},2026-12-02\n")
     ruta.write_text(ruta.read_text(encoding="utf-8") + linea, encoding="utf-8")
-    assert any("Bolero" in e and "cruz" in e for e in cruces.errores(tmp_path))
+    assert cruces.errores(tmp_path) == []
+    assert [c.nombre_comercial for c in cruces.vigentes_de(tmp_path)] == ["Aurora"]
+    assert [c.nombre_comercial for c in
+            cruces.ya_no_se_sostienen(tmp_path, REGISTRO, MAPA, GRUPOS, CONFIG)] == ["Bolero **x**"]
 
 
-def test_errores_un_cruce_fuerte_que_hoy_evalua_debil_o_a_otro_proyecto(tmp_path):
+def test_errores_un_cruce_que_hoy_lleva_a_otro_proyecto_no_bloquea_pero_no_cuenta(tmp_path):
     ruta = _cruces_en_disco(tmp_path, "Aurora")
     _editar(ruta, "P0099,", "P0098,")  # el nombre cruza P0099, no P0098
-    assert any("P0098" in e and "cruz" in e for e in cruces.errores(tmp_path))
+    assert cruces.errores(tmp_path) == []
+    assert cruces.vigentes_de(tmp_path) == []
+    assert [c.id_proyecto for c in
+            cruces.ya_no_se_sostienen(tmp_path, REGISTRO, MAPA, GRUPOS, CONFIG)] == ["P0098"]
+
+
+def test_errores_nombre_registro_o_cita_que_no_estan_en_el_registro_si_bloquean(tmp_path):
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    _editar(ruta, ",BESS Estela,", ",BESS Inventado,")
+    assert any("nombre_registro" in e and "Inventado" in e for e in cruces.errores(tmp_path))
+
+
+def test_con_deriva_informa_el_cambio_de_anclas_sin_bloquear(tmp_path):
+    """Si ACERA mueve el MWh del mapa, el cruce sigue al mismo proyecto con otras anclas: va al PR."""
+    ruta = _cruces_en_disco(tmp_path, "BESS Elena Fase I")
+    assert cruces.con_deriva(tmp_path, REGISTRO, MAPA, GRUPOS, CONFIG) == []
+    cambiado = [proyecto("P0098", "BESS Elena Fase I", "Solar Elena SpA", "Antofagasta", 3010.0)
+                if p is P_ELENA else p for p in MAPA]
+    deriva = cruces.con_deriva(tmp_path, REGISTRO, cambiado, GRUPOS, CONFIG)
+    assert [c.id_proyecto for c, _ in deriva] == ["P0098"] and "anclas" in deriva[0][1]
+    assert cruces.errores(tmp_path) == []
+    assert ruta.is_file() and len(cruces.cargar(tmp_path)) == 1
 
 
 def test_errores_grupos_csv_por_linea(tmp_path):

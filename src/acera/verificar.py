@@ -18,14 +18,15 @@ descarga en vivo funcionó, y una copia inválida o con el texto alterado es un 
 
 Nombres comerciales: `datos/cruces.csv` (ver `cruces.py`) enlaza un nombre de la prensa con un
 proyecto del mapa. Ese nombre vale como nombre del proyecto en `verificar_fila` solo para ese
-proyecto (`nombres_extra`); nunca se agrega a los `conocidos` de los demás.
+proyecto (`nombres_extra`); nunca se agrega a los `conocidos` de los demás. Solo valen los cruces
+que hoy re-evalúan al mismo proyecto (`cruces.vigentes`), no los guardados tal cual.
 
 Correcciones de capacidad: las filas de `datos/correcciones_mwh.csv` se verifican igual que las de
 proveedor (descarga en vivo, copia archivada solo si robots.txt bloquea): la cita aparece en la
 fuente, nombra al proyecto (su nombre, un alias o un nombre comercial con cruce) y trae una cifra
 de MWh igual al `mwh_corregido` (±`tolerancia_cifras`, con "1.300 MWh", "3,01 GWh"...). Una corrección
 `oficial` cuya fuente es el reporte del Ministerio no se descarga: su cita debe ser una línea de
-`datos/registro_ministerio.csv` del mes de la URL, con el MWh que se corrige y un cruce fuerte
+`datos/registro_ministerio.csv` del mes de la URL, con el MWh que se corrige y un cruce que hoy re-evalúa fuerte
 entre esa línea y el proyecto.
 """
 import math
@@ -324,10 +325,12 @@ def verificar_registro(c: Correccion, mes: str, filas: list[_registro.FilaRegist
                        encontrados: list[cruces.Cruce], tolerancia: float) -> list[str]:
     """Fallos de una corrección `oficial` cuya fuente es el reporte del Ministerio de `mes`: la
     cita debe ser la línea de una fila de `datos/registro_ministerio.csv` de ese mes, su MWh debe
-    estar a ±`tolerancia` del `mwh_corregido`, y `datos/cruces.csv` debe tener un cruce fuerte
-    entre esa misma línea (su `cita`, no solo el nombre: dos filas pueden llamarse igual) y el
-    proyecto. No usa la red."""
-    fila = next((f for f in filas if f.mes == mes and cruces._cita(f) == c.cita), None)
+    estar a ±`tolerancia` del `mwh_corregido`, y debe haber un cruce fuerte entre esa misma línea
+    (su `cita`, no solo el nombre: dos filas pueden llamarse igual) y el proyecto. `encontrados`
+    son los cruces VIGENTES (`cruces.vigentes`: fuerza y anclas de hoy), no los guardados: uno
+    guardado "fuerte" que hoy es débil no cuenta. No usa la red."""
+    fila = next((f for f in filas if f.mes == mes and cruces.misma_cita(cruces._cita(f), c.cita)),
+                None)
     if fila is None:
         return [f"la cita no es una línea del reporte de {mes} en datos/registro_ministerio.csv "
                 "(falta ese mes o esa línea, o cambió)"]
@@ -336,7 +339,7 @@ def verificar_registro(c: Correccion, mes: str, filas: list[_registro.FilaRegist
         fallos.append(f"el MWh del registro ({capacidades.formato(fila.mwh)}) no coincide con "
                       f"mwh_corregido ({capacidades.formato(c.mwh_corregido)}; ±{tolerancia:.0%})")
     if not any(k.id_proyecto == c.id_proyecto and k.fuerza == "fuerte" and k.mes_registro == mes
-               and k.cita == c.cita for k in encontrados):
+               and cruces.misma_cita(k.cita, c.cita) for k in encontrados):
         fallos.append(f"no hay un cruce fuerte en datos/cruces.csv entre {c.id_proyecto} y la "
                       f"línea «{fila.nombre}» del registro de {mes}")
     return fallos
@@ -399,7 +402,8 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: Text
     alias = o_error("datos/alias.csv",
                     lambda: Alias.cargar(ruta_alias) if ruta_alias.is_file() else Alias({}))
     todas_correcciones = o_error("datos/correcciones_mwh.csv", lambda: capacidades.cargar(raiz))
-    todos_cruces = o_error("datos/cruces.csv", lambda: cruces.cargar(raiz))
+    # solo cuentan los cruces que HOY re-evalúan al mismo proyecto (con la fuerza de hoy)
+    todos_cruces = o_error("datos/cruces.csv", lambda: cruces.vigentes_de(raiz))
     comerciales: dict[str, set[str]] = {}  # id -> sus nombres comerciales (solo valen para él)
     for k in todos_cruces:
         comerciales.setdefault(k.id_proyecto, set()).add(k.nombre_comercial)
@@ -480,8 +484,12 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: Text
             fallos.append(f"{etiqueta}: el proyecto no está en estado/proyectos.csv; "
                           f"no se puede verificar ({c.fuente_url})")
             continue
-        mes = cruces.mes_de_url(config, c.fuente_url) if c.tipo_fuente == "oficial" else None
+        mes = cruces.mes_de_url(config, c.fuente_url)
         if mes is not None:  # el reporte del Ministerio: se comprueba contra el registro local
+            if c.tipo_fuente != "oficial":
+                fallos.append(f"{etiqueta}: la URL es la del reporte del Ministerio, "
+                              f"tipo_fuente debe ser oficial (dice {c.tipo_fuente}) "
+                              f"({c.fuente_url})")
             fallos += [f"{etiqueta}: {f} ({c.fuente_url})"
                        for f in verificar_registro(c, mes, filas_registro, todos_cruces, tolerancia)]
             continue

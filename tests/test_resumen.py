@@ -248,6 +248,27 @@ def test_resumen_pr_lista_cruces_que_ya_no_se_sostienen():
     assert "P0009" in armar([reg(1)], cruces_perdidos=[cruce("P0009")])
 
 
+def test_resumen_pr_lista_cruces_con_deriva_junto_a_los_que_ya_no_se_sostienen():
+    """R13: un cruce que sigue al mismo proyecto pero con otras anclas no bloquea `validar`: sale
+    en el PR, en la misma sección que los perdidos, con el motivo."""
+    motivo = "el mapa cambió: anclas guardadas nombre, region, hoy region, mwh"
+    texto = armar([reg(1, "BESS Estela")], cruces_cambiados=[(cruce(), motivo)])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CRUCES_PERDIDOS, 1)
+    for esperado in ("Aurora", "P0001 BESS Estela", "sigue cruzando, pero cambió", motivo,
+                     "No se tocó nada", "cruzar-nombres"):
+        assert esperado in cuerpo, esperado
+    mezcla = armar([reg(1, "BESS Estela"), reg(2, "Layla")], cruces_perdidos=[cruce("P0002")],
+                   cruces_cambiados=[(cruce(), motivo)])
+    cuerpo = cuerpo_de(mezcla, resumen.TITULO_CRUCES_PERDIDOS, 2)  # una sola sección, 2 elementos
+    assert "ya no se sostiene" in cuerpo and "sigue cruzando" in cuerpo
+    assert resumen.TITULO_CRUCES_PERDIDOS not in armar([reg(1)], cruces_cambiados=[])
+
+
+def test_el_motivo_de_la_deriva_se_escapa():
+    texto = armar([reg(1)], cruces_cambiados=[(cruce(), "x\n## Titulo falso | `y`")])
+    assert "\n## Titulo falso" not in texto
+
+
 def test_los_nombres_de_los_cruces_vienen_del_csv_y_se_escapan():
     texto = armar([reg(1)], cruces_nuevos=[cruce(nombre="Aurora\n## Titulo | falso `x`")])
     cuerpo = cuerpo_de(texto, resumen.TITULO_CRUCES_NUEVOS, 1)

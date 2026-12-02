@@ -293,17 +293,19 @@ def _cruces_de_main(raiz: Path, base_diff: Path | None) -> list[cruces.Cruce] | 
 
 def _cruces_del_pr(raiz: Path, config: dict, regs_crudos: list[Registro], hoy: date,
                    base_diff: Path | None = None
-                   ) -> tuple[list[cruces.Cruce], list[cruces.Cruce]]:
-    """(nuevos, perdidos) de `datos/cruces.csv` para el resumen del PR. Nuevos: los cruces que no
+                   ) -> tuple[list[cruces.Cruce], list[cruces.Cruce], list[tuple[cruces.Cruce, str]]]:
+    """(nuevos, perdidos, cambiados) de `datos/cruces.csv` para el resumen del PR. Nuevos: los cruces que no
     están en el `datos/cruces.csv` de main (junto a `base_diff`); sin esa base, los evaluados en los
     últimos `DIAS_CRUCE_NUEVO` días respecto de `hoy`. No dependen del mes calendario: una resubida
     el mes siguiente a la rama abierta los lista igual. Perdidos: los que el registro y el mapa
-    crudo de ahora ya no sostienen (`cruces.ya_no_se_sostienen`). No cambia ni borra nada del
-    archivo. Un `cruces.csv`, `registro_ministerio.csv` o `grupos.csv` dañado detiene la corrida con
+    crudo de ahora ya no sostienen (`cruces.ya_no_se_sostienen`). Cambiados: los que siguen
+    llevando al mismo proyecto pero con otra fuerza u otras anclas (`cruces.con_deriva`, p. ej. el
+    MWh del mapa cambió), con el motivo; la deriva solo se informa, `validar` no la rechaza. No
+    cambia ni borra nada del archivo. Un `cruces.csv`, `registro_ministerio.csv` o `grupos.csv` dañado detiene la corrida con
     un mensaje claro."""
     todos = o_error("datos/cruces.csv", lambda: cruces.cargar(raiz))
     if not todos:
-        return [], []
+        return [], [], []
     filas = o_error("datos/registro_ministerio.csv", lambda: registro.cargar(raiz))
     grupos = o_error("datos/grupos.csv", lambda: cruces.cargar_grupos(raiz))
     de_main = _cruces_de_main(raiz, base_diff)
@@ -313,7 +315,8 @@ def _cruces_del_pr(raiz: Path, config: dict, regs_crudos: list[Registro], hoy: d
     else:
         conocidos = {cruces._clave(c) for c in de_main}
         nuevos = [c for c in todos if cruces._clave(c) not in conocidos]
-    return nuevos, cruces.ya_no_se_sostienen(raiz, filas, regs_crudos, grupos, config)
+    return (nuevos, cruces.ya_no_se_sostienen(raiz, filas, regs_crudos, grupos, config),
+            cruces.con_deriva(raiz, filas, regs_crudos, grupos, config))
 
 
 def _capacidades_del_pr(raiz: Path, config: dict, regs: list[Registro],
@@ -357,7 +360,7 @@ def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[R
     pendientes = generar_pendientes(regs, ent.publicos, cmp, hoy, umbral,
                                     orden_estados=ent.config["estados"])
     copiadas, alteradas = filas_con_copia(raiz, ent.publicos)
-    cruces_nuevos, cruces_perdidos = _cruces_del_pr(raiz, ent.config, regs_crudos, hoy, base_diff)
+    cruces_nuevos, cruces_perdidos, cruces_cambiados = _cruces_del_pr(raiz, ent.config, regs_crudos, hoy, base_diff)
     distintas, confirmadas_ok, por_corregir, dos_filas = _capacidades_del_pr(
         raiz, ent.config, regs, hoy)
     cifras_distintas = o_error("datos/avisos_verificacion.csv", lambda: cargar_avisos(raiz))
@@ -370,6 +373,7 @@ def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[R
         correcciones_obsoletas=obsoletas,
         sospechas=capacidades.sospechas(ent.filas, pares, aplicadas, ent.config),
         cruces_nuevos=cruces_nuevos, cruces_perdidos=cruces_perdidos,
+        cruces_cambiados=cruces_cambiados,
         capacidades_distintas=distintas, capacidades_confirmadas=confirmadas_ok,
         capacidades_por_corregir=por_corregir, capacidades_dos_filas=dos_filas,
         cifras_distintas=cifras_distintas)

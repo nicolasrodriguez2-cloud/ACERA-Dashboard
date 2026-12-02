@@ -291,21 +291,29 @@ def test_factor_1000_no_necesita_confirmacion_de_la_dueña():
 
 def copihue_en_disco(tmp_path, mes="2026-10", cruce_fuerza="fuerte"):
     """Config, estado (P0088: 20 MW y 100 MWh), registro del `mes` con la fila de Copihue (80 MWh) y
-    su cruce; la corrección de `copihue()` pasa a citar la línea de esa fila."""
+    su cruce; la corrección de `copihue()` pasa a citar la línea de esa fila.
+
+    `cruce_fuerza="debil"` arma un mapa en el que el cruce evalúa débil HOY (R13: la fuerza
+    guardada a mano no cuenta, la de hoy sí): el proyecto no se llama igual que la fila del
+    registro y solo coinciden región, MWh con error de unidad y una palabra del grupo."""
     from acera import cruces, registro as reg_mod
     (tmp_path / "config").mkdir(exist_ok=True)
     (tmp_path / "config" / "pais.json").write_text(
         json.dumps({"tolerancia": 0.15, "plantilla_url_reporte": PLANTILLA_REPORTE}), encoding="utf-8")
-    estado(tmp_path, proyecto("P0088", "BESS Copihue Nuevo", 20, 100.0))
+    p = proyecto("P0088", "BESS Copihue Nuevo", 20, 100.0)
+    if cruce_fuerza == "debil":
+        p = replace(proyecto("P0088", "Parque Solar Sierra Gorda", 20, 0.08),
+                    titular="ANTUKO SOLAR SPA", titular_norm="antuko solar spa")
+    estado(tmp_path, p)
     f = reg_mod.FilaRegistro(mes=mes, nombre="BESS Copihue Nuevo", nombre_anterior="",
                              grupo="Antuko Energy", region="Antofagasta", comuna="Sierra Gorda",
                              mw=20.0, mwh=80.0, estado="operacion", fecha_prevista="")
     reg_mod._guardar(tmp_path, [f])
     url = cruces._url_fuente(CONFIG, mes)
-    cruces.guardar(tmp_path, cruces.Cruce(
-        id_proyecto="P0088", nombre_comercial="Copihue Nuevo", nombre_registro=f.nombre,
-        anclas=("nombre", "region"), fuerza=cruce_fuerza, estado_distinto=False, mes_registro=mes,
-        fuente_url=url, cita=cruces._cita(f), fecha="2026-12-02"))
+    c = cruces.evaluar("Copihue Nuevo", [f], [p], {}, CONFIG, date(2026, 12, 2))
+    assert not isinstance(c, str), c
+    assert c.fuerza == cruce_fuerza, c  # el cruce guardado es el que `cruzar-nombres` guardaría hoy
+    cruces.guardar(tmp_path, c)
     return f, url
 
 
@@ -349,6 +357,29 @@ def test_errores_oficial_con_cita_que_no_es_la_linea_del_registro_se_rechaza(tmp
 def test_errores_oficial_sin_cruce_fuerte_se_rechaza(tmp_path):
     from acera import cruces
     f, url = copihue_en_disco(tmp_path, cruce_fuerza="debil")
+    capacidades.guardar(tmp_path, copihue(fuente_url=url, cita=cruces._cita(f)))
+    _confirmar_copihue(tmp_path)
+    assert any("no hay un cruce fuerte" in p and "P0088" in p for p in capacidades.errores(tmp_path))
+
+
+def test_errores_url_del_ministerio_con_otro_tipo_de_fuente_se_rechaza(tmp_path):
+    """R13: la URL del reporte del Ministerio exige tipo_fuente oficial; con "prensa" o "empresa"
+    la corrección ya no se salta la comprobación contra el registro."""
+    from acera import cruces
+    f, url = copihue_en_disco(tmp_path)
+    capacidades.guardar(tmp_path, copihue(fuente_url=url, cita=cruces._cita(f),
+                                          tipo_fuente="prensa"))
+    _confirmar_copihue(tmp_path)
+    assert any("tipo_fuente debe ser oficial" in p and "prensa" in p
+               for p in capacidades.errores(tmp_path)), capacidades.errores(tmp_path)
+
+
+def test_errores_oficial_con_cruce_guardado_fuerte_pero_debil_hoy_se_rechaza(tmp_path):
+    """R13: editar `fuerza` a mano en cruces.csv no convierte un cruce débil en fuerte."""
+    from acera import cruces
+    f, url = copihue_en_disco(tmp_path, cruce_fuerza="debil")
+    ruta = tmp_path / "datos" / "cruces.csv"
+    ruta.write_text(ruta.read_text(encoding="utf-8").replace(",debil,", ",fuerte,"), encoding="utf-8")
     capacidades.guardar(tmp_path, copihue(fuente_url=url, cita=cruces._cita(f)))
     _confirmar_copihue(tmp_path)
     assert any("no hay un cruce fuerte" in p and "P0088" in p for p in capacidades.errores(tmp_path))

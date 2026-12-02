@@ -1278,13 +1278,22 @@ def test_cli_corregir_capacidad_rechaza_sin_cruce_fuerte(raiz, capsys):
     codigo, _, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "500",
                               "--fuente-url", URL_REPORTE)
     assert codigo == 1 and "cruce" in err and not (raiz / "datos" / "correcciones_mwh.csv").exists()
-    # un cruce débil tampoco basta
-    from acera import cruces
-    cruces.guardar(raiz, cruces.Cruce(
-        id_proyecto="P0005", nombre_comercial="Epsilon", nombre_registro="Epsilon Almacenamiento",
-        anclas=("region", "mwh", "grupo"), fuerza="debil", estado_distinto=False,
-        mes_registro="2026-10", fuente_url=URL_REPORTE, cita="Epsilon Almacenamiento | x | 500 MWh",
-        fecha=FECHA))
+    # un cruce débil tampoco basta; débil DE VERDAD hoy: otro nombre, y solo coinciden la región,
+    # la cifra con error de unidad y una palabra del grupo ("Epsilon" en "Titular Epsilon")
+    from acera import registro
+    registro._guardar(raiz, [registro.FilaRegistro(
+        mes="2026-10", nombre="Epsilon Solar Norte", nombre_anterior="", grupo="Epsilon Energy",
+        region="Tarapacá", comuna="Pozo Almonte", mw=100.0, mwh=500.0, estado="construccion",
+        fecha_prevista="2027-03")])
+    assert main(["cruzar-nombres", "--nombre", "Epsilon", "--raiz", str(raiz)]) == 0
+    assert "debil" in capsys.readouterr().out
+    codigo, _, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "500",
+                              "--fuente-url", URL_REPORTE)
+    assert codigo == 1 and "débil" in err and not (raiz / "datos" / "correcciones_mwh.csv").exists()
+    # R13: editar la fuerza a mano en cruces.csv no lo convierte en fuerte
+    ruta = raiz / "datos" / "cruces.csv"
+    assert ",debil," in ruta.read_text(encoding="utf-8")
+    ruta.write_text(ruta.read_text(encoding="utf-8").replace(",debil,", ",fuerte,"), encoding="utf-8")
     codigo, _, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "500",
                               "--fuente-url", URL_REPORTE)
     assert codigo == 1 and "débil" in err and not (raiz / "datos" / "correcciones_mwh.csv").exists()
@@ -1631,6 +1640,21 @@ def test_resumen_pr_lista_cruces_nuevos_y_los_que_ya_no_se_sostienen(raiz, corre
     assert "(2)" in perdidos and "«Epsilon»" in perdidos and "«Epsilon Almacenamiento»" in perdidos
     assert "P0005 Epsilon Almacenamiento" in perdidos
     assert leer(raiz, "datos/cruces.csv").count("P0005") == 2  # nada se borra
+
+
+def test_cruce_con_deriva_no_bloquea_validar_y_sale_en_el_pr(raiz, correr):
+    """R13: las anclas guardadas ya no son las de hoy (el mapa cambió). El mes no se detiene:
+    `validar` pasa, el PR lo lista con el motivo y `cruces.csv` queda como estaba."""
+    from acera import cruces
+    con_registro(raiz)
+    cruces.guardar(raiz, _cruce_de_epsilon(anclas=("region", "mwh", "grupo")))
+    antes = leer(raiz, "datos/cruces.csv")
+    assert correr(raiz, "validar")[0] == 0
+    assert correr(raiz, "procesar")[0] == 0
+    seccion_pr = seccion(leer(raiz, "docs/resumen-pr.md"), "Cruces que ya no se sostienen")
+    assert "(1)" in seccion_pr and "«Epsilon»" in seccion_pr and "P0005" in seccion_pr
+    assert "sigue cruzando, pero cambió" in seccion_pr and "anclas guardadas region, mwh, grupo" in seccion_pr
+    assert leer(raiz, "datos/cruces.csv") == antes
 
 
 def test_cruces_nuevos_no_dependen_del_mes_calendario_de_hoy(raiz, correr):

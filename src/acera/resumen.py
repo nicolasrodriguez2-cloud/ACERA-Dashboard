@@ -250,6 +250,13 @@ def _cifras_distintas(a: AvisoCifras, por_id: dict[str, Registro]) -> str:
             f"{_url(a.fuente_url)} · {md(_corto(a.aviso))}")
 
 
+def _cruce_cambiado(c: Cruce, motivo: str, por_id: dict[str, Registro]) -> str:
+    return (f"«{md(c.nombre_comercial)}» → {_proyecto(c.id_proyecto, por_id)} (cruzado el "
+            f"{md(c.fecha)} con «{md(c.nombre_registro)}» del registro de {md(c.mes_registro)}): "
+            f"**sigue cruzando, pero cambió**: {md(motivo)}. No se tocó nada; revisa si hay que "
+            "rehacerlo con `cruzar-nombres`")
+
+
 def _tabla_muestra(filas: list[Dato], por_id: dict[str, Registro],
                    max_filas: int = TAMANO_MUESTRA) -> str:
     if not filas:
@@ -275,6 +282,7 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
                sospechas: list[tuple[str, str, float, float]] | None = None,
                cruces_nuevos: list[Cruce] | None = None,
                cruces_perdidos: list[Cruce] | None = None,
+               cruces_cambiados: list[tuple[Cruce, str]] | None = None,
                capacidades_distintas: list[tuple[str, str, float, float, float]] | None = None,
                capacidades_confirmadas: list[tuple[str, str, float, float]] | None = None,
                capacidades_por_corregir: list[tuple[str, str, float, float, float]] | None = None,
@@ -298,7 +306,9 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
     `cruces_nuevos` (nombres comerciales cruzados este mes: nombre, proyecto del mapa, anclas,
     fuerza, "estado distinto" y fuente) y `cruces_perdidos` (cruces guardados que el registro y el
     mapa de ahora ya no sostienen) arman "Cruces nuevos (revisar)" y "Cruces que ya no se
-    sostienen", justo después de las sospechas; tampoco se imprimen vacías.
+    sostienen", justo después de las sospechas; tampoco se imprimen vacías. `cruces_cambiados`
+    ((cruce, motivo): siguen cruzando al mismo proyecto pero con otra fuerza u otras anclas, por
+    ejemplo porque el MWh del mapa cambió) van en la misma sección que los perdidos.
 
     `capacidades_distintas` (id, nombre, MWh del mapa, MWh del registro, razón), `capacidades_confirmadas`
     (id, nombre, MWh del registro, MWh confirmado: la persona dueña dijo que el mapa es correcto) y
@@ -315,7 +325,8 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
                          avisos, publicos, totales, umbral_mwh, avisos_datos or [], tope,
                          copiadas or {}, copias_alteradas or {}, correcciones or [],
                          correcciones_obsoletas or [], sospechas or [], cruces_nuevos or [],
-                         cruces_perdidos or [], capacidades_distintas or [],
+                         cruces_perdidos or [], cruces_cambiados or [],
+                         capacidades_distintas or [],
                          capacidades_confirmadas or [], capacidades_por_corregir or [],
                          capacidades_dos_filas or [], cifras_distintas or [])
         if len(texto) < MAX_CARACTERES:
@@ -331,6 +342,7 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
              alteradas: dict[str, tuple[list[Dato], str]], correcciones: list[Correccion],
              obsoletas: list[Correccion], sospechas: list[tuple[str, str, float, float]],
              cruces_nuevos: list[Cruce], cruces_perdidos: list[Cruce],
+             cruces_cambiados: list[tuple[Cruce, str]],
              distintas: list, confirmadas_ok: list, por_corregir: list,
              dos_filas: list, cifras_distintas: list[AvisoCifras]) -> str:
     por_id = {r.id: r for r in regs}
@@ -386,11 +398,11 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
             "grupo.\n\n"
             + _lista([_cruce_nuevo(c, por_id) for c in cruces_nuevos], tope_revision, ""),
             len(cruces_nuevos)))
-    if cruces_perdidos:
-        nuevas.append(_seccion(
-            TITULO_CRUCES_PERDIDOS,
-            _lista([_cruce_perdido(c, por_id) for c in cruces_perdidos], tope_revision, ""),
-            len(cruces_perdidos)))
+    if cruces_perdidos or cruces_cambiados:
+        items = [_cruce_perdido(c, por_id) for c in cruces_perdidos]
+        items += [_cruce_cambiado(c, m, por_id) for c, m in cruces_cambiados]
+        nuevas.append(_seccion(TITULO_CRUCES_PERDIDOS, _lista(items, tope_revision, ""),
+                               len(items)))
     if distintas or confirmadas_ok or por_corregir or dos_filas:
         accion = len(distintas) + len(por_corregir) + len(dos_filas)  # las confirmadas no piden nada
         nuevas.append(_seccion(

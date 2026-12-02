@@ -27,8 +27,13 @@ patrón de grupos.csv que no es una palabra del nombre del grupo (p. ej. "GR " d
 están en la misma etapa.
 
 Cada cruce se guarda en `datos/cruces.csv`, que solo lee la verificación de filas de proveedor y
-nunca la identidad de proyectos (`identidad.py`). Cada mes `validar` re-evalúa los cruces
-(`ya_no_se_sostienen`): si uno ya no cumple, se avisa y no se borra nada.
+nunca la identidad de proyectos (`identidad.py`). El mapa cambia cada mes, así que lo guardado
+puede derivar: `validar` solo exige lo que no deriva solo (formato, `fuente_url`, que el
+`nombre_registro` y la `cita` sean una línea del registro de ese mes, y fuerza `fuerte` si `nombre`
+está en las anclas). La deriva va al PR (`ya_no_se_sostienen`, `con_deriva`) y no bloquea nada ni
+borra nada. Los consumidores (nombres comerciales de `verificar-datos` y `fragmentos`, la ruta
+oficial de las correcciones) no confían en la fuerza ni en las anclas guardadas: usan `vigentes`,
+los cruces que HOY re-evalúan al mismo proyecto, con la fuerza y las anclas de hoy.
 """
 import csv
 import io
@@ -36,7 +41,7 @@ import os
 import re
 import tempfile
 import unicodedata
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from datetime import date
 from pathlib import Path
 from typing import TextIO
@@ -182,6 +187,25 @@ def formato_mwh(valor: float) -> str:
 def _cita(f: FilaRegistro) -> str:
     nombre = f"{f.nombre} (Ex-{f.nombre_anterior})" if f.nombre_anterior else f.nombre
     return f"{nombre} | {f.grupo} | {f.region} | {f.comuna} | {formato_mwh(f.mwh)} MWh"
+
+
+def _clave_cita(texto: str) -> tuple:
+    """Clave de comparación de una cita de línea del registro (`_cita`): los cuatro primeros campos
+    tal cual y el MWh como número, así "3,01 MWh" y "3,010 MWh" son la misma cifra. Un texto que no
+    tiene esa forma se compara por su texto con los espacios normalizados."""
+    partes = [" ".join(x.split()) for x in texto.split(" | ")]
+    if len(partes) == 5 and partes[4].endswith(" MWh"):
+        try:
+            return (*partes[:4], round(float(partes[4][:-4].replace(".", "").replace(",", ".")), 6))
+        except ValueError:
+            pass
+    return (" ".join(texto.split()),)
+
+
+def misma_cita(a: str, b: str) -> bool:
+    """¿Son la misma línea del registro? Compara el MWh como número, no como texto, para que el
+    número de decimales con que se escribió la cita no cambie el resultado."""
+    return _clave_cita(a) == _clave_cita(b)
 
 
 def _ancla_grupo(titular_norm: str, grupo: str, grupos: dict[str, tuple[str, ...]],
@@ -513,22 +537,24 @@ def errores(raiz: Path) -> list[str]:
 
 
 def _incoherencias(raiz: Path, lineas: list[tuple[int, Cruce]]) -> list[str]:
-    """Cruces de `datos/cruces.csv` que no son lo que `cruzar-nombres` habría guardado hoy: la
-    `fuente_url` no es la del reporte de `mes_registro`; la `cita` no es la línea del registro de
-    ese mes (ni existe el `nombre_registro`); o, re-evaluando el nombre comercial contra esa línea
-    y el mapa de `estado/`, ya no cruza con el mismo proyecto, la `fuerza` guardada es "fuerte" y
-    hoy sale más débil, o las `anclas` son otras. Un cruce editado a mano no pasa. Si falta la
-    config, el registro del mes o `grupos.csv`, solo se revisa lo que se puede (esos archivos los
-    informan sus propios errores)."""
+    """Cruces de `datos/cruces.csv` que no son lo que `cruzar-nombres` habría guardado: lo que no
+    puede derivar solo cuando cambia el mapa. La `fuente_url` debe ser la del reporte de
+    `mes_registro`; con `nombre` en las anclas la `fuerza` debe ser "fuerte"; y, si el registro de
+    ese mes está presente, el `nombre_registro` y la `cita` deben ser una línea de ese mes. Un cruce
+    editado a mano no pasa. Lo que sí deriva (anclas o fuerza que difieren de re-evaluar contra el
+    mapa de hoy, un cruce que ya no cruza) no es un error: sale en el PR (`con_deriva`,
+    `ya_no_se_sostienen`). Si falta la config o el registro, solo se revisa lo que se puede (esos
+    archivos los informan sus propios errores)."""
     try:
         config = leer_config(raiz / "config" / "pais.json")
-        filas = _registro.cargar(raiz)
-        grupos = cargar_grupos(raiz)
-        proyectos = leer_estado(raiz / "estado")
     except (OSError, ValueError, KeyError):
         return []
     if not isinstance(config, dict):
         return []
+    try:
+        filas = _registro.cargar(raiz)
+    except (OSError, ValueError, KeyError):
+        filas = []
     por_mes: dict[str, list[FilaRegistro]] = {}
     for f in filas:
         por_mes.setdefault(f.mes, []).append(f)
@@ -540,6 +566,9 @@ def _incoherencias(raiz: Path, lineas: list[tuple[int, Cruce]]) -> list[str]:
         if c.fuente_url != url:
             problemas.append(f"{donde}: fuente_url debe ser la del reporte de {c.mes_registro} "
                              f"({url or 'falta plantilla_url_reporte en config/pais.json'})")
+        if "nombre" in c.anclas and c.fuerza != "fuerte":
+            problemas.append(f"{donde}: con el ancla nombre la fuerza debe ser fuerte (dice "
+                             f"{c.fuerza})")
         del_mes = por_mes.get(c.mes_registro)
         if not del_mes:
             continue
@@ -547,49 +576,86 @@ def _incoherencias(raiz: Path, lineas: list[tuple[int, Cruce]]) -> list[str]:
         if not mismas:
             problemas.append(f"{donde}: nombre_registro {c.nombre_registro!r} no está en el "
                              f"reporte de {c.mes_registro} (datos/registro_ministerio.csv)")
-            continue
-        linea = [f for f in mismas if _cita(f) == c.cita]
-        if not linea:
+        elif not any(misma_cita(_cita(f), c.cita) for f in mismas):
             problemas.append(f"{donde}: la cita no es la línea del registro de {c.mes_registro} "
                              "(datos/registro_ministerio.csv)")
-            continue
-        r = _buscar(c.nombre_comercial, linea, proyectos, grupos, config)
-        if isinstance(r, str):
-            problemas.append(f"{donde}: el nombre comercial no cruza con esa línea del registro "
-                             f"({r}); un cruce no puede ser anterior a la regla")
-        elif r[1].id != c.id_proyecto:
-            problemas.append(f"{donde}: el nombre comercial hoy cruza con {r[1].id}, no con "
-                             f"{c.id_proyecto}")
-        else:
-            if c.fuerza == "fuerte" and r[3] != "fuerte":
-                problemas.append(f"{donde}: la fuerza guardada es fuerte pero con las anclas de "
-                                 f"hoy ({', '.join(r[2])}) es {r[3]}")
-            if c.anclas != r[2]:
-                problemas.append(f"{donde}: las anclas guardadas ({', '.join(c.anclas)}) no son "
-                                 f"las de hoy ({', '.join(r[2])})")
     return problemas
+
+
+def _reevaluar(c: Cruce, registro: list[FilaRegistro], ultimo: str, proyectos: list[Registro],
+               grupos: dict[str, tuple[str, ...]], config: dict):
+    """Resultado de `_buscar` (tupla o motivo) del nombre comercial de `c` contra el mapa de hoy.
+
+    Al guardarlo, un cruce pudo desambiguar un nombre con la región o el MWh de la fuente
+    (`registro_ambiguo` sin pista). Para no dar falsas alarmas se vuelve a evaluar solo con las
+    filas del último mes del registro que se llaman como el `nombre_registro` guardado y están en
+    la región de su `cita`; si el registro cambió de nombre, de región o perdió la fila, no cruza."""
+    region = c.cita.split(" | ")[2] if c.cita.count(" | ") == 4 else None
+    filas = [f for f in registro if f.mes == ultimo and f.nombre == c.nombre_registro
+             and (region is None or f.region == region)]
+    return _buscar(c.nombre_comercial, filas, proyectos, grupos, config)
+
+
+def _hoy(raiz: Path, registro: list[FilaRegistro], proyectos: list[Registro],
+         grupos: dict[str, tuple[str, ...]], config: dict) -> list[tuple[Cruce, "tuple | str"]]:
+    ultimo = max((f.mes for f in registro), default="")
+    return [(c, _reevaluar(c, registro, ultimo, proyectos, grupos, config)) for c in cargar(raiz)]
 
 
 def ya_no_se_sostienen(raiz: Path, registro: list[FilaRegistro], proyectos: list[Registro],
                        grupos: dict[str, tuple[str, ...]], config: dict) -> list[Cruce]:
     """Cruces guardados que, evaluados otra vez con el registro y el mapa de ahora, ya no llevan a
-    su proyecto. No cambia ni borra nada.
+    su proyecto (no cruzan, o cruzan con otro id; ver `_reevaluar`). No cambia ni borra nada."""
+    return [c for c, r in _hoy(raiz, registro, proyectos, grupos, config)
+            if isinstance(r, str) or r[1].id != c.id_proyecto]
 
-    Al guardarlo, un cruce pudo desambiguar un nombre con la región o el MWh de la fuente
-    (`registro_ambiguo` sin pista). Para no dar falsas alarmas se vuelve a evaluar solo con las
-    filas del último mes del registro que se llaman como el `nombre_registro` guardado y están en
-    la región de su `cita`; si el registro cambió de nombre, de región o perdió la fila, el cruce
-    ya no se sostiene."""
-    perdidos = []
-    ultimo = max((f.mes for f in registro), default="")
-    for c in cargar(raiz):
-        region = c.cita.split(" | ")[2] if c.cita.count(" | ") == 4 else None
-        filas = [f for f in registro if f.mes == ultimo and f.nombre == c.nombre_registro
-                 and (region is None or f.region == region)]
-        r = _buscar(c.nombre_comercial, filas, proyectos, grupos, config)
+
+def con_deriva(raiz: Path, registro: list[FilaRegistro], proyectos: list[Registro],
+               grupos: dict[str, tuple[str, ...]], config: dict) -> list[tuple[Cruce, str]]:
+    """(cruce, motivo) de los cruces guardados que hoy siguen llevando al mismo proyecto pero con
+    otra fuerza (guardado "fuerte", hoy "debil") u otras anclas: lo normal cuando el mapa cambia
+    (el MWh del mapa se mueve o ACERA corrige un error de unidad). Solo informa: va al PR."""
+    salida = []
+    for c, r in _hoy(raiz, registro, proyectos, grupos, config):
         if isinstance(r, str) or r[1].id != c.id_proyecto:
-            perdidos.append(c)
-    return perdidos
+            continue
+        motivos = []
+        if c.fuerza == "fuerte" and r[3] != "fuerte":
+            motivos.append(f"la fuerza guardada es fuerte y hoy es {r[3]}")
+        if tuple(c.anclas) != tuple(r[2]):
+            motivos.append(f"el mapa cambió: anclas guardadas {', '.join(c.anclas)}, hoy "
+                           f"{', '.join(r[2])}")
+        if motivos:
+            salida.append((c, "; ".join(motivos)))
+    return salida
+
+
+def vigentes(raiz: Path, registro: list[FilaRegistro], proyectos: list[Registro],
+             grupos: dict[str, tuple[str, ...]], config: dict) -> list[Cruce]:
+    """Los cruces de `datos/cruces.csv` que hoy re-evalúan al mismo proyecto, con la `fuerza` y las
+    `anclas` de HOY (no las guardadas). Es lo único que usan los consumidores: un cruce "fuerte"
+    viejo o editado a mano que hoy es débil, o que ya no cruza, no suma nada. Evalúa una sola vez
+    por cruce; llámalo una vez por corrida, no por fila ni por fragmento."""
+    return [replace(c, fuerza=r[3], anclas=r[2]) for c, r in _hoy(
+        raiz, registro, proyectos, grupos, config)
+        if not isinstance(r, str) and r[1].id == c.id_proyecto]
+
+
+def vigentes_de(raiz: Path) -> list[Cruce]:
+    """`vigentes` con todo leído de `raiz` (config, registro, estado, grupos y cruces). Sin
+    `datos/cruces.csv`, sin registro o sin proyectos no hay cruces vigentes ([]); un archivo dañado
+    levanta ValueError (lo informan sus propios errores)."""
+    raiz = Path(raiz)
+    if not cargar(raiz):
+        return []
+    try:
+        config = leer_config(raiz / "config" / "pais.json")
+    except (OSError, ValueError, KeyError):
+        config = {}
+    if not isinstance(config, dict):
+        config = {}
+    return vigentes(raiz, _registro.cargar(raiz), leer_estado(raiz / "estado"),
+                    cargar_grupos(raiz), config)
 
 
 # --- comando -----------------------------------------------------------------------------------

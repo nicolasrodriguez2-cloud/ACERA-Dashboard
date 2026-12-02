@@ -953,6 +953,27 @@ def cruce(id_="P0099", nombre="Aurora", **kw):
     return Cruce(**{**base, **kw})
 
 
+def cruzar(raiz: Path, nombre: str, fila_reg) -> None:
+    """Guarda `fila_reg` en el registro y el cruce que `cruzar-nombres` guardaría hoy para `nombre`
+    (evaluado de verdad contra el estado de `raiz`): los consumidores re-evalúan los cruces, así
+    que uno inventado a mano no cuenta."""
+    from acera import cruces, registro as reg_mod
+    from acera.identidad import leer_estado
+    previas = reg_mod.cargar(raiz) if (raiz / "datos" / "registro_ministerio.csv").is_file() else []
+    reg_mod._guardar(raiz, [*previas, fila_reg])
+    c = cruces.evaluar(nombre, [fila_reg], leer_estado(raiz / "estado"), {}, {}, date(2026, 12, 2))
+    assert not isinstance(c, str), c
+    cruces.guardar(raiz, c)
+
+
+def fila_estela(**kw):
+    from acera import registro as reg_mod
+    base = dict(mes="2026-10", nombre="BESS Estela", nombre_anterior="BESS PFV Aurora Solar",
+                grupo="Zelestra Energy", region="Tarapacá", comuna="Pozo Almonte", mw=None,
+                mwh=935.0, estado="operacion", fecha_prevista="")
+    return reg_mod.FilaRegistro(**{**base, **kw})
+
+
 def fila_aurora(**kw) -> dict:
     return fila("http://x/n", id_proyecto="P0099", valor="Sungrow", cita=CITA_AURORA, **kw)
 
@@ -974,7 +995,7 @@ def test_verificar_fila_acepta_nombres_extra_solo_para_ese_proyecto():
 def test_verificar_acepta_nombre_comercial_con_cruce(raiz, capsys):
     from acera import cruces
     con_estela(raiz)
-    cruces.guardar(raiz, cruce())
+    cruzar(raiz, "Aurora", fila_estela())
     with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{NOTA_AURORA}</p>")}) as srv:
         escribir_proveedores(raiz, [fila_aurora() | {"fuente_url": srv.url("/n")}])
         codigo, out, err = verificar(capsys, raiz)
@@ -992,7 +1013,7 @@ def test_verificar_rechaza_nombre_comercial_sin_cruce(raiz, capsys):
 def test_nombre_comercial_de_otro_proyecto_sigue_siendo_ajeno(raiz, capsys):
     from acera import cruces
     con_estela(raiz)
-    cruces.guardar(raiz, cruce())  # Aurora es de P0099, no de Kimal (P0001)
+    cruzar(raiz, "Aurora", fila_estela())  # Aurora es de P0099, no de Kimal (P0001)
     nota = ("Se informó que BYD suministrará las baterías del proyecto Aurora, "
             "de 100 MW y 400 MWh, en la región de Antofagasta.")
     with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{nota}</p>")}) as srv:
@@ -1017,8 +1038,7 @@ def test_la_cifra_se_compara_con_el_mwh_corregido_si_el_mapa_trae_error_de_unida
     c = Correccion(id_proyecto="P0099", mwh_mapa=0.935, mwh_corregido=935.0, factor=1000.0,
                    duracion_antes=0.004, duracion_despues=3.7, fuente_url="http://x/c",
                    tipo_fuente="oficial", cita="x", fecha="2026-12-02", fecha_fuente="")
-    from acera import cruces
-    cruces.guardar(raiz, cruce())
+    cruzar(raiz, "Aurora", fila_estela())
     with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/n": html(f"<p>{nota}</p>")}) as srv:
         escribir_proveedores(raiz, [fila_aurora() | {"fuente_url": srv.url("/n")}])
         codigo, out, _ = verificar(capsys, raiz)
@@ -1102,7 +1122,8 @@ def test_correccion_acepta_el_nombre_comercial_con_cruce(raiz, capsys):
         registrar(raiz, correccion(srv.url("/n"), cita=cita))
         codigo, out, _ = verificar(capsys, raiz)
         assert codigo == 1 and "no nombra al proyecto" in out
-        cruces.guardar(raiz, cruce(id_="P0003"))
+        cruzar(raiz, "Aurora", fila_estela(nombre="BESS Elena", nombre_anterior="BESS Aurora",
+                                            grupo="Grenergy", region="Antofagasta", mwh=3010.0))
         codigo, out, err = verificar(capsys, raiz)
     assert codigo == 0, out + err
 
@@ -1166,15 +1187,26 @@ def con_registro(raiz: Path, mwh: float = 3010.0):
     (raiz / "config").mkdir(exist_ok=True)
     (raiz / "config" / "pais.json").write_text(
         json.dumps({"tolerancia": 0.15, "plantilla_url_reporte": URL_PLANTILLA}), encoding="utf-8")
-    f = reg_mod.FilaRegistro(mes="2026-10", nombre="BESS Elena Fase I", nombre_anterior="",
+    f = reg_mod.FilaRegistro(mes="2026-10", nombre="BESS Elena", nombre_anterior="",
                              grupo="Grenergy", region="Antofagasta", comuna="María Elena",
                              mw=None, mwh=mwh, estado="operacion", fecha_prevista="")
     reg_mod._guardar(raiz, [f])
     cita = cruces._cita(f)
-    cruces.guardar(raiz, cruce(id_="P0003", nombre="Elena", nombre_registro=f.nombre, cita=cita,
-                               fuente_url=URL_OCTUBRE))
+    cruces.guardar(raiz, cruce(id_="P0003", nombre="BESS Elena", nombre_registro=f.nombre,
+                               cita=cita, fuente_url=URL_OCTUBRE,
+                               anclas=("region", "mwh_unidad", "grupo")))
     registrar(raiz, correccion(URL_OCTUBRE, tipo_fuente="oficial", cita=cita, fecha_fuente=""))
     return f
+
+
+def cruce_deja_de_sostenerse(raiz: Path, id_: str = "P0003") -> None:
+    """El mapa cambia: `id_` pasa a otra región y el cruce guardado ya no re-evalúa a ese
+    proyecto. `cruces.csv` queda igual (dice "fuerte"): R13, la fuerza guardada no cuenta, solo la
+    de hoy."""
+    from acera.identidad import leer_estado
+    proyectos = [replace(p, region="Atacama") if p.id == id_ else p
+                 for p in leer_estado(raiz / "estado")]
+    escribir_estado(raiz / "estado", proyectos)
 
 
 def verificar_sin_red(capsys, raiz: Path):
@@ -1187,7 +1219,7 @@ def verificar_sin_red(capsys, raiz: Path):
 LINEA_FALTA = ("la cita no es una línea del reporte de 2026-10 en "
                "datos/registro_ministerio.csv (falta ese mes o esa línea, o cambió)")
 SIN_CRUCE = ("no hay un cruce fuerte en datos/cruces.csv entre P0003 y la línea "
-             "«BESS Elena Fase I» del registro de 2026-10")
+             "«BESS Elena» del registro de 2026-10")
 MWH_DISTINTO = "el MWh del registro (3.010) no coincide con mwh_corregido (700; ±15%)"
 
 
@@ -1217,9 +1249,7 @@ def test_correccion_oficial_de_factor_libre_se_verifica_igual_con_su_linea_y_su_
                     encoding="utf-8")
     assert ",0.8," in ruta.read_text(encoding="utf-8")
     assert verificar_sin_red(capsys, raiz)[0] == 0
-    cruces_csv = raiz / "datos" / "cruces.csv"
-    cruces_csv.write_text(cruces_csv.read_text(encoding="utf-8").replace(",fuerte,", ",debil,"),
-                          encoding="utf-8")
+    cruce_deja_de_sostenerse(raiz)
     codigo, out, _ = verificar_sin_red(capsys, raiz)
     assert codigo == 1 and SIN_CRUCE in out
 
@@ -1233,11 +1263,22 @@ def test_correccion_oficial_con_mwh_corregido_distinto_del_registro_falla(raiz, 
     assert LINEA_FALTA not in out and "cruce fuerte" not in out
 
 
-def test_correccion_oficial_con_cruce_debil_falla(raiz, capsys):
+def test_correccion_con_url_del_ministerio_y_otro_tipo_de_fuente_falla(raiz, capsys):
     con_registro(raiz)
-    ruta = raiz / "datos" / "cruces.csv"
-    ruta.write_text(ruta.read_text(encoding="utf-8").replace(",fuerte,", ",debil,"),
+    ruta = raiz / "datos" / "correcciones_mwh.csv"
+    ruta.write_text(ruta.read_text(encoding="utf-8").replace(",oficial,", ",prensa,"),
                     encoding="utf-8")
+    assert ",prensa," in ruta.read_text(encoding="utf-8")
+    codigo, out, _ = verificar_sin_red(capsys, raiz)  # no descarga: la URL es la del Ministerio
+    assert codigo == 1 and "tipo_fuente debe ser oficial (dice prensa)" in out
+
+
+def test_correccion_oficial_con_cruce_que_hoy_no_se_sostiene_falla(raiz, capsys):
+    """R13: el cruce guardado dice "fuerte", pero con el mapa de hoy ya no lleva a P0003."""
+    con_registro(raiz)
+    assert verificar_sin_red(capsys, raiz)[0] == 0
+    cruce_deja_de_sostenerse(raiz)
+    assert ",fuerte," in (raiz / "datos" / "cruces.csv").read_text(encoding="utf-8")
     codigo, out, _ = verificar_sin_red(capsys, raiz)
     assert codigo == 1 and SIN_CRUCE in out
     assert LINEA_FALTA not in out and MWH_DISTINTO not in out
@@ -1258,9 +1299,13 @@ def test_correccion_oficial_con_dos_filas_del_mismo_nombre_exige_el_cruce_de_esa
     antofagasta = replace(tarapaca, grupo="Otro Grupo", region="Antofagasta", comuna="Calama",
                           mwh=120.0)
     reg_mod._guardar(raiz, [tarapaca, antofagasta])
-    cruces.guardar(raiz, cruce(nombre="Aurora", nombre_registro="BESS Aurora",
-                               cita=cruces._cita(tarapaca), fuente_url=URL_OCTUBRE))
-    escribir_estado(raiz / "estado", [registro(), estela(mwh=0.935)])
+    escribir_estado(raiz / "estado", [registro(), estela(
+        mwh=0.935, titular="Zelestra Energy SpA", titular_norm="zelestra energy spa")])
+    c = cruces.evaluar("Aurora", [tarapaca], [registro(), estela(mwh=0.935, titular="Zelestra Energy SpA",
+                                                    titular_norm="zelestra energy spa")],
+                       {}, {}, date(2026, 12, 2))
+    assert not isinstance(c, str), c
+    cruces.guardar(raiz, c)
     escribir_proveedores(raiz, [])
 
     def corregir(linea, mwh):
@@ -1388,11 +1433,12 @@ COLUMNAS_AVISOS = ["id_proyecto", "campo", "valor", "fuente_url", "aviso", "fech
 
 def con_gran_teno(raiz: Path) -> None:
     """P0102 BESS Gran Teno (200 MW, 800 MWh, Maule) con el nombre comercial "Gran Teno"."""
-    from acera import cruces
+    from acera import registro as reg_mod
     escribir_estado(raiz / "estado", [registro(), registro(id="P0002", nombre="Sol Norte",
                                                            nombre_norm="sol norte"), gran_teno()])
-    cruces.guardar(raiz, cruce(id_="P0102", nombre="Gran Teno", nombre_registro="BESS Gran Teno",
-                               cita="BESS Gran Teno | Grenergy | Maule | Teno | 800 MWh"))
+    cruzar(raiz, "Gran Teno", reg_mod.FilaRegistro(
+        mes="2026-10", nombre="BESS Gran Teno", nombre_anterior="", grupo="Grenergy", region="Maule",
+        comuna="Teno", mw=None, mwh=800.0, estado="operacion", fecha_prevista=""))
 
 
 def fila_cli_gran_teno(url: str, **kw) -> dict:

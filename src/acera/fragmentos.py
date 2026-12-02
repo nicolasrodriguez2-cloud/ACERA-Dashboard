@@ -403,7 +403,7 @@ def ejecutar(raiz: Path, urls: str, pendientes: Path, alias: Path | None, sesion
             raise ValueError(f"config/pais.json: {e}") from None
         if not isinstance(config, dict):
             raise ValueError("config/pais.json: debe ser un objeto")
-        extra, avisos = nombres_extra(lista, config, cruces.cargar(raiz))
+        extra, avisos = nombres_extra(lista, config, cruces.vigentes_de(raiz))
     except ValueError as e:
         print(f"ACERA: {e}", file=err)
         return 1

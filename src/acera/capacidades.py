@@ -360,7 +360,9 @@ def _oficiales_del_registro(raiz: Path, config: dict):
     algún mes: se comprueba sin red con `verificar.verificar_registro` (la cita es una línea de
     `datos/registro_ministerio.csv` de ese mes, con el MWh corregido y un cruce fuerte de esa línea).
     Así `validar` no deja pasar un factor libre o un factor 1000 con una cita que no sale del
-    registro. Las demás correcciones no se tocan. Un registro o `cruces.csv` dañado cuenta como
+    registro (sea cual sea su `tipo_fuente`: una URL del Ministerio con tipo prensa o empresa es un
+    error). Los cruces cuentan con la fuerza que tienen HOY (`cruces.vigentes`). Las demás
+    correcciones no se tocan. Un registro o `cruces.csv` dañado cuenta como
     vacío (lo informan sus propios errores): la corrección falla igual."""
     from acera import verificar  # import tardío: verificar importa este módulo
     try:
@@ -368,16 +370,19 @@ def _oficiales_del_registro(raiz: Path, config: dict):
     except ValueError:
         filas = []
     try:
-        cruzados = _cruces.cargar(raiz)
+        cruzados = _cruces.vigentes_de(raiz)  # con la fuerza de hoy, no la guardada
     except ValueError:
         cruzados = []
     tolerancia = _cruces.tolerancia_cifras(config)
 
     def fallos(c: Correccion) -> list[str]:
-        mes = _cruces.mes_de_url(config, c.fuente_url) if c.tipo_fuente == "oficial" else None
+        mes = _cruces.mes_de_url(config, c.fuente_url)
         if mes is None:
             return []
-        return verificar.verificar_registro(c, mes, filas, cruzados, tolerancia)
+        previos = ([] if c.tipo_fuente == "oficial" else
+                   [f"la URL es la del reporte del Ministerio: tipo_fuente debe ser oficial "
+                    f"(dice {c.tipo_fuente})"])
+        return previos + verificar.verificar_registro(c, mes, filas, cruzados, tolerancia)
     return fallos
 
 
@@ -607,7 +612,7 @@ def avisos(obsoletas: list[Correccion], regs: list[Registro]) -> list[str]:
 def _registro_del_ministerio(raiz: Path, id_: str, url: str, config: dict):
     """(cruce, fila del registro) del cruce fuerte de `id_` cuya fuente es `url`, o un texto con
     el motivo. La URL es la del reporte del mes (`config["plantilla_url_reporte"]`)."""
-    todos = [c for c in _cruces.cargar(raiz) if c.id_proyecto == id_]  # ya leídos sin error
+    todos = [c for c in _cruces.vigentes_de(raiz) if c.id_proyecto == id_]  # fuerza de hoy
     del_registro = [c for c in todos if url in (c.fuente_url, _cruces._url_fuente(config, c.mes_registro))]
     if not del_registro:
         return (f"{id_} no tiene un cruce con el registro del Ministerio para esa URL: corre "
