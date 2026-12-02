@@ -1325,6 +1325,21 @@ def test_cli_corregir_capacidad_con_cruces_csv_dañado_no_da_traceback(raiz, cap
     assert codigo == 1 and "mes_registro" in capsys.readouterr().out
 
 
+def test_cli_corregir_capacidad_oficial_de_un_mes_que_no_esta_en_el_registro_se_rechaza(raiz, capsys):
+    """Hallazgo: con el mes de septiembre fuera del registro la CLI tomaba la ruta de factor libre
+    y guardaba una cita inventada como `oficial`."""
+    con_registro(raiz)  # registro local: solo octubre
+    (raiz / "datos" / "capacidades_confirmadas.csv").write_text(
+        "id_proyecto,mw,mwh,confirmado_por,fecha,nota\n"
+        "P0005,100,400,la persona dueña,2026-12-02,confirmado en el chat\n", encoding="utf-8")
+    codigo, _, err = corregir(
+        raiz, capsys, "--id", "P0005", "--mwh", "400", "--fuente-url",
+        URL_REPORTE.replace("octubre", "septiembre"), "--tipo-fuente", "oficial",
+        "--cita", "Epsilon Almacenamiento 100 MW / 400 MWh", "--fecha-fuente", "2026-11-01")
+    assert codigo == 1 and "2026-09" in err and "registro_ministerio.csv" in err
+    assert not (raiz / "datos" / "correcciones_mwh.csv").exists()
+
+
 def test_cli_corregir_capacidad_con_prensa(raiz, capsys):
     con_registro(raiz)
     args = ("--id", "P0005", "--fuente-url", URL_PRENSA, "--tipo-fuente", "prensa",

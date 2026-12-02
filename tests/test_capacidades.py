@@ -288,17 +288,87 @@ def test_factor_1000_no_necesita_confirmacion_de_la_dueña():
     assert capacidades.validar_correccion(correccion(), 430, CONFIG, {}) == []
 
 
-def test_errores_acepta_el_factor_libre_confirmado_y_rechaza_sin_confirmar(tmp_path):
-    (tmp_path / "config").mkdir()
+def copihue_en_disco(tmp_path, mes="2026-10", cruce_fuerza="fuerte"):
+    """Config, estado (P0088: 20 MW y 100 MWh), registro del `mes` con la fila de Copihue (80 MWh) y
+    su cruce; la corrección de `copihue()` pasa a citar la línea de esa fila."""
+    from acera import cruces, registro as reg_mod
+    (tmp_path / "config").mkdir(exist_ok=True)
     (tmp_path / "config" / "pais.json").write_text(
         json.dumps({"tolerancia": 0.15, "plantilla_url_reporte": PLANTILLA_REPORTE}), encoding="utf-8")
     estado(tmp_path, proyecto("P0088", "BESS Copihue Nuevo", 20, 100.0))
-    capacidades.guardar(tmp_path, copihue())
+    f = reg_mod.FilaRegistro(mes=mes, nombre="BESS Copihue Nuevo", nombre_anterior="",
+                             grupo="Antuko Energy", region="Antofagasta", comuna="Sierra Gorda",
+                             mw=20.0, mwh=80.0, estado="operacion", fecha_prevista="")
+    reg_mod._guardar(tmp_path, [f])
+    url = cruces._url_fuente(CONFIG, mes)
+    cruces.guardar(tmp_path, cruces.Cruce(
+        id_proyecto="P0088", nombre_comercial="Copihue Nuevo", nombre_registro=f.nombre,
+        anclas=("nombre", "region"), fuerza=cruce_fuerza, estado_distinto=False, mes_registro=mes,
+        fuente_url=url, cita=cruces._cita(f), fecha="2026-12-02"))
+    return f, url
+
+
+def test_errores_acepta_el_factor_libre_confirmado_y_rechaza_sin_confirmar(tmp_path):
+    f, url = copihue_en_disco(tmp_path)
+    from acera import cruces
+    capacidades.guardar(tmp_path, copihue(fuente_url=url, cita=cruces._cita(f)))
     assert capacidades.errores(tmp_path) == [
         f"datos/correcciones_mwh.csv, línea 2 (P0088): factor 0.8 inválido: {MENSAJE_FACTOR}"]
     (tmp_path / "datos" / "capacidades_confirmadas.csv").write_text(
         "id_proyecto,mw,mwh,confirmado_por,fecha,nota\n"
         "P0088,20,80,la persona dueña,2026-12-02,confirmado en el chat\n", encoding="utf-8")
+    assert capacidades.errores(tmp_path) == []
+
+
+def _confirmar_copihue(tmp_path):
+    (tmp_path / "datos" / "capacidades_confirmadas.csv").write_text(
+        "id_proyecto,mw,mwh,confirmado_por,fecha,nota\n"
+        "P0088,20,80,la persona dueña,2026-12-02,confirmado en el chat\n", encoding="utf-8")
+
+
+def test_errores_oficial_de_un_mes_que_no_esta_en_el_registro_se_rechaza(tmp_path):
+    """Hallazgo: factor libre + `oficial` + URL de septiembre + cita inventada pasaba `validar`."""
+    f, _ = copihue_en_disco(tmp_path)  # el registro local solo tiene octubre
+    url_sep = URL_REPORTE_OCT.replace("octubre", "septiembre")
+    capacidades.guardar(tmp_path, copihue(
+        fuente_url=url_sep, cita="BESS Copihue Nuevo 20 MW / 80 MWh"))
+    _confirmar_copihue(tmp_path)
+    problemas = capacidades.errores(tmp_path)
+    assert any("P0088" in p and "2026-09" in p and "registro_ministerio.csv" in p
+               for p in problemas), problemas
+
+
+def test_errores_oficial_con_cita_que_no_es_la_linea_del_registro_se_rechaza(tmp_path):
+    f, url = copihue_en_disco(tmp_path)
+    capacidades.guardar(tmp_path, copihue(fuente_url=url, cita="BESS Copihue Nuevo 20 MW / 80 MWh"))
+    _confirmar_copihue(tmp_path)
+    assert any("línea del reporte de 2026-10" in p for p in capacidades.errores(tmp_path))
+
+
+def test_errores_oficial_sin_cruce_fuerte_se_rechaza(tmp_path):
+    from acera import cruces
+    f, url = copihue_en_disco(tmp_path, cruce_fuerza="debil")
+    capacidades.guardar(tmp_path, copihue(fuente_url=url, cita=cruces._cita(f)))
+    _confirmar_copihue(tmp_path)
+    assert any("no hay un cruce fuerte" in p and "P0088" in p for p in capacidades.errores(tmp_path))
+
+
+def test_errores_oficial_de_factor_1000_editado_a_mano_tambien_se_comprueba(tmp_path):
+    from acera import cruces
+    f, url = copihue_en_disco(tmp_path)
+    estado(tmp_path, proyecto("P0088", "BESS Copihue Nuevo", 20, 0.08))
+    capacidades.guardar(tmp_path, copihue(mwh_mapa=0.08, factor=1000.0, fuente_url=url,
+                                          cita="Copihue Nuevo tendrá 80 MWh de almacenamiento"))
+    assert any("línea del reporte" in p for p in capacidades.errores(tmp_path))
+    ruta = tmp_path / "datos" / "correcciones_mwh.csv"
+    ruta.write_text(ruta.read_text(encoding="utf-8").replace(
+        "Copihue Nuevo tendrá 80 MWh de almacenamiento", cruces._cita(f)), encoding="utf-8")
+    assert capacidades.errores(tmp_path) == []  # el caso legítimo (x1000, línea y cruce) pasa
+
+
+def test_errores_correccion_de_prensa_no_pide_registro(tmp_path):
+    estado(tmp_path, proyecto("P0098", "BESS Elena Fase I", 430, 3.01))
+    capacidades.guardar(tmp_path, correccion())
     assert capacidades.errores(tmp_path) == []
 
 

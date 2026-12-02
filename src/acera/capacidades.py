@@ -341,6 +341,7 @@ def errores(raiz: Path) -> list[str]:
     except ValueError:
         confirmadas = {}  # el archivo dañado lo informa `errores_confirmadas`
     vistos: set[str] = set()
+    oficiales = _oficiales_del_registro(raiz, config)
     for n, c in lineas:
         donde = f"{nombre}, línea {n} ({c.id_proyecto})"
         if c.id_proyecto in vistos:
@@ -351,7 +352,34 @@ def errores(raiz: Path) -> list[str]:
             problemas.append(f"{donde}: el id {c.id_proyecto} no existe en el estado de proyectos")
             continue
         problemas += [f"{donde}: {f}" for f in validar_correccion(c, reg.mw_alm, config, confirmadas)]
+        problemas += [f"{donde}: {f}" for f in oficiales(c)]
     return problemas + errores_confirmadas(raiz)
+
+
+def _oficiales_del_registro(raiz: Path, config: dict):
+    """Función `c -> fallos` de una corrección `oficial` cuya URL es la del reporte del Ministerio de
+    algún mes: se comprueba sin red con `verificar.verificar_registro` (la cita es una línea de
+    `datos/registro_ministerio.csv` de ese mes, con el MWh corregido y un cruce fuerte de esa línea).
+    Así `validar` no deja pasar un factor libre o un factor 1000 con una cita que no sale del
+    registro. Las demás correcciones no se tocan. Un registro o `cruces.csv` dañado cuenta como
+    vacío (lo informan sus propios errores): la corrección falla igual."""
+    from acera import verificar  # import tardío: verificar importa este módulo
+    try:
+        filas = _registro.cargar(raiz)
+    except ValueError:
+        filas = []
+    try:
+        cruzados = _cruces.cargar(raiz)
+    except ValueError:
+        cruzados = []
+    tolerancia = _cruces.tolerancia_cifras(config)
+
+    def fallos(c: Correccion) -> list[str]:
+        mes = _cruces.mes_de_url(config, c.fuente_url) if c.tipo_fuente == "oficial" else None
+        if mes is None:
+            return []
+        return verificar.verificar_registro(c, mes, filas, cruzados, tolerancia)
+    return fallos
 
 
 # --- capacidades_confirmadas.csv ---------------------------------------------------------------
@@ -635,8 +663,13 @@ def ejecutar(raiz: Path, id_: str, mwh: float, url: str, tipo_fuente: str | None
         print(f"ACERA: {fecha_fuente!r} no es una fecha AAAA-MM-DD.", file=err)
         return 2
 
-    urls_registro = {u for m in meses if (u := _cruces._url_fuente(config, m))}
-    if url in urls_registro:  # fuente: el registro del Ministerio; la cita es su línea
+    mes_url = _cruces.mes_de_url(config, url)
+    if mes_url is not None and mes_url not in meses:
+        print(f"ACERA: {url} es el reporte del Ministerio de {mes_url}, que no está en "
+              f"{_registro.CSV.as_posix()}: sube el PDF a entrada/ministerio/ y corre `procesar`, "
+              "o usa otra fuente (--tipo-fuente, --cita y --fecha-fuente).", file=err)
+        return 1
+    if mes_url is not None:  # fuente: el registro del Ministerio; la cita es su línea
         if tipo_fuente not in (None, "oficial"):
             print("ACERA: el registro del Ministerio es una fuente oficial.", file=err)
             return 1
