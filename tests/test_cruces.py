@@ -367,3 +367,38 @@ def test_borde_de_la_razon_por_mil(mwh_mapa, ancla):
 def test_nombre_generico_no_cruza_exige_sin_registro():
     reg = REGISTRO + [fila("BESS Solar Norte", "Atlas", "Atacama", "Copiapó", 200)]
     assert evaluar("Solar Norte", reg) == "sin_registro"
+
+
+# --- ronda 2: un candidato con A1 gana a los que solo coinciden por cifra (R8) -----------------
+
+def _andes():
+    return proyecto("P0112", "BESS Los Andes", "AES GENER SA", "Antofagasta", 3.0)
+
+
+def test_a1_unico_gana_aunque_otro_coincida_solo_por_cifra():
+    c = evaluar("BESS Elena Fase I", proyectos=MAPA + [_andes()])
+    assert isinstance(c, cruces.Cruce) and c.id_proyecto == "P0098"
+    assert c.fuerza == "fuerte" and c.anclas[:2] == ("nombre", "region")
+    # el orden de los proyectos no importa
+    c = evaluar("BESS Elena Fase I", proyectos=[_andes()] + MAPA)
+    assert isinstance(c, cruces.Cruce) and c.id_proyecto == "P0098"
+
+
+def test_dos_con_a1_siguen_siendo_candidatos_multiples():
+    doble = proyecto("P0200", "BESS Elena Fase I", "Otra SpA", "Antofagasta", 3.01)
+    assert evaluar("BESS Elena Fase I", proyectos=MAPA + [doble]) == "candidatos_multiples"
+
+
+def test_sin_a1_dos_candidatos_por_cifra_siguen_sin_cruzar():
+    otro = proyecto("P0808", "BESS Santa Rosa", "Otra SpA", "O'Higgins", 590.0)
+    otro2 = proyecto("P0809", "BESS Los Nogales", "Verano Energy SpA", "O'Higgins", 610.0)
+    assert evaluar("Observatorio del Verano",
+                   proyectos=MAPA + [otro, otro2]) == "candidatos_multiples"
+
+
+def test_a1_con_ordinal_en_conflicto_no_gana_nada():
+    # "BESS Arica II" del mapa tiene el ordinal distinto: no es A1 ni candidato; manda la cifra
+    mapa = [_enel("BESS Arica II"), proyecto("P2", "BESS Cóndor", "Enel Green Power SpA",
+                                             "Arica y Parinacota", 400.0)]
+    c = evaluar("BESS Arica", [_reg_enel("BESS Arica")], mapa)
+    assert isinstance(c, cruces.Cruce) and c.id_proyecto == "P2"

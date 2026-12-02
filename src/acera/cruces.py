@@ -14,9 +14,13 @@ Paso 2, registro -> mapa. Anclas:
   grupo        el titular del mapa contiene el grupo del registro, un patrón de
                `datos/grupos.csv` o una palabra distintiva del nombre del grupo (A4)
 
-Un candidato es un proyecto de la misma región con A1 o A3. Con 0 candidatos no hay cruce
-(`sin_candidato`), con 2 o más tampoco (`candidatos_multiples`: nada cruza); con uno, pasa si
-cumple (A1 y A2) o (A2, A3 y A4). Es "fuerte" con A1 y A2, o con A4 por el nombre del grupo o por un
+Un candidato es un proyecto de la misma región con A1 o A3, sin conflicto de ordinales con la
+fila del registro. Si algún candidato tiene A1 (nombre núcleo idéntico), solo cuentan los que
+tienen A1: uno solo gana aunque otros coincidan únicamente por cifra (coincidencia casual), y dos o
+más con A1 no cruzan (`candidatos_multiples`). Sin A1, manda la cifra: 0 candidatos es
+`sin_candidato`, 2 o más `candidatos_multiples` (nada cruza), y uno solo pasa si cumple A2, A3 y A4.
+Con el candidato elegido, pasa si cumple (A1 y A2) o (A2, A3 y A4), si no `anclas_insuficientes`.
+Es "fuerte" con A1 y A2, o con A4 por el nombre del grupo o por un
 patrón de grupos.csv que no es una palabra del nombre del grupo (p. ej. "GR " de Grenergy); es
 "debil" si el único ancla de grupo es una palabra del nombre del grupo contenida en el titular
 (p. ej. "verano" en "LAYLA DE VERANO SPA"). `estado_distinto` marca que el mapa y el registro no
@@ -235,6 +239,9 @@ def _buscar(nombre: str, registro: list[FilaRegistro], proyectos: list[Registro]
         if not (a1 or a3) or _ordinal_en_conflicto(nombre_nucleo(p.nombre, config), nucleo, config):
             continue
         candidatos.append((p, a1, a3))
+    con_a1 = [c for c in candidatos if c[1]]
+    if con_a1:  # un candidato con nombre igual gana a los que solo coinciden por cifra
+        candidatos = con_a1
     if not candidatos:
         return "sin_candidato"
     if len(candidatos) > 1:
