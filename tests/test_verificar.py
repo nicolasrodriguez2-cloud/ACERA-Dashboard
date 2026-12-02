@@ -123,6 +123,29 @@ def test_fila_correcta_no_tiene_fallos():
     assert verificar_fila(dato(), NOTA, registro(), ALIAS) == []
 
 
+CITA_POSESIVO = ("The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed "
+                 "across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, "
+                 "and Monte Águila.")
+
+
+def test_el_posesivo_ingles_no_impide_nombrar_al_proveedor():
+    """Cita real de ess-news: "BYD’s" es BYD. El proyecto es P0102, con el nombre comercial
+    "Gran Teno" guardado; los otros tres son proyectos conocidos de la misma lista."""
+    reg = registro(id="P0102", nombre="BESS Gran Teno", nombre_norm="bess gran teno")
+    texto = f"Grenergy ordered batteries for Chile. {CITA_POSESIVO} More text follows here."
+    conocidos = ["Parque Fotovoltaico Planchón", "BESS Tamango", "Parque Fotovoltaico Monte Águila"]
+    fila_ = dato(id_proyecto="P0102", cita=CITA_POSESIVO)
+    assert verificar_fila(fila_, texto, reg, ALIAS, conocidos=conocidos,
+                          nombres_extra=["Gran Teno"]) == []
+    # el texto de la fuente con el apóstrofo recto ("BYD's") y la cita con el curvo también cuadran
+    assert verificar_fila(fila_, texto.replace("’", "'"), reg, ALIAS, conocidos=conocidos,
+                          nombres_extra=["Gran Teno"]) == []
+    # sin ser posesivo, el proveedor sigue siendo exigido
+    sin = dato(id_proyecto="P0102", valor="CATL", cita=CITA_POSESIVO)
+    assert any("no nombra al proveedor CATL" in f for f in verificar_fila(
+        sin, texto, reg, ALIAS, conocidos=conocidos, nombres_extra=["Gran Teno"]))
+
+
 def test_fila_con_cita_ausente_falla():
     fallos = verificar_fila(dato(cita="Tesla entregará las baterías de Kimal BESS"), NOTA,
                             registro(), ALIAS)

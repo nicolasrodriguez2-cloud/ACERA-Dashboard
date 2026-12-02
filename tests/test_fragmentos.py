@@ -635,3 +635,12 @@ def test_config_malformado_sale_con_codigo_1_antes_de_descargar(raiz, capsys):
         (raiz / "config" / "pais.json").write_text(contenido, encoding="utf-8")
         codigo, out, err = correr(capsys, raiz, "--urls", "links.txt", sesion=NoDebeDescargar())
         assert codigo == 1 and "config/pais.json" in err and out == "", contenido
+
+
+def test_documento_indexa_igual_que_normalizar_con_posesivos():
+    doc = Documento("The deal covers batteries of BYD’s MC Cube T and Sungrow's PowerTitan, "
+                    "in O'Higgins.")
+    assert doc.buscar("BYD", min_largo=2) and doc.buscar("Sungrow") and doc.buscar("ohiggins")
+    assert doc.buscar("BYD MC Cube T")
+    assert doc.buscar("BYD’s MC Cube T")  # la cita con el apóstrofo se normaliza igual
+    assert not doc.buscar("BYDs", min_largo=2)

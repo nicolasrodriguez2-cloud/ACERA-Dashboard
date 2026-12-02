@@ -31,7 +31,7 @@ from typing import TextIO
 from urllib.parse import urlsplit
 
 from acera import cruces
-from acera.normalizar import Alias, normalizar
+from acera.normalizar import POSESIVO, Alias, normalizar
 from acera.red import Sesion
 from acera.render import leer_config
 
@@ -87,11 +87,14 @@ def _fines_de_frase(texto: str) -> list[int]:
 
 
 def _indexar(texto: str) -> tuple[str, list[int]]:
-    """Texto normalizado (como `normalizar`, sin quitar sufijos) y, por cada carácter suyo,
+    """Texto normalizado (como `normalizar`, sin quitar sufijos societarios) y, por cada carácter suyo,
     la posición del carácter original del que viene."""
     norm: list[str] = []
     mapa: list[int] = []
+    posesivos = {k for m in POSESIVO.finditer(texto) for k in (m.start(), m.start() + 1)}
     for i, c in enumerate(texto):
+        if i in posesivos:  # "BYD’s" se indexa como "byd", igual que `normalizar`
+            continue
         if c.isascii():
             partes = c.lower()
         else:
