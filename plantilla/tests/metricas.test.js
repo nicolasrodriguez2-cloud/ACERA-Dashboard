@@ -169,3 +169,48 @@ test("un dato confirmado con valor vacío no cuenta como identificado (R30)", ()
   assert.equal(M.porProveedor(sel, "bateria").reduce((a, g) => a + g.mwh, 0), c.mwhConProveedor);
   assert.equal(M.pesoBYD(sel).pctSobreIdentificado, 0);
 });
+
+// --- marca de capacidad corregida ---------------------------------------------------------------
+const corregido = (extra = {}) => ({ id: 1, mwh: 3010, mwh_mapa: 3.01, corregido: true,
+  fuente_url: "https://energia.example/reporte.pdf", tipo_fuente: "oficial", ...extra });
+
+test("notaCorreccion devuelve cadena vacía sin corrección", () => {
+  assert.equal(M.notaCorreccion({ id: 1, mwh: 3010, mwh_mapa: null, corregido: false }), "");
+  assert.equal(M.notaCorreccion({ id: 1, mwh: 3010 }), "");
+  assert.equal(M.notaCorreccion(null), "");
+  assert.equal(M.notaCorreccion(corregido({ corregido: false })), "");
+  assert.equal(M.notaCorreccion(corregido({ mwh_mapa: null })), ""); // sin valor del mapa no hay nota
+});
+
+test("notaCorreccion usa coma decimal y punto de miles", () => {
+  assert.equal(M.notaCorreccion(corregido()),
+    "Corregido: el mapa dice 3,01 MWh. Fuente (oficial): https://energia.example/reporte.pdf");
+  assert.match(M.notaCorreccion(corregido({ mwh_mapa: 1.334, mwh: 1334 })), /^Corregido: el mapa dice 1,334 MWh\./);
+  assert.match(M.notaCorreccion(corregido({ mwh_mapa: 1334, mwh: 1067.2 })), /^Corregido: el mapa dice 1\.334 MWh\./);
+  assert.match(M.notaCorreccion(corregido({ mwh_mapa: 100, mwh: 80 })), /^Corregido: el mapa dice 100 MWh\./); // no asume el factor
+});
+
+test("notaCorreccion no inyecta HTML ni acepta esquemas que no son http(s)", () => {
+  for (const malo of ["javascript:alert(1)", "data:text/html,<script>alert(1)</script>", "ftp://x/y",
+    "https://x.example/<script>alert(1)</script>", 'https://x.example/" onmouseover="alert(1)', "//x.example/a",
+    "https://x.example/a b", "", null, undefined, 42]) {
+    const nota = M.notaCorreccion(corregido({ fuente_url: malo }));
+    assert.equal(nota, "Corregido: el mapa dice 3,01 MWh.", `se coló ${malo}`);
+    assert.doesNotMatch(nota, /[<>"]|javascript:|script/);
+  }
+  assert.match(M.notaCorreccion(corregido({ fuente_url: "http://x.example/a?b=1&c=2" })), /Fuente \(oficial\): http:\/\/x\.example\/a\?b=1&c=2$/);
+  // la clase de fuente tampoco puede meter marcas
+  const nota = M.notaCorreccion(corregido({ tipo_fuente: "<b>x</b>" }));
+  assert.doesNotMatch(nota, /[<>]/);
+});
+
+test("la marca no cambia tarjetas, cobertura ni proveedores", () => {
+  const marcados = proyectos.map((p) => (p.id === 2 ? { ...p, corregido: true, mwh_mapa: 0.4,
+    fuente_url: "https://x.example/r", tipo_fuente: "oficial" } : p));
+  const sel = (ps) => M.filtrar(ps, { estados: estadosPorDefecto });
+  assert.deepEqual(M.tarjetas(sel(marcados)), M.tarjetas(sel(proyectos)));
+  assert.deepEqual(M.cobertura(sel(marcados), "bateria"), M.cobertura(sel(proyectos), "bateria"));
+  assert.deepEqual(M.porProveedor(sel(marcados), "bateria"), M.porProveedor(sel(proyectos), "bateria"));
+  assert.deepEqual(M.pesoBYD(sel(marcados)), M.pesoBYD(sel(proyectos)));
+  assert.deepEqual(M.tarjetas(sel(marcados)), { proyectos: 8, mwGeneracion: 400, mwAlm: 355, mwhAlm: 1000 });
+});

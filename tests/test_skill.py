@@ -433,3 +433,35 @@ def test_archivar_fuente_no_ofrece_fecha_en_ninguna_doc():
         for linea in ruta.read_text(encoding="utf-8").splitlines():
             if "archivar-fuente" in linea:
                 assert "--fecha" not in linea, (ruta.name, linea)
+
+
+def test_skill_enlaza_cruces_y_capacidades():
+    """El flujo de cruces y correcciones de capacidad vive en un archivo aparte (la skill está al tope)."""
+    texto = SKILL.read_text(encoding="utf-8")
+    assert "referencias/cruces-y-capacidades.md" in texto
+    ref = CARPETA / "referencias" / "cruces-y-capacidades.md"
+    assert ref.is_file()
+    contenido = ref.read_text(encoding="utf-8")
+    assert "cruzar-nombres" in contenido and "corregir-capacidad" in contenido
+    assert "Oasis de Atacama" in contenido and "entrada/ministerio/" in contenido
+    assert len(texto.splitlines()) <= 270
+    assert "cruzar-nombres" in texto
+    assert "capacidades_confirmadas.csv" in contenido
+
+
+def test_la_referencia_fija_el_orden_y_el_paraguas():
+    """Del review: el verificador va ANTES de `corregir-capacidad` (guarda de inmediato) y un
+    nombre paraguas nunca se pasa a `cruzar-nombres` ni confirma a una fase; un cruce débil pasa
+    pero la cita nombra el proyecto; la confirmación de la persona dueña vive en su CSV."""
+    texto = SKILL.read_text(encoding="utf-8")
+    assert "git switch datos/AAAA-MM`)" in texto  # el comando no se parte entre dos líneas
+    ref = (CARPETA / "referencias" / "cruces-y-capacidades.md").read_text(encoding="utf-8")
+    plano = " ".join(ref.split())
+    assert "ANTES de `corregir-capacidad`" in plano and "guarda de inmediato" in plano
+    assert "no pases un nombre paraguas" in plano.lower()
+    assert "solo nombra el paraguas" in plano and "ni confirmes" in plano.lower()
+    assert "solo la ruta de correcciones del ministerio exige cruce `fuerte`" in plano.lower()
+    assert "id_proyecto,mw,mwh,confirmado_por,fecha,nota" in plano
+    assert "factor distinto de 1000" in plano and "0,8" in plano
+    assert "el mapa es correcto" in plano
+    assert "Capacidades distintas (mapa frente a registro)" in plano

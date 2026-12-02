@@ -4,6 +4,10 @@ import re
 import unicodedata
 from pathlib import Path
 
+# Posesivo inglés pegado a una palabra ("BYD’s", "Sungrow's"): se quita antes de borrar los
+# apóstrofos, para que "BYD’s" sea "byd" y no "byds". No toca "O'Higgins" ni "O'Sullivan" (el "'s"
+# va seguido de una letra) ni un apóstrofo suelto.
+POSESIVO = re.compile(r"(?<=\w)['’][sS](?!\w)")
 _SUFIJOS_SOCIETARIOS = frozenset({"sa", "spa", "ltda", "limitada"})
 _TIPOS_ALIAS = frozenset({"titular", "proveedor", "region", "proyecto"})
 
@@ -28,10 +32,11 @@ REGIONES: dict[str, str] = {
 
 
 def normalizar(texto: str) -> str:
-    """Forma para comparar: minúsculas, sin tildes ni puntuación, sin sufijo societario."""
+    """Forma para comparar: minúsculas, sin tildes ni puntuación, sin posesivo inglés ("BYD’s" es
+    "byd") y sin sufijo societario."""
     sin_tildes = "".join(
         c for c in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(c))
-    plano = re.sub(r"[.'’]", "", sin_tildes.lower())
+    plano = re.sub(r"[.'’]", "", POSESIVO.sub("", sin_tildes.lower()))
     palabras = re.sub(r"[^\w]+", " ", plano).split()
     while palabras and palabras[-1] in _SUFIJOS_SOCIETARIOS:
         palabras.pop()

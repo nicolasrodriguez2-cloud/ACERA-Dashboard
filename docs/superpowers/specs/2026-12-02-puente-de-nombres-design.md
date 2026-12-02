@@ -1,6 +1,6 @@
 # Puente de nombres: del nombre de la prensa al proyecto del mapa
 
-Fecha: 2026-12-02. Estado: borrador para aprobación. Amplía el diseño base
+Fecha: 2026-12-02. Estado: Implementado (secciones 1 a 6). Amplía el diseño base
 (`2026-11-30-dashboard-bess-chile-design.md`); no cambia nada de lo ya aprobado salvo lo que se
 dice en "Reglas que cambian".
 
@@ -84,8 +84,9 @@ dueña sube el reporte cada mes.
 ## Diseño
 
 ### 1. Lector del reporte (`src/acera/registro.py`)
-- Entrada: `entrada/ministerio/reporte_proyectos*.pdf` (carpeta propia, para que `boletin.py` no lo
-  confunda con un boletín). Se usa el más reciente por nombre de archivo.
+- Entrada: cualquier `*.pdf` de `entrada/ministerio/` (carpeta propia, para que `boletin.py` no lo
+  confunda con un boletín) con nombre de mes en español y año de 4 dígitos, uno por mes; si hay
+  dos del mismo mes, gana el último por nombre.
 - Texto con `_pdf_a_texto`; se leen solo las tablas de BESS (columna tecnología con "BESS"). Una
   fila entra solo si se puede leer completa (nombre, titular, región, comuna, MW, MWh); las que
   no, se cuentan y se avisan, nunca se adivinan. Nombres partidos en dos líneas se unen.
@@ -124,11 +125,15 @@ la fuente que lo cita. Candidatos: todos los proyectos del mapa.
     registro está en 0,001 ±15 %; eso es un error de unidad, y se avisa);
   - A4 grupo: el titular del mapa contiene el grupo del registro, o una palabra distintiva del
     grupo, o está en `datos/grupos.csv` (por ejemplo prefijo "GR " = Grenergy).
-- Pasa solo si hay un único candidato y cumple (A1 y A2) o (A2 y A3 y A4). Con dos o más
-  candidatos no pasa nada (decisión mía; "débil" no significa "ambiguo"). Es "fuerte" si cumple A1 y
-  A2, o A2, A3 y A4 con A4 por grupo conocido; es "débil" si A4 es solo por una palabra del
-  nombre. Se agrega la marca "estado distinto" cuando el mapa y el registro no están en la misma
-  etapa.
+- Candidatos: proyectos de la misma región con A1 o A3. Regla de desempate (R8): si exactamente un
+  candidato tiene A1, gana aunque otros solo coincidan por cifra (una coincidencia casual de MWh no
+  hace ambiguo un nombre idéntico); con 2 o más con A1 no cruza nada; y sin A1, con 2 o más que
+  coinciden solo por cifra, tampoco cruza nada.
+- Pasa solo si queda un único candidato y cumple (A1 y A2) o (A2 y A3 y A4). Con dos o más
+  candidatos del mismo nivel no pasa nada (decisión mía; "débil" no significa "ambiguo"). Es
+  "fuerte" si cumple A1 y A2, o A2, A3 y A4 con A4 por grupo conocido; es "débil" si A4 es solo por
+  una palabra del nombre. Se agrega la marca "estado distinto" cuando el mapa y el registro no
+  están en la misma etapa.
 - Un nombre comercial corresponde a un solo proyecto del mapa; un proyecto puede tener varios
   nombres comerciales (una fila por par).
 - Cada cruce se guarda en `datos/cruces.csv`: `id_proyecto, nombre_comercial, nombre_registro,
@@ -151,8 +156,10 @@ la fuente que lo cita. Candidatos: todos los proyectos del mapa.
 
 ### 4. Resumen del PR
 - Sección "Cruces nuevos (revisar)": nombre comercial, proyecto del mapa, anclas, fuerza, fuente.
-- Sección "Capacidades distintas (mapa frente a registro)": id, nombre, MWh del mapa, MWh del
-  registro, razón, causa probable (unidad, distinto). Sin cambios en el dashboard. Solo se revisan
+- Sección "Capacidades distintas (mapa frente a registro)" (implementada, con
+  `datos/capacidades_confirmadas.csv`): id, nombre, MWh del mapa, MWh del registro, razón, causa
+  probable (unidad, distinto). Lo que la persona dueña confirma en el chat sale aparte ("el mapa es
+  correcto" si coincide con el mapa). Sin cambios en el dashboard. Solo se revisan
   los proyectos cruzados con el registro; los que no están en él (por ejemplo los que están en
   calificación) no tienen con qué compararse y quedan fuera.
 
@@ -176,12 +183,18 @@ error de factor 1000 (el mapa trae GWh donde debería haber MWh). Monte Águila 
   que las filas de proveedor). Sin fuente, el proyecto queda como "sospecha sin confirmar" en el PR.
 - Archivo `datos/correcciones_mwh.csv`: `id_proyecto, mwh_mapa, mwh_corregido, factor, duracion_antes,
   duracion_despues, fuente_url, tipo_fuente, cita, fecha, fecha_fuente`. Lo escribe el comando
-  `corregir-capacidad` (código determinista), que rechaza: factor distinto de 1000 o 1/1000,
-  duración final fuera de 0,5 a 12 h, cifra de la cita que no coincide con `mwh_corregido` ±15 %, y
-  fuente que `verificar-datos` no pueda verificar.
+  `corregir-capacidad` (código determinista), que rechaza: factor distinto de 1000 o 1/1000 (salvo
+  la extensión de abajo), duración final fuera de 0,5 a 12 h, cifra de la cita que no coincide con
+  `mwh_corregido` ±15 %, y fuente que `verificar-datos` no pueda verificar. `validar` rechaza una
+  `fuente_url` que no sea http(s) con host.
+- Extensión, factor libre con confirmación de la persona dueña (por ejemplo 0,8): solo si el id está
+  en `datos/capacidades_confirmadas.csv` con MWh dentro de 1 % del corregido, la fuente es el
+  registro oficial con cruce fuerte, el MWh del registro está dentro de la tolerancia y la duración
+  queda entre 0,5 y 12 h.
 - Aplicación: `procesar` y `render` reemplazan el MWh del proyecto solo si el MWh actual del mapa es
   igual a `mwh_mapa` guardado. Si ACERA ya corrigió el mapa, la corrección sobra: no se aplica y
-  sale en el PR como "ya no hace falta". Así nunca se corrige dos veces.
+  sale en el PR como "no se aplica" ("el mapa cambió: ahora trae N MWh" o "ya corregido en el mapa").
+  Así nunca se corrige dos veces.
 - Efecto: los números del dashboard, el orden de `pendientes.json` y los totales usan el MWh
   corregido. El PR muestra "Capacidades corregidas (revisar)" con antes, después, fuente y cita, y
   "Sospechas sin confirmar".

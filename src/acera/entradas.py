@@ -10,9 +10,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from acera.comparar import validar
-from acera.datos import Dato, cargar_proveedores
+from acera.datos import Dato, cargar_proveedores, errores_avisos
 from acera.lectura import EsquemaError, Fila, leer_csv
-from acera import capacidades, registro
+from acera import capacidades, cruces, registro
 from acera.normalizar import Alias, normalizar_region
 from acera.render import canonizar_datos, leer_config
 
@@ -109,9 +109,11 @@ def _validar_config(config: dict) -> list[str]:
         url = config["plantilla_url_reporte"]
         if not (isinstance(url, str) and "{mes_nombre}" in url and "{anio}" in url):
             malo("plantilla_url_reporte", "un texto con {mes_nombre} y {anio}")
-    for clave in ("palabras_tipo", "palabras_genericas"):  # opcionales: cruces usa valores por defecto
+    for clave in ("palabras_tipo", "palabras_genericas", "palabras_etapa"):  # opcionales: cruces usa valores por defecto
         if clave in config and not _lista_de_texto(config[clave]):
             malo(clave, "una lista no vacía de textos")
+    if "tolerancia_cifras" in config and not _numero_positivo(config["tolerancia_cifras"]):
+        malo("tolerancia_cifras", "un número mayor que 0")  # opcional: 0,15 por defecto
     for clave in capacidades.DURACIONES:  # opcionales: capacidades usa valores por defecto
         if clave in config and not _numero_positivo(config[clave]):
             malo(clave, "un número mayor que 0")
@@ -199,7 +201,9 @@ def preparar(raiz: Path, base_diff: Path | None) -> tuple[Entradas | None, list[
 def validar_entrada(raiz: Path, base_diff: Path | None = None) -> list[str]:
     """Errores de las entradas (lista vacía si todo está bien). `base_diff` aporta el resumen
     contra el que se comparan los totales; si no existe, solo se exige un CSV no vacío. Suma los
-    errores del reporte del Ministerio (`entrada/ministerio/`, ver `registro.errores`) y los de
-    `datos/correcciones_mwh.csv` (ver `capacidades.errores`)."""
+    errores del reporte del Ministerio (`entrada/ministerio/`, ver `registro.errores`), los de
+    `datos/cruces.csv` (ver `cruces.errores`) y los de `datos/correcciones_mwh.csv` (ver
+    `capacidades.errores`) y los de `datos/avisos_verificacion.csv` (ver `datos.errores_avisos`)."""
     return (preparar(Path(raiz), base_diff)[1] + registro.errores(Path(raiz))
-            + capacidades.errores(Path(raiz)))
+            + cruces.errores(Path(raiz)) + capacidades.errores(Path(raiz))
+            + errores_avisos(Path(raiz)))

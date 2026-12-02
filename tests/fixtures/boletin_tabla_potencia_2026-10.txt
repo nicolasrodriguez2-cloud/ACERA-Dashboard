@@ -1,0 +1,64 @@
+   Tabla 3: Capacidad instalada Octubre-26 [1], [2]
+                                                                                                  Potencia
+                                                                           Variación           Almacenamiento
+                                   Potencia Neta         Potencia
+           Tecnología                                                        mes              [MW] / Capacidad
+                                       [MW]              Neta[%]
+                                                                           anterior          de Almacenamiento
+                                                                                                   [MWh]
+
+ ERNC                                 20.941               51,6%              0,0%         2.854 MW / 13.515 MWh
+
+ Biogás                                 60                 0,1%               0,0%                     -
+
+ Biomasa                                608                1,5%               0,0%                     -
+
+ Eólica                                6.424               15,8%              0,0%            73 MW / 145 MWh
+
+ Geotérmica                             83                 0,2%               0,0%                     -
+
+ Mini Hidráulica Pasada                 676                1,7%               0,0%                     -
+
+ Solar Fotovoltaica                   12.981               32,0%              0,0%        2.782 MW / 13.370 MWh
+
+ Termosolar                             108                0,3%               0,0%                     -
+
+ Hidráulica Convencional               6.857               16,9%              0,0%            60 MW / 249 MWh
+
+ Hidráulica de Embalse                 3.344               8,2%               0,0%                     -
+
+ Hidráulica de Pasada                  3.514               8,7%               0,0%            60 MW / 249 MWh
+
+ Térmica                              11.993               29,6%              3,1%                     -
+
+ Carbón                                2.848               7,0%               0,0%                     -
+
+ Cogeneración                           20                 0,0%               0,0%                     -
+
+ Fuel Oil Nº6                           134                0,3%               0,0%                     -
+
+ Gas Natural                           5.213               12,9%              7,2%                     -
+
+ Petróleo Diésel                       3.742               9,2%               0,3%                     -
+
+ Propano                                14                 0,0%               0,0%                     -
+
+ Petcoke                                21                 0,1%               0,0%                     -
+
+ Almacenamiento [2]                     758                1,9%              22,7%          758 MW / 3.438 MWh
+
+ BESS                                   758                1,9%              22,7%          758 MW / 3.438 MWh
+
+ ERNC + H2                               3                 0,0%               0,0%                     -
+
+ Eólica + H2                             3                 0,0%               0,0%                     -
+
+ Total General                        40.552              100,0%              1,2%         3.672 MW / 17.202 MWh
+
+
+[1] Considera centrales en operación del Sistema Eléctrico Nacional, de Aysén, de Magallanes e Isla de Pascua.
+[2] Solo incluye almacenamiento stand-alone. Detalle de sistemas de almacenamiento asociado a proyectos de
+generación se encuentra disponible en Tabla 6.
+
+
+

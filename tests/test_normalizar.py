@@ -25,6 +25,24 @@ def test_normalizar_casos(texto, esperado):
     assert normalizar(texto) == esperado
 
 
+@pytest.mark.parametrize("texto, esperado", [
+    ("BYD’s", "byd"),
+    ("Sungrow's", "sungrow"),
+    ("BYD’s MC Cube T", "byd mc cube t"),
+    ("the BYD's, and Sungrow’s.", "the byd and sungrow"),
+    ("O'Higgins", "ohiggins"),
+    ("D'Orbigny", "dorbigny"),
+    ("Gral. Bdo O'higgins", "gral bdo ohiggins"),
+    ("O’Higgins", "ohiggins"),
+    ("L'sa Cumbre", "lsa cumbre"),       # "'s" seguido de letra: no es un posesivo
+    ("O'Sullivan", "osullivan"),
+    ("Cerro Pelado", "cerro pelado"),
+    ("Rock 's", "rock s"),               # un apóstrofo suelto no se toca
+])
+def test_posesivo_ingles_se_quita_y_los_apostrofos_de_nombres_no_cambian(texto, esperado):
+    assert normalizar(texto) == esperado
+
+
 def test_alias_gana(tmp_path):
     ruta = tmp_path / "alias.csv"
     ruta.write_text(

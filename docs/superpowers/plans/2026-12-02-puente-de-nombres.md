@@ -123,10 +123,136 @@
 
 **Files:**
 - Create: `.claude/skills/investigar-pendientes-bess/referencias/cruces-y-capacidades.md` (flujo: subir PDF, `cruzar-nombres`, cuándo usar el nombre comercial en la cita, `corregir-capacidad`, fuentes, tope de búsquedas, qué NO hacer con paraguas como "Oasis de Atacama")
-- Modify: `.claude/skills/investigar-pendientes-bess/SKILL.md` (máximo 6 líneas que enlazan el archivo nuevo; sigue ≤270), `tests/test_skill.py` (nuevo test: el archivo existe, está enlazado y nombra `cruzar-nombres` y `corregir-capacidad`), `README.md`, `docs/PR-plantilla.md` (las tres secciones nuevas del PR y la subida mensual de `entrada/ministerio/`), `docs/superpowers/specs/2026-12-02-puente-de-nombres-design.md` (marcar "Implementado")
+- Modify: `.claude/skills/investigar-pendientes-bess/SKILL.md` (máximo 6 líneas que enlazan el archivo nuevo; sigue ≤270), `tests/test_skill.py` (nuevo test: el archivo existe, está enlazado y nombra `cruzar-nombres` y `corregir-capacidad`), `README.md`, `docs/PR-plantilla.md` (las tres secciones nuevas del PR y la subida mensual de `entrada/ministerio/`), `docs/superpowers/specs/2026-12-02-puente-de-nombres-design.md` (marcar "Implementado"; en la sección 2 agregar el tiering R8: si exactamente un candidato tiene A1 gana aunque otros solo coincidan por cifra, 2 o más con A1 o sin A1 y 2 o más por cifra no cruzan nada; y cambiar "ya no hace falta" por "el mapa cambió" / "ya corregido en el mapa")
 
 - [ ] **Step 1: Write the failing test** `test_skill_enlaza_cruces_y_capacidades` en `tests/test_skill.py`: el enlace está en SKILL.md, el archivo existe, nombra los dos comandos y `SKILL.md` tiene ≤270 líneas.
 - [ ] **Step 2: Run** `python3 -m pytest tests/test_skill.py -q` → FAIL.
 - [ ] **Step 3: Write** el archivo de referencia, el enlace y los cambios de `README.md` y `docs/PR-plantilla.md`.
 - [ ] **Step 4: Run** `python3 -m pytest -q` → todo pasa.
 - [ ] **Step 5: Commit** `git add -A .claude docs README.md tests && git commit -m "skill y docs: flujo de cruces y correcciones de capacidad"`.
+
+### Task 6: Marca de valor corregido en el dashboard
+
+**Files:**
+- Modify: la función que arma los datos del dashboard (`construir_datos`, ver `src/acera/render.py`) y `src/acera/pipeline.py` (`_ensamblar` recibe las correcciones aplicadas), `plantilla/app.js`, `plantilla/metricas.js` si hace falta un helper, `plantilla/dashboard.css`, `plantilla/dashboard.html` (pie de tabla)
+- Test: `tests/test_render_datos.py`, `tests/test_render_html.py`, `plantilla/tests/*.test.*`
+
+**Interfaces:**
+- Consumes: `capacidades.Correccion` (campos `mwh_mapa`, `mwh_corregido`, `fuente_url`, `tipo_fuente`, `fecha_fuente`) de las correcciones aplicadas que devuelve `pipeline._corregir`.
+- Produces: cada proyecto del JSON del dashboard gana `mwh_mapa: number | null` y `corregido: bool` (`true` solo si hay una corrección aplicada; `mwh_mapa` es el valor que traía el mapa); `metricas.js` exporta `notaCorreccion(p) -> string` ("" si no está corregido; si lo está, `"Corregido: el mapa dice 3,01 MWh. Fuente (oficial): <url>"` con coma decimal y punto de miles, vía `fmtNum`).
+
+- [ ] **Step 1: Write the failing tests:** en Python `test_datos_del_dashboard_marcan_el_proyecto_corregido` (el proyecto corregido trae `corregido=True`, `mwh_mapa=3.01`, `mwh=3010.0`; uno no corregido `corregido=False`, `mwh_mapa=None`); `test_html_sin_interno_tambien_marca_la_correccion`; `test_pie_de_tabla_explica_el_simbolo`; en Node `notaCorreccion devuelve cadena vacía sin corrección`, `notaCorreccion usa coma decimal y punto de miles` (3,01 y 1.334), `notaCorreccion no inyecta HTML` (una fuente_url con `<script>` sale escapada o descartada); un test que el total de cards y los gráficos no cambian de valor (solo se agrega la marca).
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_render_datos.py tests/test_render_html.py -q` y `node --test plantilla/tests/*.test.*` → FAIL.
+- [ ] **Step 3: Implement.** La tabla de proyectos muestra el MWh con el símbolo "†" pegado y el texto de `notaCorreccion` como `title` y en el pie de la tabla ("† Capacidad corregida respecto al mapa de ACERA; ver nota al pasar el cursor"); el símbolo solo aparece en proyectos corregidos. Sin datos internos nuevos: la versión sin interno lleva la misma marca.
+- [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A src plantilla tests && git commit -m "dashboard: marca de valor corregido con el MWh del mapa y la fuente"`.
+
+### Task 7: Sección "Capacidades distintas" del resumen del PR
+
+**Files:**
+- Modify: `src/acera/resumen.py`, `src/acera/pipeline.py` (`_pendientes_y_resumen` pasa el registro y los proyectos), `src/acera/capacidades.py` (función de comparación)
+- Test: `tests/test_resumen.py`, `tests/test_capacidades.py`
+- Create: `datos/capacidades_confirmadas.csv` (columnas `id_proyecto,mw,mwh,confirmado_por,fecha,nota`; lo escribe Claude a partir de lo que la persona dueña confirma en el chat; entra al hash por ser `datos/*.csv`)
+
+**Interfaces:**
+- Consumes: `registro.cargar`, `cruces.evaluar` (o `cruces.cargar`), `identidad.Registro`.
+- Produces: `capacidades.cargar_confirmadas(raiz: Path) -> dict[str, tuple[float | None, float]]` (id → (mw, mwh) confirmados por la persona dueña; error claro por línea si el id no existe o las cifras no son números) y `capacidades.distintas(registro: list[FilaRegistro], proyectos: list[Registro], grupos: dict, config: dict, hoy: date) -> list[tuple[str, str, float, float, float]]` (id, nombre, MWh del mapa, MWh del registro, razón mapa/registro) para los proyectos que cruzan con el registro del mes más reciente y cuyo MWh del mapa difiere más de `config["tolerancia"]` y NO es un error de unidad ×1000 (esos ya salen como corregidos o como sospechas); sección condicional "Capacidades distintas (mapa frente a registro)" en el resumen, fuera de `TITULOS`, con id, nombre, MWh del mapa, MWh del registro y la razón; sin cambios en el dashboard. Un proyecto con una fila en `capacidades_confirmadas.csv` cuyo MWh confirmado coincide con el del mapa (±`tolerancia`) NO se lista como distinto: sale en una línea aparte "confirmadas por la persona dueña (el mapa es correcto)" con el MWh del registro y el confirmado (caso BESS Las Salinas: mapa 200 MW / 800 MWh confirmado, el registro dice 170 MW / 200 MWh); si el MWh confirmado difiere del mapa, se lista como "confirmada, falta corregir" con la instrucción de `corregir-capacidad` (caso Copihue Nuevo).
+
+- [ ] **Step 1: Write the failing tests:** `test_distintas_lista_las_salinas_y_copihue` (mapa 800 frente a registro 200 → razón 4,0; mapa 100 frente a registro 80 → razón 1,25), `test_confirmada_con_el_mapa_correcto_no_se_lista_como_distinta` (Las Salinas con 200 MW / 800 MWh confirmados), `test_confirmada_distinta_del_mapa_sale_como_falta_corregir` (Copihue 20 MW / 80 MWh), `test_cargar_confirmadas_rechaza_id_inexistente`, `test_distintas_ignora_error_de_unidad` (3,01 frente a 3010 no aparece), `test_distintas_ignora_los_que_no_cruzan`, `test_distintas_usa_el_mes_mas_reciente`, `test_resumen_lista_capacidades_distintas_y_no_sale_vacia`.
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_capacidades.py tests/test_resumen.py -q` → FAIL.
+- [ ] **Step 3: Implement** `distintas` y la sección (tope `MAX_LISTA`, respeta `MAX_CARACTERES`).
+- [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A src tests && git commit -m "resumen del PR: capacidades distintas entre el mapa y el registro"`.
+
+### Task 8: Corrección confirmada por la persona dueña (factor libre)
+
+**Files:**
+- Modify: `src/acera/capacidades.py` (`validar_correccion`, `ejecutar` de `corregir-capacidad`), `src/acera/entradas.py` (validar suma los errores de `capacidades_confirmadas.csv` si no estaban), `tests/test_capacidades.py`, `tests/test_cli.py`
+
+**Interfaces:**
+- Consumes: `capacidades.cargar_confirmadas` (Task 7), `cruces.cargar` (cruce fuerte), `registro.cargar`.
+- Produces: `validar_correccion(c: Correccion, mw: float | None, config: dict, confirmadas: dict[str, tuple[float | None, float]] | None = None) -> list[str]`: el factor sigue siendo 1000 o 1/1000 salvo cuando el id está en `confirmadas` y su MWh confirmado coincide con `c.mwh_corregido` (±1 %) Y la fuente es el registro del Ministerio con cruce fuerte (`tipo_fuente == "oficial"`); en ese caso se acepta cualquier factor, pero la duración final sigue entre `duracion_min` y `duracion_max` y la cifra del registro debe coincidir con `mwh_corregido` (±`tolerancia`). `correcciones_mwh.csv` no cambia de columnas (el factor se guarda tal cual, por ejemplo 0.8). Además `validar_correccion` rechaza una `fuente_url` que no sea `http(s)://` con host (hoy solo la CLI lo exige: una fila editada a mano con `javascript:` pasaría `validar`).
+
+- [ ] **Step 1: Write the failing tests:** `test_correccion_con_fuente_url_no_http_se_rechaza` (`javascript:alert(1)`, `data:text/html,x`, `ftp://x`, vacía, sin host → fallo de `validar`), `test_factor_libre_solo_con_confirmacion_de_la_dueña_y_registro` (Copihue Nuevo: mapa 100 MWh, 20 MW, confirmado 80, registro 80 → factor 0.8, duración 4 h, se acepta); `test_factor_08_sin_confirmacion_se_rechaza`; `test_factor_libre_con_confirmacion_pero_fuente_prensa_se_rechaza`; `test_factor_libre_rechaza_si_el_registro_no_coincide_con_lo_confirmado`; `test_factor_libre_rechaza_duracion_fuera_de_banda`; `test_cli_corregir_capacidad_copihue_de_punta_a_punta` (cruce fuerte, confirmada, `corregir-capacidad --mwh 80` guarda y `procesar` muestra 80 en dashboard y `pendientes.json`, estado crudo con 100); `test_las_salinas_confirmada_sin_correccion` (no hay fila en `correcciones_mwh.csv` y el PR la pone en "confirmadas").
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_capacidades.py tests/test_cli.py -q` → FAIL.
+- [ ] **Step 3: Implement** la excepción del factor libre y el mensaje de rechazo que explica "factor distinto de 1000: falta confirmación de la persona dueña en datos/capacidades_confirmadas.csv".
+- [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A src tests && git commit -m "correcciones: factor libre cuando la persona dueña confirma y el registro oficial coincide"`.
+
+### Task 9: Matriz instalada del boletín (potencia total y por tecnología)
+
+**Pedido de la persona dueña (2026-12-02):** la tarjeta de la matriz debe mostrar la capacidad total instalada de la matriz eléctrica chilena (alrededor de 40 GW), considerando térmica, ERNC, hidráulica, ERNC + H2 y almacenamiento. Hoy la tarjeta solo sabe la generación de BESS en GWh del boletín y sin boletines muestra "sin dato".
+
+**Files:**
+- Modify: `src/acera/boletin.py`, `src/acera/pipeline.py` (`_actualizar_matriz` y el `dict` de la matriz que llega a `_ensamblar`), `src/acera/render.py` (`"matriz"` en el JSON del dashboard y `hash_entradas`: excluir también `matriz_potencia.csv`, que se deriva de los boletines como `matriz_energia.csv`), `plantilla/app.js` (`dibujarMatriz`), `plantilla/dashboard.css`, `plantilla/dashboard.html` si hace falta
+- Create: `tests/fixtures/boletin_tabla_potencia_2026-10.txt` (extracto de la tabla "Potencia Neta [MW]" del boletín de octubre 2026: de la línea `ERNC` a `Total General`, con las notas [1] y [2]; el texto completo convertido está en `/tmp/claude-0/-home-user-ACERA-Dashboard/bff7f1a3-6058-5752-8ddf-4fd136e2c3f0/scratchpad/acera.txt`, líneas 248-310)
+- Test: `tests/test_boletin.py`, `tests/test_render_datos.py`, `tests/test_render_html.py`, `plantilla/tests/*.test.*`
+
+**Interfaces:**
+- Produces:
+  - `boletin.leer_potencia(texto: str) -> dict | None` con `{"periodo": "AAAA-MM", "mw": {"termica": float, "ernc": float, "hidraulica": float, "ernc_h2": float, "almacenamiento": float}, "mw_total": float, "mwh_almacenamiento": float}` (MW netos de las filas de nivel superior `Térmica`, `ERNC`, `Hidráulica Convencional`, `ERNC + H2`, `Almacenamiento` y `Total General`; `mwh_almacenamiento` es el MWh de la fila `Total General` de la última columna o de `Almacenamiento`); `None` si falta una fila o si la suma de las cinco categorías difiere del total en más de 0,5 % (se avisa, nunca se adivina).
+  - `boletin.actualizar_potencia(dir_boletines: Path, csv_salida: Path) -> list[str]` (avisos; mismo patrón que `actualizar_matriz`: un periodo por fila, el boletín más reciente gana, aviso si dos boletines dan cifras distintas para el mismo periodo) y `boletin.ultima_potencia(csv_entrada: Path) -> dict | None`; CSV `datos/matriz_potencia.csv` con columnas `periodo,mw_termica,mw_ernc,mw_hidraulica,mw_ernc_h2,mw_almacenamiento,mw_total,mwh_almacenamiento`.
+  - El `dict` de matriz de `render` gana `"potencia": {"periodo", "total_mw", "por_tecnologia": [{"clave","nombre","mw","pct"}...], "almacenamiento_mwh"}` o `None` si no hay (`nombre` en español: "Térmica", "ERNC", "Hidráulica", "ERNC + H2", "Almacenamiento"; `pct` = mw / total, en 0-1).
+- Dashboard (decisiones de diseño del controlador): la tarjeta pasa a titularse "Matriz eléctrica instalada": valor grande `40,6 GW` (más `(40.552 MW)` en el detalle), una fila por tecnología con barra proporcional (MW, % del total), la fila de almacenamiento marcada y con su MWh (`758 MW / 3.438 MWh`), y una línea "Boletín ACERA de octubre 2026. No depende de los filtros." La línea previa de generación BESS en GWh (`gwh`, `pct`) se conserva como segunda línea pequeña cuando existe. Sin boletín o sin potencia: "sin dato" y "Falta el boletín mensual de ACERA." Todo el texto entra con `textContent`.
+
+- [ ] **Step 1: Write the failing tests:** Python: `test_leer_potencia_del_boletin_de_octubre` (periodo `2026-10`; térmica 11993, ERNC 20941, hidráulica 6857, ERNC + H2 3, almacenamiento 758, total 40552, MWh 3438), `test_leer_potencia_rechaza_suma_que_no_cuadra` (se altera el total a 41.200 → `None`), `test_leer_potencia_rechaza_fila_faltante`, `test_leer_potencia_acepta_punto_de_miles` (`"3.438 MWh"`, `"40.552"`), `test_actualizar_potencia_un_periodo_por_fila_y_el_mas_reciente_gana`, `test_actualizar_potencia_avisa_cifras_distintas_para_el_mismo_periodo`, `test_matriz_potencia_no_entra_al_hash_de_entradas`, `test_render_datos_trae_potencia_con_porcentajes_que_suman_uno`, `test_html_sin_interno_muestra_la_matriz_instalada`; Node/Playwright: la tarjeta muestra `40,6 GW`, 5 filas (Térmica, ERNC, Hidráulica, ERNC + H2, Almacenamiento) con los MW exactos y `758 MW / 3.438 MWh`, y sin potencia muestra "sin dato"; una `nombre` hostil (`<img onerror=1>`) no inyecta HTML.
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_boletin.py tests/test_render_datos.py tests/test_render_html.py -q` y `node --test plantilla/tests/*.test.*` → FAIL.
+- [ ] **Step 3: Implement** el lector, el CSV derivado, el cableado del `dict` de matriz y la tarjeta.
+- [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A src plantilla tests config && git commit -m "dashboard: matriz instalada del boletin (potencia total y por tecnologia)"`.
+
+### Task 10: `fragmentos` encuentra proyectos por nombre núcleo y nombre comercial
+
+**Pedido de la persona dueña (2026-12-02):** lo más importante del dashboard es saber qué fabricante de baterías (BESS) tiene cada proyecto; solo `bateria`, no EPC ni BoP. Hallazgo: `fragmentos` busca el nombre completo del mapa ("BESS Gran Teno", "Parque Fotovoltaico Monte Águila") y la prensa escribe "Gran Teno" o "Monte Águila"; un artículo de ess-news que dice que BYD suministra Gran Teno, Planchón, Tamango y Monte Águila no produjo ningún fragmento.
+
+**Files:**
+- Modify: `src/acera/fragmentos.py` (y `src/acera/cli.py` si el comando necesita `--raiz` o leer `config/pais.json`), `.claude/skills/investigar-pendientes-bess/referencias/cruces-y-capacidades.md` (una frase de uso)
+- Test: `tests/test_fragmentos.py`, `tests/test_skill.py` si hace falta
+
+**Interfaces:**
+- Consumes: `cruces.nombre_nucleo(texto: str, config: dict) -> frozenset[str]` y la lista de palabras de tipo y genéricas de `config/pais.json`; `cruces.cargar(raiz)` para `nombre_comercial` guardados; `datos/alias.csv` como hoy.
+- Produces: `fragmentos` busca por proyecto, además del nombre completo y los alias de hoy: (a) el nombre núcleo como frase contigua ("gran teno", "monte aguila") cuando tiene al menos una palabra distintiva no genérica y la frase mide 5 caracteres o más, y (b) cada `nombre_comercial` guardado en `datos/cruces.csv` para ese proyecto. El campo `por` de cada fragmento dice `nombre`, `titular`, `nucleo` o `comercial`. Un nombre núcleo que sea de más de un proyecto pendiente (p. ej. "Algarrobal" de dos proyectos) no se usa (evita atribuir el fragmento a ambos) y el resumen impreso lo dice; los ordinales se respetan ("Arica" no encuentra "Arica II", como en `verificar_fila`).
+
+- [ ] **Step 1: Write the failing tests:** `test_encuentra_gran_teno_por_nombre_nucleo` (pendiente `BESS Gran Teno`, texto "...BYD ... Gran Teno has 939 MWh of storage..." → fragmento con `id`, `por == "nucleo"`), `test_encuentra_monte_aguila_sin_prefijo_de_tipo` (pendiente `Parque Fotovoltaico Monte Águila`), `test_nombre_generico_no_genera_fragmentos` (`Solar Norte`), `test_nucleo_ambiguo_entre_dos_pendientes_no_se_usa_y_se_avisa`, `test_ordinal_no_se_mezcla_en_fragmentos` (`Arica` frente a `Arica II`), `test_encuentra_por_nombre_comercial_guardado` (cruces.csv con `Aurora` para P0099), `test_el_comportamiento_por_nombre_completo_no_cambia` (los tests existentes siguen verdes) y el test de rendimiento existente sigue verde.
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_fragmentos.py -q` → FAIL.
+- [ ] **Step 3: Implement** la búsqueda por núcleo y por nombre comercial con la misma ventana de frase (300 a 500 caracteres) y sin cambiar las reglas de acceso (`red.py`).
+- [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A src tests .claude && git commit -m "fragmentos: busca por nombre nucleo y por nombre comercial guardado"`.
+
+### Task 11: Proyectos con BESS en el registro pero sin MWh en el mapa
+
+**Hallazgo:** Observatorio del Verano (P0841, Verano Energy, BESS 607 MWh en construcción según el Ministerio, Sungrow confirmado por la prensa) y Los Maitenes (P0695) están en el mapa como "Aprobado" sin MWh, así que `pendientes.json` no los lista, el dashboard los muestra sin capacidad y la tabla de proveedores no puede contarlos.
+
+**Files:**
+- Modify: `src/acera/capacidades.py`, `src/acera/pipeline.py`, `src/acera/pendientes.py` si el umbral lo filtra, `src/acera/resumen.py`, `config/pais.json` si hace falta
+- Test: `tests/test_capacidades.py`, `tests/test_pendientes.py`, `tests/test_cli.py`, `tests/test_resumen.py`
+
+**Interfaces:**
+- Produces: una corrección "capacidad completada": cuando el MWh del mapa falta (vacío o 0), el proyecto tiene un cruce FUERTE con una fila del registro del Ministerio y la fuente es esa fila, `corregir-capacidad` registra `mwh_mapa = 0`, `factor` vacío y `mwh_corregido` = MWh del registro (sin confirmación de la persona dueña: es un dato que el mapa no trae, no una discrepancia); `validar` la acepta solo con fuente oficial del reporte del Ministerio (misma regla de URL), duración (MWh / MW del registro) entre 0,5 y 12 h y `mwh_corregido` > 0. `aplicar` la aplica solo mientras el mapa siga sin MWh; si el mapa ya trae uno, queda "el mapa cambió". Con la capacidad completada el proyecto entra a `pendientes.json` (ordenado como cualquier otro) y a las tablas del dashboard con la marca †. El PR la lista en "Capacidades corregidas (revisar)" como "completada desde el registro".
+
+- [ ] **Step 1: Write the failing tests:** `test_completa_capacidad_faltante_con_cruce_fuerte` (P0841 con MWh vacío, registro 607 → corrección aplicada, MWh 607), `test_no_completa_sin_cruce_fuerte`, `test_no_completa_si_el_mapa_ya_trae_mwh`, `test_proyecto_completado_entra_a_pendientes`, `test_completada_se_marca_en_el_dashboard`, `test_validar_rechaza_completada_con_url_que_no_es_del_registro`, `test_resumen_dice_completada_desde_el_registro`.
+- [ ] **Step 2: Run** los tests nuevos → FAIL.
+- [ ] **Step 3: Implement** la corrección con `mwh_mapa = 0`/factor vacío y su lectura/validación sin romper las columnas del CSV.
+- [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A src tests config && git commit -m "correcciones: capacidad completada desde el registro cuando el mapa no trae MWh"`.
+
+### Task 12: Cifras distintas son aviso (no rechazo) cuando la cita nombra el proyecto
+
+**Decisión de la persona dueña (2026-12-02, "sí"):** si la cita nombra el proyecto (por el nombre del mapa, un alias o un nombre comercial guardado en `cruces.csv`) y nombra al proveedor, una diferencia de cifras entre la fuente y el mapa deja de ser un fallo y pasa a ser un aviso que ella revisa en el PR. Si la cita NO nombra el proyecto (se identifica solo por la ventana o por titular + región), la regla de cifras sigue bloqueando como hoy. Caso real: "The deal covers 468 batteries of BYD’s MC Cube T model ... Gran Teno, Planchón, Tamango, and Monte Águila." (prensa 939/402/168 MWh frente a 800/300/140 en el mapa) debe confirmar BYD en los cuatro.
+
+**Files:**
+- Modify: `src/acera/verificar.py` (`verificar_fila`, `verificar_publicos`, salida y resumen de `verificar-datos`), `src/acera/resumen.py` y `src/acera/pipeline.py` (sección del PR), `src/acera/cli.py` si hace falta, `.claude/skills/investigar-pendientes-bess/referencias/cruces-y-capacidades.md` (una frase), `docs/PR-plantilla.md`
+- Create: nada en el repo; `verificar-datos` escribe el archivo derivado `datos/avisos_verificacion.csv`
+- Test: `tests/test_verificar.py`, `tests/test_resumen.py`, `tests/test_cli.py`
+
+**Interfaces:**
+- Produces:
+  - `verificar_fila(dato, texto_fuente, reg, alias, *, conocidos=(), hermanos_en_region=0, nombres_extra=(), avisos: list[str] | None = None) -> list[str]`: si se pasa `avisos`, el aviso de cifras distintas se agrega ahí y NO a los fallos cuando el proyecto aparece nombrado dentro de la cita; la firma anterior sigue funcionando: sin `avisos` (None) se conserva EXACTAMENTE el rechazo de hoy para cualquier llamador que no lo pida.
+  - `verificar-datos` escribe `datos/avisos_verificacion.csv` con columnas `id_proyecto,campo,valor,fuente_url,aviso,fecha`, reemplazando las filas de las filas verificadas en esa corrida (las filas que ya no tienen aviso se quitan; las de filas no verificadas en esta corrida se conservan), escritura atómica; la salida imprime `aviso: P0102 bateria BYD: cifras de la fuente (939 MWh, 402 MWh...) distintas de las del mapa (200,0 MW, 800,0 MWh)` y el resumen cuenta `N fila(s) con aviso de cifras`.
+  - Sección condicional del PR "Filas con cifras distintas a las del mapa (revisar)" (fuera de `TITULOS`, con límite propio) que lista id, nombre del proyecto, proveedor, fuente y el texto del aviso; `validar` revisa el formato del archivo (ids existentes, columnas).
+
+- [ ] **Step 1: Write the failing tests:** `test_cifras_distintas_con_proyecto_nombrado_en_la_cita_son_aviso` (cita real de BYD y Gran Teno con nombre comercial guardado; sin fallos y con un aviso que menciona 939 MWh y 800), `test_cifras_distintas_sin_nombre_en_la_cita_siguen_siendo_fallo` (proyecto solo por ventana o por titular + región), `test_sin_parametro_avisos_conserva_el_rechazo`, `test_verificar_datos_escribe_el_archivo_de_avisos_y_lo_reemplaza`, `test_las_filas_ya_sin_aviso_se_quitan_del_archivo`, `test_resumen_del_pr_lista_las_cifras_distintas`, `test_validar_rechaza_un_archivo_de_avisos_con_id_inexistente`, `test_el_aviso_no_oculta_otros_fallos` (si además falta el proveedor en la cita, sigue fallando).
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_verificar.py tests/test_resumen.py tests/test_cli.py -q` → FAIL.
+- [ ] **Step 3: Implement.** Reutiliza el cálculo de cifras existente; el único cambio de regla es dónde cae el mensaje de cifras cuando el proyecto está nombrado en la cita.
+- [ ] **Step 4: Run** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo pasa.
+- [ ] **Step 5: Commit** `git add -A src tests docs .claude && git commit -m "verificar: cifras distintas son aviso cuando la cita nombra el proyecto; archivo de avisos y seccion del PR"`.

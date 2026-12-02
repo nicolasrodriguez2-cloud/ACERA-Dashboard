@@ -62,9 +62,37 @@ def _proveedor(d: Dato | None, con_interno: bool) -> dict | None:
     }
 
 
+NOMBRES_POTENCIA = {"termica": "Térmica", "ernc": "ERNC", "hidraulica": "Hidráulica",
+                    "ernc_h2": "ERNC + H2", "almacenamiento": "Almacenamiento"}
+
+
+def _potencia_json(p: dict | None) -> dict | None:
+    if not p or not p.get("mw_total"):
+        return None
+    total = p["mw_total"]
+    return {"periodo": p["periodo"], "total_mw": total, "almacenamiento_mwh": p.get("mwh_almacenamiento"),
+            "por_tecnologia": [{"clave": c, "nombre": n, "mw": p["mw"][c], "pct": p["mw"][c] / total}
+                               for c, n in NOMBRES_POTENCIA.items()]}
+
+
+def _matriz_json(matriz: dict | None) -> dict | None:
+    """Tarjeta de la matriz: generación BESS del boletín (`gwh`, `pct`, pueden faltar) y la potencia
+    instalada por tecnología (`potencia`, None si no hay). None si no hay ninguna de las dos."""
+    if not matriz:
+        return None
+    potencia = _potencia_json(matriz.get("potencia"))
+    tiene_energia = matriz.get("gwh_bess") is not None
+    if not tiene_energia and potencia is None:
+        return None
+    return {"periodo": matriz.get("periodo") if tiene_energia else None,
+            "gwh": matriz["gwh_bess"] if tiene_energia else None,
+            "pct": matriz["pct_electricidad"] if tiene_energia else None, "potencia": potencia}
+
+
 def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, str],
                     resueltos: dict[tuple[str, str], Dato], matriz: dict | None, hoy: date,
-                    con_interno: bool, *, config: dict, alias: Alias | None = None) -> dict:
+                    con_interno: bool, *, config: dict, alias: Alias | None = None,
+                    correcciones=()) -> dict:
     """Estructura JSON-segura que consume el dashboard; una entrada por fila del CSV.
 
     `pares` es fila -> id (de `asignar_ids`); `regs` se acepta por simetría con esa llamada y
@@ -72,7 +100,13 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
     contiene ningún dato interno, aunque `resueltos` lo traiga. Las discrepancias entre fuentes y
     las filas de BYD sin asociar NO van en el JSON de la página (no las usa): viven solo en el
     resumen del PR.
+
+    `filas` ya trae el MWh corregido (`pipeline._corregir`); `correcciones` son las APLICADAS
+    (no las obsoletas): cada proyecto sale con `corregido` y con el `mwh_mapa` que traía el
+    mapa, más la fuente (`fuente_url`, `tipo_fuente`) para la nota del dashboard. Solo campos
+    públicos: la marca es igual con y sin `con_interno`.
     """
+    por_id = {c.id_proyecto: c for c in correcciones}
     proyectos = []
     titulares = _titulares_a_mostrar(filas, alias)
     for f in filas:
@@ -81,6 +115,9 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
         p = {"id": id_, "nombre": f.nombre, "estado": f.estado, "tecnologia": f.tecnologia,
              "mw": f.mw, "mw_alm": f.mw_alm, "mwh": f.mwh, "titular": titular,
              "region": normalizar_region(f.region)}
+        c = por_id.get(id_)
+        p.update(mwh_mapa=c.mwh_mapa if c else None, corregido=c is not None,
+                 fuente_url=c.fuente_url if c else None, tipo_fuente=c.tipo_fuente if c else None)
         for campo in CAMPOS:
             p[campo] = _proveedor(resueltos.get((id_, campo)), con_interno)
         proyectos.append(p)
@@ -91,19 +128,19 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
         "estados": list(config["estados"]),
         "estados_por_defecto": list(config["estados_por_defecto"]),
         "proyectos": proyectos,
-        "matriz": ({"periodo": matriz["periodo"], "gwh": matriz["gwh_bess"],
-                    "pct": matriz["pct_electricidad"]} if matriz else None),
+        "matriz": _matriz_json(matriz),
     }
 
 
+MATRICES_DERIVADAS = ("matriz_energia.csv", "matriz_potencia.csv")
 PLANTILLA_HASH = ("*.js", "*.html", "*.css", "regiones.json")
 
 
 def hash_entradas(raiz: Path) -> str:
     """sha256 de lo que determina el dashboard (ruta relativa + contenido).
 
-    CSV del mapa, boletines, `entrada/ministerio/*`, links y `datos/*.csv` salvo la matriz (que se deriva de los
-    boletines), las copias `datos/fuentes/*.txt`, más `config/pais.json` y los archivos de
+    CSV del mapa, boletines, `entrada/ministerio/*`, links y `datos/*.csv` salvo las matrices
+    `matriz_energia.csv` y `matriz_potencia.csv` (que se derivan de los boletines), las copias `datos/fuentes/*.txt`, más `config/pais.json` y los archivos de
     `plantilla/` (`*.js`, `*.html`, `*.css`, `regiones.json`; no sus pruebas): así `render` y `procesar --solo-si-cambio`
     reconstruyen también tras cambiar la configuración o la página. Los archivos ausentes se
     ignoran. Siempre se mira `<raiz>/plantilla`, aunque el CLI use otra con `ACERA_PLANTILLA`.
@@ -120,7 +157,7 @@ def hash_entradas(raiz: Path) -> str:
         rutas += [r for r in ministerio.iterdir() if r.is_file()]
     if datos.is_dir():
         rutas += [r for r in datos.glob("*.csv")
-                  if r.is_file() and r.name != "matriz_energia.csv"]
+                  if r.is_file() and r.name not in MATRICES_DERIVADAS]
     if (datos / "fuentes").is_dir():  # copias archivadas: cambian la sección del resumen del PR
         rutas += [r for r in (datos / "fuentes").glob("*.txt") if r.is_file()]
     plantilla = raiz / "plantilla"

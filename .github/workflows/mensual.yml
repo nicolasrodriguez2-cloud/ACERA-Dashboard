@@ -1,10 +1,11 @@
 # Ciclo mensual del dashboard. Cero tokens de IA y cero secretos: solo GITHUB_TOKEN.
 #
-# Se dispara con un push a main que cambie el CSV del mapa o un boletín. El orden en que se suben
-# no importa: cada subida vuelve a correr el proceso y la rama datos/AAAA-MM, si ya existe, solo
-# recibe `entrada/` desde main (sus commits de investigación se conservan). Si hay un PR abierto de
-# una rama datos/AAAA-MM (de un mes anterior, por ejemplo), se reutiliza esa rama en vez de abrir
-# otra que bifurcaría el trabajo. El mes y la fecha de la corrida son de hora de Chile.
+# Se dispara con un push a main que cambie el CSV del mapa, un boletín o el reporte del
+# Ministerio. El orden en que se suben no importa: cada subida vuelve a correr el proceso y la
+# rama datos/AAAA-MM, si ya existe, solo recibe `entrada/` desde main (sus commits de
+# investigación se conservan). Si hay un PR abierto de una rama datos/AAAA-MM (de un mes
+# anterior, por ejemplo), se reutiliza esa rama en vez de abrir otra que bifurcaría el trabajo.
+# El mes y la fecha de la corrida son de hora de Chile.
 #
 # Reglas de seguridad (las vigila tests/test_workflow.py, con pruebas de mutación):
 #   - El token (GH_TOKEN) solo está en el entorno de los pasos que ejecutan `gh`: ni Python ni
@@ -22,6 +23,7 @@ on:
     paths:
       - 'entrada/Mapa de Proyectos ACERA.csv'
       - 'entrada/boletines/**'
+      - 'entrada/ministerio/**'
 
 permissions:
   contents: read
@@ -125,7 +127,7 @@ jobs:
       - name: Commit y push a la rama datos/AAAA-MM (sin force)
         if: steps.previo.outputs.cambio == 'true' && steps.rama.outputs.valida == 'true'
         run: |
-          git add -A -- entrada estado datos/matriz_energia.csv pendientes.json dashboard.html dashboard_sin_interno.html historial docs/resumen-pr.md
+          git add -A -- entrada estado datos/matriz_energia.csv datos/matriz_potencia.csv datos/registro_ministerio.csv pendientes.json dashboard.html dashboard_sin_interno.html historial docs/resumen-pr.md
           if git diff --cached --quiet; then
             echo "Nada que commitear."
           else

@@ -93,6 +93,36 @@ def test_grupo_conocido_por_patron_es_fuerte():
     assert evaluar("Cumbre Norte", reg, mapa, grupos={}) == "anclas_insuficientes"
 
 
+def test_tolerancia_de_totales_no_toca_los_cruces_pero_tolerancia_cifras_si():
+    """`tolerancia` es solo el control de totales del CSV; el ancla A3 usa `tolerancia_cifras`."""
+    mapa = [proyecto("P0806", "Parque Fotovoltaico Layla del Verano", "LAYLA DE VERANO SPA",
+                     "O'Higgins", 700.0, estado="Aprobado")]  # 15,3 % sobre los 607 del registro
+    assert evaluar("Observatorio del Verano", proyectos=mapa) == "sin_candidato"
+    assert evaluar("Observatorio del Verano", proyectos=mapa,
+                   config={**CONFIG, "tolerancia": 0.3}) == "sin_candidato"
+    c = evaluar("Observatorio del Verano", proyectos=mapa,
+                config={**CONFIG, "tolerancia_cifras": 0.2})
+    assert isinstance(c, cruces.Cruce) and c.id_proyecto == "P0806" and "mwh" in c.anclas
+    # sin ninguna de las dos claves en la config sigue valiendo 0,15
+    assert isinstance(evaluar("Observatorio del Verano", config={"plantilla_url_reporte": URL}),
+                      cruces.Cruce)
+
+
+def test_la_pista_de_mwh_de_la_fuente_usa_tolerancia_cifras():
+    assert evaluar("Observatorio del Verano", mwh=700.0) == "sin_registro"
+    assert evaluar("Observatorio del Verano", mwh=700.0,
+                   config={**CONFIG, "tolerancia": 0.5}) == "sin_registro"
+    assert isinstance(evaluar("Observatorio del Verano", mwh=700.0,
+                              config={**CONFIG, "tolerancia_cifras": 0.2}), cruces.Cruce)
+
+
+def test_una_sola_funcion_de_formato_de_cifras():
+    from acera import capacidades
+    assert capacidades.formato is cruces.formato_mwh
+    assert cruces.formato_mwh(3010.0) == "3.010" and cruces.formato_mwh(643.875) == "643,875"
+    assert cruces._cita(fila("BESS X", "G", "Atacama", "C", 643.875)).endswith("| 643,875 MWh")
+
+
 def test_dos_candidatos_no_cruzan():
     otro = proyecto("P0807", "BESS Santa Rosa", "Otra SpA", "O'Higgins", 590.0)
     assert evaluar("Observatorio del Verano", proyectos=MAPA + [otro]) == "candidatos_multiples"
@@ -208,8 +238,66 @@ def test_cruce_ya_no_se_sostiene(tmp_path):
     assert len(cruces.cargar(tmp_path)) == 2
 
 
+def _registro_con_dos_aurora():
+    """Dos filas del registro con "Aurora" en el nombre: sin pista el nombre es ambiguo; con la
+    región o el MWh de la fuente, no."""
+    otra = fila("BESS Aurora", "Otro Grupo", "Antofagasta", "Calama", 120)
+    return [ESTELA, OBSERVATORIO, ELENA, otra]
+
+
+def test_cruce_guardado_con_pista_no_da_falsa_alarma_en_ya_no_se_sostienen(tmp_path):
+    registro = _registro_con_dos_aurora()
+    assert evaluar("Aurora", registro) == "registro_ambiguo"
+    c = evaluar("Aurora", registro, region="Tarapacá")  # la fuente decía "en Tarapacá"
+    assert isinstance(c, cruces.Cruce) and c.id_proyecto == "P0099"
+    cruces.guardar(tmp_path, c)
+    assert cruces.ya_no_se_sostienen(tmp_path, registro, MAPA, GRUPOS, CONFIG) == []
+    # con la pista del MWh pasa lo mismo
+    cruces.guardar(tmp_path, evaluar("Aurora", registro, mwh=935))
+    assert cruces.ya_no_se_sostienen(tmp_path, registro, MAPA, GRUPOS, CONFIG) == []
+
+
+def test_cruce_con_pista_se_pierde_si_la_fila_del_registro_desaparece_o_cambia_de_nombre(tmp_path):
+    registro = _registro_con_dos_aurora()
+    cruces.guardar(tmp_path, evaluar("Aurora", registro, region="Tarapacá"))
+    sin_estela = [f for f in registro if f is not ESTELA]
+    assert [c.id_proyecto for c in cruces.ya_no_se_sostienen(
+        tmp_path, sin_estela, MAPA, GRUPOS, CONFIG)] == ["P0099"]
+    # un mes más nuevo sin la fila también lo pierde: solo vale el último mes del registro
+    nuevo = [FilaRegistro(**{**f.__dict__, "mes": "2026-11"}) for f in sin_estela]
+    assert [c.id_proyecto for c in cruces.ya_no_se_sostienen(
+        tmp_path, registro + nuevo, MAPA, GRUPOS, CONFIG)] == ["P0099"]
+
+
+def test_mes_de_url_es_lo_inverso_de_la_url_de_la_fuente():
+    url = cruces._url_fuente(CONFIG, "2026-10")
+    assert cruces.mes_de_url(CONFIG, url) == "2026-10"
+    assert cruces.mes_de_url(CONFIG, url.replace("octubre", "diciembre")) == "2026-12"
+    assert cruces.mes_de_url(CONFIG, "https://otro.cl/nota.html") is None
+    assert cruces.mes_de_url(CONFIG, url.replace("octubre", "brumario")) is None
+    assert cruces.mes_de_url({}, url) is None
+
+
+def test_mes_de_url_no_acepta_digitos_no_ascii():
+    url = cruces._url_fuente(CONFIG, "2026-10")
+    assert cruces.mes_de_url(CONFIG, url.replace("2026", "٢٠٢٦")) is None
+    assert not cruces._mes_valido("٢٠٢٦-١٠")
+
+
 def _con_estado(raiz, proyectos):
     escribir_estado(raiz / "estado", proyectos)
+
+
+def test_misma_cita_compara_el_mwh_como_numero_y_el_resto_como_texto():
+    base = "BESS X | G | Tarapacá | Pozo Almonte | 3,01 MWh"
+    assert cruces.misma_cita(base, base)
+    assert cruces.misma_cita(base, base.replace("3,01 MWh", "3,010 MWh"))
+    assert cruces.misma_cita(base, base.replace(" | ", "  |  "))  # espacios de más
+    assert cruces.misma_cita("A | B | C | D | 3.010 MWh", "A | B | C | D | 3010 MWh")
+    assert not cruces.misma_cita(base, base.replace("3,01 MWh", "3,02 MWh"))
+    assert not cruces.misma_cita(base, base.replace("Tarapacá", "Atacama"))
+    assert not cruces.misma_cita(base, "algo que no es una línea del registro")
+    assert cruces.misma_cita("texto  libre", "texto libre")  # sin la forma de línea: por texto
 
 
 def test_errores_id_inexistente_fuerza_y_columnas(tmp_path):
@@ -225,6 +313,157 @@ def test_errores_id_inexistente_fuerza_y_columnas(tmp_path):
     assert any("fuerza" in e for e in cruces.errores(tmp_path))
     ruta.write_text("id_proyecto,nombre\nP0099,Aurora\n", encoding="utf-8")
     assert any("columnas" in e for e in cruces.errores(tmp_path))
+
+
+def _cruces_en_disco(tmp_path, *nombres):
+    _proyecto_en_disco(tmp_path)
+    for n in nombres:
+        cruces.guardar(tmp_path, evaluar(n))
+    assert cruces.errores(tmp_path) == []
+    return tmp_path / "datos" / "cruces.csv"
+
+
+def _editar(ruta, antes, despues):
+    texto = ruta.read_text(encoding="utf-8")
+    assert antes in texto
+    ruta.write_text(texto.replace(antes, despues), encoding="utf-8")
+
+
+def test_errores_los_cruces_legitimos_pasan_con_registro_y_mapa_en_disco(tmp_path):
+    _cruces_en_disco(tmp_path, "Aurora", "Observatorio del Verano", "BESS Elena Fase I")
+
+
+def test_errores_mes_registro_con_formato_invalido_y_cargar_no_revienta(tmp_path):
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    for malo in ("2026-13", "2026-00", "26-10", "octubre", ""):
+        _editar(ruta, ",2026-10,", f",{malo},")
+        assert any("mes_registro" in e for e in cruces.errores(tmp_path)), malo
+        with pytest.raises(ValueError, match="mes_registro"):
+            cruces.cargar(tmp_path)
+        _editar(ruta, f",{malo},", ",2026-10,")
+    assert cruces._url_fuente(CONFIG, "2026-13") == ""  # sin IndexError
+
+
+def test_errores_fecha_invalida(tmp_path):
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    _editar(ruta, ",2026-12-02\n", ",ayer\n")
+    assert any("fecha" in e for e in cruces.errores(tmp_path))
+    _editar(ruta, ",ayer\n", ",2026-02-30\n")
+    assert any("fecha" in e for e in cruces.errores(tmp_path))
+
+
+def test_errores_fuente_url_debe_ser_la_del_reporte_de_ese_mes(tmp_path):
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    _editar(ruta, "https://energia.gob.cl/", "https://evil.example/")
+    assert any("fuente_url" in e for e in cruces.errores(tmp_path))
+    _editar(ruta, "https://evil.example/", "https://energia.gob.cl/")
+    _editar(ruta, "octubre_2026.pdf", "septiembre_2026.pdf")  # otro mes que mes_registro
+    assert any("fuente_url" in e for e in cruces.errores(tmp_path))
+
+
+def test_errores_cita_debe_ser_la_linea_del_registro(tmp_path):
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    _editar(ruta, "Pozo Almonte | 935 MWh", "Pozo Almonte | 9.350 MWh")
+    assert any("cita" in e for e in cruces.errores(tmp_path))
+    _editar(ruta, "Pozo Almonte | 9.350 MWh", "Pozo Almonte | 935 MWh")
+    _editar(ruta, ",BESS Estela,", ",BESS Inventado,")  # nombre_registro que no está en el mes
+    assert any("nombre_registro" in e or "cita" in e for e in cruces.errores(tmp_path))
+
+
+def test_errores_nombre_comercial_con_saltos_de_linea_o_control(tmp_path):
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    for malo in ("Aurora\nBESS Elena", "Aurora\x00", "Aurora\t2"):
+        texto = ruta.read_text(encoding="utf-8")
+        import io
+        filas = list(csv.reader(io.StringIO(texto)))
+        filas[1][1] = malo
+        salida = io.StringIO()
+        csv.writer(salida, lineterminator="\n").writerows(filas)
+        ruta.write_text(salida.getvalue(), encoding="utf-8")
+        assert any("nombre_comercial" in e for e in cruces.errores(tmp_path)), repr(malo)
+        filas[1][1] = "Aurora"
+        salida = io.StringIO()
+        csv.writer(salida, lineterminator="\n").writerows(filas)
+        ruta.write_text(salida.getvalue(), encoding="utf-8")
+
+
+def test_errores_un_cruce_debil_editado_a_fuerte_no_bloquea_pero_no_cuenta(tmp_path):
+    """R13: la fuerza guardada puede derivar, así que `validar` no la juzga; pero los consumidores
+    solo usan la fuerza de HOY (`vigentes`), así que editar el CSV no sube un cruce débil."""
+    ruta = _cruces_en_disco(tmp_path, "Observatorio del Verano")
+    assert ",debil," in ruta.read_text(encoding="utf-8")
+    _editar(ruta, ",debil,", ",fuerte,")
+    assert cruces.errores(tmp_path) == []
+    assert [(c.id_proyecto, c.fuerza) for c in cruces.vigentes_de(tmp_path)] == [("P0806", "debil")]
+
+
+def test_errores_con_el_ancla_nombre_la_fuerza_debe_ser_fuerte(tmp_path):
+    """Lo único de la fuerza que no deriva: el nombre idéntico siempre es fuerte."""
+    ruta = _cruces_en_disco(tmp_path, "BESS Elena Fase I")
+    assert "nombre" in cruces.cargar(tmp_path)[0].anclas
+    _editar(ruta, ",fuerte,", ",debil,")
+    assert any("ancla nombre" in e and "fuerte" in e for e in cruces.errores(tmp_path))
+
+
+def test_errores_un_cruce_inventado_que_no_cruza_no_bloquea_pero_no_cuenta(tmp_path):
+    """La fila de la finding: "Bolero **x**" -> P0083, con otro nombre de registro y datos falsos.
+    Cita y nombre_registro sí están en el registro, así que `validar` no puede distinguirla de una
+    deriva; lo que importa es que ningún consumidor la cuente (`vigentes`)."""
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    linea = ("P0098,Bolero **x**,BESS Elena Fase I,nombre;region,fuerte,0,2026-10,"
+             f"{cruces._url_fuente(CONFIG, '2026-10')},{cruces._cita(ELENA)},2026-12-02\n")
+    ruta.write_text(ruta.read_text(encoding="utf-8") + linea, encoding="utf-8")
+    assert cruces.errores(tmp_path) == []
+    assert [c.nombre_comercial for c in cruces.vigentes_de(tmp_path)] == ["Aurora"]
+    assert [c.nombre_comercial for c in
+            cruces.ya_no_se_sostienen(tmp_path, REGISTRO, MAPA, GRUPOS, CONFIG)] == ["Bolero **x**"]
+
+
+def test_errores_un_cruce_que_hoy_lleva_a_otro_proyecto_no_bloquea_pero_no_cuenta(tmp_path):
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    _editar(ruta, "P0099,", "P0098,")  # el nombre cruza P0099, no P0098
+    assert cruces.errores(tmp_path) == []
+    assert cruces.vigentes_de(tmp_path) == []
+    assert [c.id_proyecto for c in
+            cruces.ya_no_se_sostienen(tmp_path, REGISTRO, MAPA, GRUPOS, CONFIG)] == ["P0098"]
+
+
+def test_errores_nombre_registro_o_cita_que_no_estan_en_el_registro_si_bloquean(tmp_path):
+    ruta = _cruces_en_disco(tmp_path, "Aurora")
+    _editar(ruta, ",BESS Estela,", ",BESS Inventado,")
+    assert any("nombre_registro" in e and "Inventado" in e for e in cruces.errores(tmp_path))
+
+
+def test_con_deriva_informa_el_cambio_de_anclas_sin_bloquear(tmp_path):
+    """Si ACERA mueve el MWh del mapa, el cruce sigue al mismo proyecto con otras anclas: va al PR."""
+    ruta = _cruces_en_disco(tmp_path, "BESS Elena Fase I")
+    assert cruces.con_deriva(tmp_path, REGISTRO, MAPA, GRUPOS, CONFIG) == []
+    cambiado = [proyecto("P0098", "BESS Elena Fase I", "Solar Elena SpA", "Antofagasta", 3010.0)
+                if p is P_ELENA else p for p in MAPA]
+    deriva = cruces.con_deriva(tmp_path, REGISTRO, cambiado, GRUPOS, CONFIG)
+    assert [c.id_proyecto for c, _ in deriva] == ["P0098"] and "anclas" in deriva[0][1]
+    assert cruces.errores(tmp_path) == []
+    assert ruta.is_file() and len(cruces.cargar(tmp_path)) == 1
+
+
+def test_errores_grupos_csv_por_linea(tmp_path):
+    _proyecto_en_disco(tmp_path)
+    assert cruces.errores(tmp_path) == []
+    (tmp_path / "datos" / "grupos.csv").write_text(
+        'grupo,titular_contiene\nGrenergy,"GR "\n,verano\nVerano Energy,\nOtro,x,y\n',
+        encoding="utf-8")
+    problemas = cruces.errores(tmp_path)
+    assert [n for n in (3, 4, 5) if any(f"línea {n}" in e and "grupos.csv" in e for e in problemas)] \
+        == [3, 4, 5]
+    (tmp_path / "datos" / "grupos.csv").write_text("a,b\n", encoding="utf-8")
+    assert any("grupos.csv" in e and "columnas" in e for e in cruces.errores(tmp_path))
+
+
+def test_cli_cruzar_nombres_rechaza_nombres_con_caracteres_de_control(tmp_path, capsys):
+    _proyecto_en_disco(tmp_path)
+    codigo = main(["cruzar-nombres", "--nombre", "Aurora\nBESS Elena", "--raiz", str(tmp_path)])
+    assert codigo == 2 and "nombre" in capsys.readouterr().err
+    assert not (tmp_path / "datos" / "cruces.csv").exists()
 
 
 def test_errores_un_nombre_comercial_en_dos_proyectos(tmp_path):
@@ -402,3 +641,14 @@ def test_a1_con_ordinal_en_conflicto_no_gana_nada():
                                              "Arica y Parinacota", 400.0)]
     c = evaluar("BESS Arica", [_reg_enel("BESS Arica")], mapa)
     assert isinstance(c, cruces.Cruce) and c.id_proyecto == "P2"
+
+
+def test_frase_nucleo_contigua_con_palabra_distintiva_y_5_caracteres():
+    cfg = json.loads(Path("config/pais.json").read_text(encoding="utf-8"))
+    assert cruces.frase_nucleo("BESS Gran Teno", cfg) == "gran teno"
+    assert cruces.frase_nucleo("Parque Fotovoltaico Monte Águila", cfg) == "monte aguila"
+    assert cruces.frase_nucleo("BESS Arica II", cfg) == "arica ii"
+    assert cruces.frase_nucleo("BESS Solar Norte", cfg) is None  # solo genéricas
+    assert cruces.frase_nucleo("BESS Sol", cfg) is None  # menos de 5 caracteres
+    assert cruces.frase_nucleo("BESS II", cfg) is None  # solo ordinal
+    assert cruces.nombre_nucleo("BESS Gran Teno", cfg) == frozenset({"gran", "teno"})

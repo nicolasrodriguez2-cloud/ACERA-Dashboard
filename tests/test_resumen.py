@@ -1,4 +1,5 @@
 """Texto del PR: tablas seguras, tope de tamaño y avisos de datos."""
+import re
 from datetime import date
 
 from acera import resumen
@@ -195,3 +196,259 @@ def test_seccion_de_sospechas_y_su_tope():
     cuerpo = texto.split(f"## {resumen.TITULO_SOSPECHAS} (300)")[1].split("\n## ")[0]
     assert "- P0001 Proyecto 1 · 3,01 MWh · duración 0,007 h" in cuerpo
     assert "… y 100 más" in cuerpo
+
+
+# --- cruces de nombres -----------------------------------------------------------------------------
+
+def cruce(id_="P0001", nombre="Aurora", **kw):
+    from acera.cruces import Cruce
+    base = dict(id_proyecto=id_, nombre_comercial=nombre, nombre_registro="BESS Estela",
+                anclas=("nombre", "region"), fuerza="fuerte", estado_distinto=False,
+                mes_registro="2026-10",
+                fuente_url="https://energia.gob.cl/sites/default/files/documentos/r.pdf",
+                cita="BESS Estela (Ex-BESS PFV Aurora Solar) | Zelestra Energy | Tarapacá | "
+                     "Pozo Almonte | 935 MWh", fecha="2026-11-30")
+    return Cruce(**{**base, **kw})
+
+
+def cuerpo_de(texto: str, titulo: str, n: int) -> str:
+    return texto.split(f"## {titulo} ({n})")[1].split("\n## ")[0]
+
+
+def test_sin_cruces_no_hay_secciones_de_cruces():
+    texto = armar([reg(1)], cruces_nuevos=[], cruces_perdidos=[])
+    assert resumen.TITULO_CRUCES_NUEVOS not in texto and resumen.TITULO_CRUCES_PERDIDOS not in texto
+    assert texto == armar([reg(1)])
+
+
+def test_resumen_pr_lista_cruces_nuevos_con_fuerza_y_estado_distinto():
+    debil = cruce("P0002", "Observatorio del Verano", nombre_registro="BESS - PFV Observatorio",
+                  anclas=("region", "mwh", "grupo"), fuerza="debil", estado_distinto=True)
+    texto = armar([reg(1, "BESS Estela"), reg(2, "Layla")], cruces_nuevos=[cruce(), debil])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CRUCES_NUEVOS, 2)
+    fuerte, flojo = [l for l in cuerpo.splitlines() if l.startswith("- ")]
+    for esperado in ("Aurora", "P0001 BESS Estela", "nombre, region", "fuerte",
+                     "https://energia.gob.cl/sites/default/files/documentos/r.pdf"):
+        assert esperado in fuerte, esperado
+    assert "estado distinto" not in fuerte
+    for esperado in ("Observatorio del Verano", "P0002 Layla", "region, mwh, grupo", "debil",
+                     "estado distinto"):
+        assert esperado in flojo, esperado
+    assert texto.index("## Proyectos grandes sin proveedor") < texto.index(
+        f"## {resumen.TITULO_CRUCES_NUEVOS}") < texto.index("## Avisos de los datos")
+
+
+def test_resumen_pr_lista_cruces_que_ya_no_se_sostienen():
+    texto = armar([reg(1, "BESS Estela")], cruces_perdidos=[cruce()])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CRUCES_PERDIDOS, 1)
+    for esperado in ("Aurora", "P0001 BESS Estela", "ya no se sostiene", "datos/cruces.csv"):
+        assert esperado in cuerpo, esperado
+    assert resumen.TITULO_CRUCES_NUEVOS not in texto
+    # un proyecto que ya no está en el mapa sigue apareciendo con su id
+    assert "P0009" in armar([reg(1)], cruces_perdidos=[cruce("P0009")])
+
+
+def test_resumen_pr_lista_cruces_con_deriva_junto_a_los_que_ya_no_se_sostienen():
+    """R13: un cruce que sigue al mismo proyecto pero con otras anclas no bloquea `validar`: sale
+    en el PR, en la misma sección que los perdidos, con el motivo."""
+    motivo = "el mapa cambió: anclas guardadas nombre, region, hoy region, mwh"
+    texto = armar([reg(1, "BESS Estela")], cruces_cambiados=[(cruce(), motivo)])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CRUCES_PERDIDOS, 1)
+    for esperado in ("Aurora", "P0001 BESS Estela", "sigue cruzando, pero cambió", motivo,
+                     "No se tocó nada", "cruzar-nombres"):
+        assert esperado in cuerpo, esperado
+    mezcla = armar([reg(1, "BESS Estela"), reg(2, "Layla")], cruces_perdidos=[cruce("P0002")],
+                   cruces_cambiados=[(cruce(), motivo)])
+    cuerpo = cuerpo_de(mezcla, resumen.TITULO_CRUCES_PERDIDOS, 2)  # una sola sección, 2 elementos
+    assert "ya no se sostiene" in cuerpo and "sigue cruzando" in cuerpo
+    assert resumen.TITULO_CRUCES_PERDIDOS not in armar([reg(1)], cruces_cambiados=[])
+
+
+def test_el_motivo_de_la_deriva_se_escapa():
+    texto = armar([reg(1)], cruces_cambiados=[(cruce(), "x\n## Titulo falso | `y`")])
+    assert "\n## Titulo falso" not in texto
+
+
+def test_los_nombres_de_los_cruces_vienen_del_csv_y_se_escapan():
+    texto = armar([reg(1)], cruces_nuevos=[cruce(nombre="Aurora\n## Titulo | falso `x`")])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CRUCES_NUEVOS, 1)
+    assert "\n## Titulo" not in texto and "Aurora" in cuerpo and "\\`x\\`" in cuerpo
+
+
+def test_las_secciones_de_cruces_respetan_el_tope_de_caracteres():
+    muchos = [cruce(f"P{n:04d}", f"Nombre comercial número {n} " + "x" * 200) for n in range(1, 2000)]
+    texto = armar([reg(1)], cruces_nuevos=muchos, cruces_perdidos=muchos)
+    assert len(texto) < resumen.MAX_CARACTERES
+    assert resumen.TITULO_CRUCES_NUEVOS in texto
+
+
+def test_correcciones_y_cruces_no_dicen_que_el_resto_esta_en_estado_proyectos():
+    cruces = [cruce(f"P{n:04d}", f"Nombre {n}") for n in range(1, 301)]
+    corregidas = [correccion(f"P{n:04d}") for n in range(1, 301)]
+    nuevos = {"nuevos": [f"P{n:04d}" for n in range(1, 301)], "retirados": [],
+              "cambios_estado": [], "posibles_renombres": []}
+    texto = armar([reg(n) for n in range(1, 301)], cmp=nuevos, cruces_nuevos=cruces,
+                  cruces_perdidos=cruces, correcciones=corregidas)
+    for titulo, n in ((resumen.TITULO_CRUCES_NUEVOS, 300), (resumen.TITULO_CRUCES_PERDIDOS, 300),
+                      (resumen.TITULO_CORRECCIONES, 300)):
+        cuerpo = cuerpo_de(texto, titulo, n)
+        assert re.search(r"- … y \d+ más\n", cuerpo) and "estado/proyectos.csv" not in cuerpo, titulo
+    nuevos_cuerpo = cuerpo_de(texto, "Proyectos nuevos", 300)  # esta lista sí está en el estado
+    assert re.search(r"- … y \d+ más \(están en estado/proyectos.csv\)", nuevos_cuerpo)
+
+
+def test_correcciones_y_cruces_tienen_su_propio_limite_cuando_el_resumen_se_acorta():
+    """Con un resumen enorme el tope de las listas de "nuevos" baja a 5, pero lo que la dueña debe
+    revisar (correcciones y cruces) no baja de MIN_REVISION."""
+    muchos = [f"P{n:04d}" for n in range(1, 3000)]
+    nuevos = {"nuevos": muchos, "retirados": [], "cambios_estado": [], "posibles_renombres": []}
+    cruces = [cruce(f"P{n:04d}", f"Nombre {n}") for n in range(1, 31)]
+    texto = armar([reg(n) for n in range(1, 3000)], cmp=nuevos, cruces_nuevos=cruces)
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CRUCES_NUEVOS, 30)
+    assert cuerpo.count("\n- ") >= resumen.MIN_REVISION
+
+
+# --- capacidades distintas (mapa frente a registro) --------------------------------------------
+
+DISTINTAS = [("P0001", "BESS Las Salinas", 800.0, 200.0, 4.0),
+             ("P0002", "BESS Copihue Nuevo", 100.0, 80.0, 1.25)]
+
+
+def test_sin_capacidades_distintas_no_hay_seccion():
+    texto = armar([reg(1)], capacidades_distintas=[], capacidades_confirmadas=[],
+                  capacidades_por_corregir=[])
+    assert resumen.TITULO_DISTINTAS not in texto
+    assert texto == armar([reg(1)])
+
+
+def test_resumen_lista_capacidades_distintas_y_no_sale_vacia():
+    texto = armar([reg(1, "BESS Las Salinas"), reg(2, "BESS Copihue Nuevo")],
+                  capacidades_distintas=DISTINTAS)
+    assert "## Capacidades distintas (mapa frente a registro) (2)" in texto
+    cuerpo = cuerpo_de(texto, resumen.TITULO_DISTINTAS, 2)
+    salinas, copihue = [l for l in cuerpo.splitlines() if l.startswith("- ")]
+    for esperado in ("P0001 BESS Las Salinas", "mapa 800 MWh", "registro 200 MWh", "razón 4,0"):
+        assert esperado in salinas, esperado
+    for esperado in ("P0002 BESS Copihue Nuevo", "mapa 100 MWh", "registro 80 MWh", "razón 1,25"):
+        assert esperado in copihue, esperado
+    assert texto.index("## Proyectos grandes sin proveedor") < texto.index(
+        f"## {resumen.TITULO_DISTINTAS}") < texto.index("## Avisos de los datos")
+    assert "confirmadas por la persona dueña" not in texto
+
+
+def test_confirmadas_tienen_su_linea_y_no_se_listan_como_distintas():
+    texto = armar([reg(1, "BESS Las Salinas"), reg(2, "BESS Copihue Nuevo")],
+                  capacidades_distintas=[DISTINTAS[1]],
+                  capacidades_confirmadas=[("P0001", "BESS Las Salinas", 200.0, 800.0)],
+                  capacidades_por_corregir=[("P0003", "BESS Otro", 100.0, 80.0, 80.0)])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_DISTINTAS, 2)
+    assert cuerpo.count("P0001 BESS Las Salinas") == 1
+    linea = next(l for l in cuerpo.splitlines() if "P0001" in l)
+    assert "registro 200 MWh" in linea and "confirmado 800 MWh" in linea
+    assert "confirmadas por la persona dueña (el mapa es correcto)" in cuerpo
+    assert cuerpo.index("P0002") < cuerpo.index("confirmadas por la persona dueña")
+    assert "razón" not in linea  # no es una capacidad distinta pendiente
+    falta = next(l for l in cuerpo.splitlines() if "P0003" in l)
+    assert "confirmada, falta corregir" in cuerpo and "`corregir-capacidad`" in cuerpo
+    for esperado in ("mapa 100 MWh", "registro 80 MWh", "confirmado 80 MWh"):
+        assert esperado in falta, esperado
+
+
+def test_solo_confirmadas_imprime_la_seccion_sin_numero_ni_introduccion_ni_ninguno():
+    texto = armar([reg(1)], capacidades_confirmadas=[("P0001", "BESS Las Salinas", 200.0, 800.0)])
+    cuerpo = texto.split(f"## {resumen.TITULO_DISTINTAS}\n")[1].split("\n## ")[0]
+    assert f"## {resumen.TITULO_DISTINTAS} (" not in texto  # nada que necesite acción: sin (N)
+    assert "Ninguno" not in cuerpo and "MWh del mapa frente al del registro" not in cuerpo
+    assert "P0001 BESS Las Salinas" in cuerpo and "el mapa es correcto" in cuerpo
+
+
+def test_el_numero_de_la_seccion_cuenta_solo_lo_que_pide_accion():
+    texto = armar([reg(1)], capacidades_distintas=DISTINTAS,
+                  capacidades_confirmadas=[("P0003", "BESS Tres", 200.0, 800.0)] * 3,
+                  capacidades_por_corregir=[("P0004", "BESS Cuatro", 100.0, 80.0, 80.0)],
+                  capacidades_dos_filas=[("P0005", "BESS Cinco", 800.0, (("A", 100.0), ("B", 810.0)))])
+    assert f"## {resumen.TITULO_DISTINTAS} (4)" in texto
+
+
+def test_dos_filas_del_registro_se_listan_sin_comparar_cifras():
+    texto = armar([reg(1)], capacidades_dos_filas=[
+        ("P0005", "BESS Cinco", 800.0, (("BESS Cinco", 100.0), ("Otro `x`", 810.0)))])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_DISTINTAS, 1)
+    linea = next(l for l in cuerpo.splitlines() if "P0005" in l)
+    for esperado in ("P0005 BESS Cinco", "mapa 800 MWh", "dos filas del registro", "«BESS Cinco» 100 MWh",
+                     "«Otro \\`x\\`» 810 MWh", "sin comparar"):
+        assert esperado in linea, esperado
+    assert "razón" not in linea
+
+
+def test_los_nombres_de_las_capacidades_distintas_se_escapan():
+    texto = armar([reg(1)], capacidades_distintas=[("P0001", "Sal\n## Falso | `x`", 8.0, 2.0, 4.0)],
+                  capacidades_confirmadas=[("P0002", "Con\n## Otro `y`", 2.0, 8.0)],
+                  capacidades_por_corregir=[("P0003", "Per\n## Tres `z`", 8.0, 2.0, 2.0)])
+    assert "\n## Falso" not in texto and "\n## Otro" not in texto and "\n## Tres" not in texto
+    assert "\\`x\\`" in texto and "\\`y\\`" in texto and "\\`z\\`" in texto
+
+
+def test_las_capacidades_distintas_respetan_el_tope_de_caracteres():
+    muchas = [(f"P{n:04d}", f"BESS número {n} " + "x" * 200, 800.0, 200.0, 4.0)
+              for n in range(1, 2000)]
+    texto = armar([reg(1)], capacidades_distintas=muchas,
+                  capacidades_confirmadas=[(d[0], d[1], 200.0, 800.0) for d in muchas],
+                  capacidades_por_corregir=[(d[0], d[1], 800.0, 200.0, 200.0) for d in muchas])
+    assert len(texto) < resumen.MAX_CARACTERES
+    assert resumen.TITULO_DISTINTAS in texto
+    assert "… y " in texto
+
+
+def test_la_alerta_no_promete_que_no_se_escribio_ningun_archivo():
+    """`registro.actualizar` escribe `datos/registro_ministerio.csv` antes de la publicación: la
+    alerta solo promete que el dashboard anterior sigue vigente."""
+    texto = resumen.texto_alerta(["algo falló"], HOY)
+    assert "no escribió ningún archivo" not in texto
+    assert "no actualizó el dashboard" in texto and "sigue vigente" in texto
+    assert "datos/registro_ministerio.csv" in texto
+
+
+# --- filas con cifras distintas a las del mapa --------------------------------------------------
+
+def cifras(id_="P0001", **kw):
+    from acera.datos import AvisoCifras
+    base = dict(id_proyecto=id_, campo="bateria", valor="BYD", fuente_url="https://x/gran-teno",
+                aviso="cifras de la fuente (939 MWh, 402 MWh) distintas de las del mapa "
+                      "(200,0 MW, 800,0 MWh)", fecha="2026-11-30")
+    return AvisoCifras(**{**base, **kw})
+
+
+def test_sin_cifras_distintas_no_hay_seccion():
+    assert resumen.TITULO_CIFRAS == "Filas con cifras distintas a las del mapa (revisar)"
+    assert resumen.TITULO_CIFRAS not in armar([reg(1)])
+    assert armar([reg(1)], cifras_distintas=[]) == armar([reg(1)])
+
+
+def test_resumen_del_pr_lista_las_cifras_distintas():
+    texto = armar([reg(1, "BESS Gran Teno")], cifras_distintas=[cifras()])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CIFRAS, 1)
+    assert "P0001 BESS Gran Teno" in cuerpo and "BYD" in cuerpo and "bateria" in cuerpo
+    assert "https://x/gran-teno" in cuerpo
+    assert "cifras de la fuente (939 MWh, 402 MWh) distintas de las del mapa" in cuerpo
+    # fuera de TITULOS, entre "Proyectos grandes sin proveedor" y "Avisos de los datos"
+    assert resumen.TITULO_CIFRAS not in resumen.TITULOS
+    assert texto.index("## Proyectos grandes sin proveedor") < texto.index(f"## {resumen.TITULO_CIFRAS}") \
+        < texto.index("## Avisos de los datos")
+
+
+def test_las_cifras_distintas_escapan_el_marcado_y_no_rompen_la_lista():
+    texto = armar([reg(1, "BESS *Raro* [x]")], cifras_distintas=[
+        cifras(valor="Foo_Bar <b>", aviso="línea uno\nlínea dos | `x`")])
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CIFRAS, 1)
+    assert "\\*Raro\\*" in cuerpo and "Foo\\_Bar \\<b\\>" in cuerpo and "\\`x\\`" in cuerpo
+    assert "línea uno línea dos" in cuerpo
+
+
+def test_las_cifras_distintas_respetan_el_tope_de_caracteres_y_tienen_limite_propio():
+    muchas = [cifras(f"P{n:04d}", aviso="cifras " + "x" * 400) for n in range(1, 2000)]
+    texto = armar([reg(1)], cifras_distintas=muchas)
+    assert len(texto) < resumen.MAX_CARACTERES
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CIFRAS, 1999)
+    assert cuerpo.count("\n- P") >= resumen.MIN_REVISION - 1 and re.search(r"- … y \d+ más\n", cuerpo)
+    assert "estado/proyectos.csv" not in cuerpo

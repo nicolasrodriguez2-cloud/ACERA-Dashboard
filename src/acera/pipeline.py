@@ -11,13 +11,14 @@ import shutil
 import tempfile
 from collections import Counter
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
-from acera import capacidades, registro
-from acera.boletin import actualizar_matriz, ultimo_valor
+from acera import capacidades, cruces, registro
+from acera.boletin import (actualizar_matriz, actualizar_potencia, ultima_potencia,
+                           ultimo_valor)
 from acera.comparar import comparar
-from acera.datos import Dato, asociar_byd, resolver
+from acera.datos import Dato, asociar_byd, cargar_avisos, resolver
 from acera.entradas import (NOMBRE_CSV, Entradas, ErrorDatos, o_error, preparar, totales)
 from acera.entradas import validar_entrada as _validar_entradas
 from acera.fuentes import errores_copias, filas_con_copia
@@ -72,13 +73,25 @@ def _escribir(ruta: Path, texto: str) -> None:
 
 
 def _actualizar_matriz(raiz: Path, tmp: Path) -> tuple[dict | None, list[str]]:
-    destino = tmp / "datos" / "matriz_energia.csv"
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    origen = raiz / "datos" / "matriz_energia.csv"
-    if origen.is_file():
-        shutil.copyfile(origen, destino)
-    avisos = actualizar_matriz(raiz / "entrada" / "boletines", destino)
-    return ultimo_valor(destino), avisos
+    """Generación BESS (`matriz_energia.csv`) y potencia instalada (`matriz_potencia.csv`) de los
+    boletines. Devuelve {"periodo", "gwh_bess", "pct_electricidad", "potencia"} con solo lo que
+    existe (la potencia es el dict de `boletin.ultima_potencia`), o None si no hay nada."""
+    avisos: list[str] = []
+    resultado: dict = {}
+    for nombre, actualizar, ultimo in (("matriz_energia.csv", actualizar_matriz, ultimo_valor),
+                                       ("matriz_potencia.csv", actualizar_potencia, ultima_potencia)):
+        destino = tmp / "datos" / nombre
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        origen = raiz / "datos" / nombre
+        if origen.is_file():
+            shutil.copyfile(origen, destino)
+        avisos += actualizar(raiz / "entrada" / "boletines", destino)
+        valor = ultimo(destino)
+        if valor and nombre == "matriz_energia.csv":
+            resultado.update(valor)
+        elif valor:
+            resultado["potencia"] = valor
+    return resultado or None, avisos
 
 
 @dataclass
@@ -91,7 +104,8 @@ class Ensamble:
 
 
 def _ensamblar(raiz: Path, ent: Entradas, regs: list[Registro], pares: dict[int, str],
-               hoy: date, matriz: dict | None, plantilla: Path) -> Ensamble:
+               hoy: date, matriz: dict | None, plantilla: Path,
+               aplicadas: list[capacidades.Correccion] = ()) -> Ensamble:
     """Las dos versiones del dashboard con la misma bandera `con_interno` en `resolver` y
     en `construir_datos`. `con_interno` solo es verdadero si alguna fila de BYD se asoció."""
     ruta_byd = raiz / "datos" / "byd_interno.csv"
@@ -106,7 +120,7 @@ def _ensamblar(raiz: Path, ent: Entradas, regs: list[Registro], pares: dict[int,
         resueltos, discrepancias = resolver(todos, flag)
         datos = construir_datos(
             ent.filas, regs, pares, resueltos, matriz, hoy, flag, config=ent.config,
-            alias=ent.alias)
+            alias=ent.alias, correcciones=aplicadas)
         return render_html(datos, plantilla), discrepancias
 
     try:
@@ -192,7 +206,8 @@ def procesar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None =
     tmp = Path(tempfile.mkdtemp(prefix=TMP_PREFIJO, dir=raiz))
     try:
         try:
-            resultado = _construir(raiz, tmp, ent, hoy, plantilla, previos_diff, previos_ids)
+            resultado = _construir(raiz, tmp, ent, hoy, plantilla, previos_diff, previos_ids,
+                                   base_diff)
         except ValueError as e:  # p. ej. una región que los alias no resuelven
             raise ErrorDatos([str(e)]) from e
         _publicar(tmp, raiz)
@@ -228,12 +243,14 @@ def _corregir(raiz: Path, ent: Entradas, regs: list[Registro], pares: dict[int, 
     (tecnología, MW, MWh) y podría intercambiar los ids de dos filas con el mismo nombre, titular
     y región; y `_errores_csv` compara totales crudos contra crudos. `corregir-capacidad` lee del
     estado el `mwh_mapa`, que así es siempre el del mapa. Una corrección que se iba a aplicar y no
-    pasa `validar_correccion` (factor, duración o cita) detiene la corrida."""
+    pasa `validar_correccion` (factor, fuente_url, duración o cita) detiene la corrida."""
     correcciones = o_error("datos/correcciones_mwh.csv", lambda: capacidades.cargar(raiz))
+    confirmadas = o_error("datos/capacidades_confirmadas.csv",
+                          lambda: capacidades.cargar_confirmadas(raiz))
     filas, aplicadas, obsoletas = capacidades.aplicar(ent.filas, correcciones, pares)
     mw = {r.id: r.mw_alm for r in regs if not r.retirado}
     fallos = [f"datos/correcciones_mwh.csv ({c.id_proyecto}): {f}" for c in aplicadas
-              for f in capacidades.validar_correccion(c, mw[c.id_proyecto], ent.config)]
+              for f in capacidades.validar_correccion(c, mw[c.id_proyecto], ent.config, confirmadas)]
     if fallos:
         raise ErrorDatos(fallos)
     return (replace(ent, filas=filas), capacidades.aplicar_a_registros(regs, aplicadas),
@@ -259,10 +276,75 @@ def _avisos_datos(ent: Entradas, regs: list[Registro]) -> list[str]:
     return avisos
 
 
+DIAS_CRUCE_NUEVO = 45  # sin base de main: "nuevos" son los evaluados en los últimos 45 días
+
+
+def _cruces_de_main(raiz: Path, base_diff: Path | None) -> list[cruces.Cruce] | None:
+    """Los cruces del `datos/cruces.csv` de main (`base_diff` es su `estado/`), [] si main no tiene
+    el archivo (o está dañado: todo cuenta como nuevo), o None si no hay una base aparte de la raíz
+    (`base_diff` omitido o el propio `estado/`)."""
+    if base_diff is None or Path(base_diff).resolve() == (raiz / "estado").resolve():
+        return None
+    try:
+        return cruces.cargar(Path(base_diff).parent)
+    except ValueError:
+        return []
+
+
+def _cruces_del_pr(raiz: Path, config: dict, regs_crudos: list[Registro], hoy: date,
+                   base_diff: Path | None = None
+                   ) -> tuple[list[cruces.Cruce], list[cruces.Cruce], list[tuple[cruces.Cruce, str]]]:
+    """(nuevos, perdidos, cambiados) de `datos/cruces.csv` para el resumen del PR. Nuevos: los cruces que no
+    están en el `datos/cruces.csv` de main (junto a `base_diff`); sin esa base, los evaluados en los
+    últimos `DIAS_CRUCE_NUEVO` días respecto de `hoy`. No dependen del mes calendario: una resubida
+    el mes siguiente a la rama abierta los lista igual. Perdidos: los que el registro y el mapa
+    crudo de ahora ya no sostienen (`cruces.ya_no_se_sostienen`). Cambiados: los que siguen
+    llevando al mismo proyecto pero con otra fuerza u otras anclas (`cruces.con_deriva`, p. ej. el
+    MWh del mapa cambió), con el motivo; la deriva solo se informa, `validar` no la rechaza. No
+    cambia ni borra nada del archivo. Un `cruces.csv`, `registro_ministerio.csv` o `grupos.csv` dañado detiene la corrida con
+    un mensaje claro."""
+    todos = o_error("datos/cruces.csv", lambda: cruces.cargar(raiz))
+    if not todos:
+        return [], [], []
+    filas = o_error("datos/registro_ministerio.csv", lambda: registro.cargar(raiz))
+    grupos = o_error("datos/grupos.csv", lambda: cruces.cargar_grupos(raiz))
+    de_main = _cruces_de_main(raiz, base_diff)
+    if de_main is None:
+        desde = (hoy - timedelta(days=DIAS_CRUCE_NUEVO)).isoformat()
+        nuevos = [c for c in todos if c.fecha >= desde]
+    else:
+        conocidos = {cruces._clave(c) for c in de_main}
+        nuevos = [c for c in todos if cruces._clave(c) not in conocidos]
+    return (nuevos, cruces.ya_no_se_sostienen(raiz, filas, regs_crudos, grupos, config),
+            cruces.con_deriva(raiz, filas, regs_crudos, grupos, config))
+
+
+def _capacidades_del_pr(raiz: Path, config: dict, regs: list[Registro],
+                        hoy: date) -> tuple[list, list, list, list]:
+    """(distintas, confirmadas correctas, confirmadas por corregir, cruzadas por dos filas) para
+    "Capacidades distintas": el MWh del mapa YA CORREGIDO (`regs`, lo que devuelve `_corregir`)
+    frente al último mes del registro (`capacidades.distintas`) y lo que la persona dueña confirmó en
+    `datos/capacidades_confirmadas.csv` (`capacidades.separar_confirmadas`). Un proyecto corregido
+    sale de la lista cuando el valor corregido ya coincide con el registro; un error de unidad sin
+    corregir tampoco entra (lo cubren las sospechas). Un archivo dañado detiene la corrida con un
+    mensaje claro."""
+    filas = o_error("datos/registro_ministerio.csv", lambda: registro.cargar(raiz))
+    confirmadas = o_error("datos/capacidades_confirmadas.csv",
+                          lambda: capacidades.cargar_confirmadas(raiz))
+    if not filas:
+        return [], [], [], []
+    grupos = o_error("datos/grupos.csv", lambda: cruces.cargar_grupos(raiz))
+    distintas = capacidades.distintas(filas, regs, grupos, config, hoy)
+    return (*capacidades.separar_confirmadas(distintas, confirmadas, config),
+            capacidades.dos_filas(filas, regs, grupos, config, hoy))
+
+
 def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[Registro],
                           cmp: dict, revividos: list[str], avisos: list[str], hoy: date,
                           pares: dict[int, str], aplicadas: list[capacidades.Correccion],
-                          obsoletas: list[capacidades.Correccion]) -> tuple[list[dict], str]:
+                          obsoletas: list[capacidades.Correccion],
+                          regs_crudos: list[Registro],
+                          base_diff: Path | None = None) -> tuple[list[dict], str]:
     """`pendientes.json` y `docs/resumen-pr.md`; los comparten `procesar` y `render` para que
     lo que lee Claude y lo que ve la dueña salgan siempre de los mismos datos.
 
@@ -270,12 +352,18 @@ def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[R
     `resolver` y `construir_datos`, pero no deciden qué se investiga.
 
     `ent` y `regs` ya traen el MWh corregido (`_corregir`); `pares` es `fila -> id`, y `aplicadas`
-    y `obsoletas` son las correcciones de capacidad que sí y que ya no se aplican.
+    y `obsoletas` son las correcciones de capacidad que sí y que ya no se aplican. `regs_crudos`
+    es el mapa sin corregir: con él se re-evalúan los cruces de nombres (como al guardarlos). Los
+    MWh de `regs` (ya corregidos) son los que se comparan con el registro del Ministerio.
     """
     umbral = ent.config["umbral_mwh"]
     pendientes = generar_pendientes(regs, ent.publicos, cmp, hoy, umbral,
                                     orden_estados=ent.config["estados"])
     copiadas, alteradas = filas_con_copia(raiz, ent.publicos)
+    cruces_nuevos, cruces_perdidos, cruces_cambiados = _cruces_del_pr(raiz, ent.config, regs_crudos, hoy, base_diff)
+    distintas, confirmadas_ok, por_corregir, dos_filas = _capacidades_del_pr(
+        raiz, ent.config, regs, hoy)
+    cifras_distintas = o_error("datos/avisos_verificacion.csv", lambda: cargar_avisos(raiz))
     texto = resumen_pr(
         hoy, regs=regs, cmp=cmp, revividos=revividos, sin_asociar=ens.sin_asociar,
         discrepancias=ens.discrepancias, pendientes=pendientes, avisos=avisos,
@@ -283,12 +371,18 @@ def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[R
         avisos_datos=_avisos_datos(ent, regs) + capacidades.avisos(obsoletas, regs),
         copiadas=copiadas, copias_alteradas=alteradas, correcciones=aplicadas,
         correcciones_obsoletas=obsoletas,
-        sospechas=capacidades.sospechas(ent.filas, pares, aplicadas, ent.config))
+        sospechas=capacidades.sospechas(ent.filas, pares, aplicadas, ent.config),
+        cruces_nuevos=cruces_nuevos, cruces_perdidos=cruces_perdidos,
+        cruces_cambiados=cruces_cambiados,
+        capacidades_distintas=distintas, capacidades_confirmadas=confirmadas_ok,
+        capacidades_por_corregir=por_corregir, capacidades_dos_filas=dos_filas,
+        cifras_distintas=cifras_distintas)
     return pendientes, texto
 
 
 def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
-               previos_diff: list[Registro], previos_ids: list[Registro]) -> Resultado:
+               previos_diff: list[Registro], previos_ids: list[Registro],
+               base_diff: Path | None = None) -> Resultado:
     filas = ent.filas
     regs, pares, cmp, revividos = _comparacion(ent, previos_diff, previos_ids)
     resumen = totales(filas)  # de las filas crudas: lo que compara `_errores_csv` el mes siguiente
@@ -297,9 +391,10 @@ def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
 
     matriz, avisos = _actualizar_matriz(raiz, tmp)
     avisos += registro.actualizar(raiz)[1]  # antes de ensamblar y de calcular el hash de entradas
-    ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
+    ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla, aplicadas)
     pendientes, texto_resumen = _pendientes_y_resumen(
-        raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas)
+        raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas,
+        regs_crudos, base_diff)
 
     escribir_estado(tmp / "estado", regs_crudos)
     _escribir(tmp / "estado" / "resumen.json",
@@ -357,6 +452,7 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None
         raise ErrorDatos(["El CSV cambió desde la última corrida de `procesar` (hay proyectos "
                           "nuevos o retirados): ejecuta `procesar` para asignar los ids."])
 
+    regs_crudos = regs
     ent, regs, aplicadas, obsoletas = _corregir(raiz, ent, regs, pares)
     marca_previa = _hash_guardado(raiz / "estado") is not None
     tmp = Path(tempfile.mkdtemp(prefix=TMP_PREFIJO, dir=raiz))
@@ -367,9 +463,10 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None
         except ValueError as e:  # datos/registro_ministerio.csv dañado
             raise ErrorDatos([str(e)]) from e
         huella = hash_entradas(raiz)  # el registro pudo cambiar: el hash guardado es el final
-        ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
+        ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla, aplicadas)
         pendientes, texto_resumen = _pendientes_y_resumen(
-            raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas)
+            raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas,
+            regs_crudos, base_diff)
         destinos = [tmp]
         carpeta = _historial_del_csv(raiz)
         if carpeta is not None:

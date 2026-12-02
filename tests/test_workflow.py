@@ -20,6 +20,8 @@ DIR = REPO / ".github" / "workflows"
 CLI = REPO / "src" / "acera" / "cli.py"
 CSV = "entrada/Mapa de Proyectos ACERA.csv"
 BOLETINES = "entrada/boletines/**"
+MINISTERIO = "entrada/ministerio/**"
+REGISTRO = "datos/registro_ministerio.csv"
 
 # archivo -> (eventos, job que escribe en el repo, permisos de escritura adicionales a contents)
 ESPERADOS = {
@@ -28,7 +30,7 @@ ESPERADOS = {
     "pruebas.yml": ({"push", "pull_request"}, False, set()),
 }
 TRIGGERS = {
-    "mensual.yml": {"push": {"branches": ["main"], "paths": [CSV, BOLETINES]}},
+    "mensual.yml": {"push": {"branches": ["main"], "paths": [CSV, BOLETINES, MINISTERIO]}},
     "render.yml": {"push": {"branches": ["datos/**"]}},
     "pruebas.yml": {"push": {"branches": ["**"]}, "pull_request": {}},
 }
@@ -590,10 +592,55 @@ def test_render_actualiza_pendientes_resumen_y_pr_sin_fusionar():
     assert re.search(r"path:\s*base\b", sc) and re.search(r"ref:\s*main\b", sc)
     add = re.search(r"git add -A -- ([^\n]+)", sc).group(1).split()
     assert {"pendientes.json", "docs/resumen-pr.md", "dashboard.html"} <= set(add)
+    assert {"datos/matriz_energia.csv", "datos/matriz_potencia.csv"} <= set(add)
     assert "gh pr edit" in sc and "--body-file docs/resumen-pr.md" in sc
     assert 'gh pr comment "$PR" --edit-last --create-if-none --body "$N pendientes por investigar"' in sc
     assert "gh pr create" not in sc  # solo el flujo mensual abre PR
     assert "exit 0" in sc  # sin PR abierto el paso no falla
+
+
+def test_mensual_commitea_las_dos_matrices():
+    sc = sin_comentarios(leer_todos()["mensual.yml"])
+    add = re.search(r"git add -A -- ([^\n]+)", sc).group(1).split()
+    assert {"datos/matriz_energia.csv", "datos/matriz_potencia.csv"} <= set(add)
+
+
+@pytest.mark.parametrize("nombre", ["mensual.yml", "render.yml"])
+def test_mutacion_sin_matriz_potencia_en_el_git_add_rechazada(nombre):
+    """Control de las guardas: quitar `datos/matriz_potencia.csv` del `git add` las hace fallar."""
+    sc = sin_comentarios(leer_todos()[nombre])
+    mutado = sc.replace(" datos/matriz_potencia.csv", "")
+    assert mutado != sc
+    add = re.search(r"git add -A -- ([^\n]+)", mutado).group(1).split()
+    assert not {"datos/matriz_energia.csv", "datos/matriz_potencia.csv"} <= set(add)
+
+
+@pytest.mark.parametrize("nombre", ["mensual.yml", "render.yml"])
+def test_el_git_add_incluye_el_registro_del_ministerio(nombre):
+    """`procesar` y `render` escriben `datos/registro_ministerio.csv` y entra al hash de las
+    entradas: si CI no lo commitea, un checkout fresco siempre "reconstruye"."""
+    sc = sin_comentarios(leer_todos()[nombre])
+    add = re.search(r"git add -A -- ([^\n]+)", sc).group(1).split()
+    assert REGISTRO in add
+
+
+@pytest.mark.parametrize("nombre", ["mensual.yml", "render.yml"])
+def test_mutacion_sin_registro_en_el_git_add_rechazada(nombre):
+    """Control de la guarda: quitar el registro del `git add` hace fallar la comprobación."""
+    sc = sin_comentarios(leer_todos()[nombre])
+    mutado = sc.replace(f" {REGISTRO}", "")
+    assert mutado != sc
+    add = re.search(r"git add -A -- ([^\n]+)", mutado).group(1).split()
+    assert REGISTRO not in add
+
+
+def test_mensual_se_dispara_al_subir_solo_el_pdf_del_ministerio():
+    assert MINISTERIO in parse_on(leer_todos()["mensual.yml"])["push"]["paths"]
+
+
+def test_mutacion_sin_el_path_del_ministerio_rechazada():
+    mutado = mutar("mensual.yml", "      - 'entrada/ministerio/**'\n", "")
+    assert guarda_disparadores("mensual.yml", mutado)
 
 
 def test_render_con_marca_contra_bucles():
@@ -864,7 +911,7 @@ def test_los_guardas_aceptan_el_texto_real_tras_inyectar_algo_inocuo():
 
 def test_el_parser_de_on_entiende_los_archivos_reales():
     assert parse_on(leer_todos()["mensual.yml"]) == {
-        "push": {"branches": ["main"], "paths": [CSV, BOLETINES]}}
+        "push": {"branches": ["main"], "paths": [CSV, BOLETINES, MINISTERIO]}}
     assert parse_on("on: push\n") == {"push": {}}
     assert parse_on("on: [push, pull_request]\n") == {"push": {}, "pull_request": {}}
     assert parse_on("name: x\n") != {}
@@ -895,6 +942,9 @@ MUTACIONES_ON = [
     ("mensual.yml", "      - main\n", "      - '**'\n"),
     ("mensual.yml", "      - main\n", ""),
     ("mensual.yml", "      - 'entrada/boletines/**'\n", ""),
+    ("mensual.yml", "      - 'entrada/ministerio/**'\n", ""),
+    ("mensual.yml", "      - 'entrada/ministerio/**'\n",
+     "      - 'entrada/ministerio/**'\n      - 'datos/**'\n"),
     ("mensual.yml", "      - 'entrada/boletines/**'\n",
      "      - 'entrada/boletines/**'\n      - 'datos/**'\n"),
     ("mensual.yml", "      - 'entrada/Mapa de Proyectos ACERA.csv'\n", ""),

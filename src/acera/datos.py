@@ -1,15 +1,20 @@
 """Datos de proveedores (batería, EPC, BoP), panel BYD interno, precedencia y vigencia."""
 import csv
+import io
+import os
+import tempfile
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
-from acera.identidad import Registro
+from acera.identidad import Registro, leer_estado
 from acera.normalizar import Alias, normalizar
 from acera.numeros import parse_numero
 
 COLUMNAS_PROVEEDORES = ("id_proyecto", "campo", "valor", "fuente_url", "tipo_fuente", "fecha",
                         "estado", "revisar_desde", "cita", "fecha_fuente")
+COLUMNAS_AVISOS = ("id_proyecto", "campo", "valor", "fuente_url", "aviso", "fecha")
+ARCHIVO_AVISOS = Path("datos") / "avisos_verificacion.csv"
 COLUMNAS_BYD = ("proyecto", "titular", "rol", "MWh_BYD", "estado", "nota")
 CAMPOS = ("bateria", "epc", "bop")
 ESTADOS = ("confirmado", "sin_dato")
@@ -200,3 +205,104 @@ def vencidos(datos: list[Dato], hoy: date) -> list[Dato]:
     return [d for d in datos
             if d.estado == "sin_dato"
             and (not d.revisar_desde or date.fromisoformat(d.revisar_desde) <= hoy)]
+
+
+# --- avisos de cifras (datos/avisos_verificacion.csv) ----------------------------------------------
+
+
+@dataclass(frozen=True)
+class AvisoCifras:
+    """Una fila pública cuya cita nombra al proyecto pero cuya fuente trae cifras distintas de
+    las del mapa (ver `verificar.verificar_fila`): no se rechaza, la persona dueña la revisa."""
+    id_proyecto: str
+    campo: str
+    valor: str
+    fuente_url: str
+    aviso: str
+    fecha: str  # AAAA-MM-DD de la corrida de `verificar-datos` que lo vio
+
+    @property
+    def clave(self) -> tuple[str, str, str, str]:
+        """Identifica la fila verificada: lo que `verificar-datos` reemplaza en cada corrida."""
+        return self.id_proyecto, self.campo, self.valor, self.fuente_url
+
+
+def _leer_avisos(raiz: Path) -> tuple[list[tuple[int, AvisoCifras]], list[str]]:
+    """((línea, aviso) válidos, problemas por línea). ValueError si las columnas no son las
+    esperadas; un archivo ausente es "sin avisos"."""
+    ruta = Path(raiz) / ARCHIVO_AVISOS
+    if not ruta.is_file():
+        return [], []
+    nombre = ARCHIVO_AVISOS.as_posix()
+    filas, problemas = [], []
+    with open(ruta, encoding="utf-8-sig", newline="") as f:
+        lector = csv.reader(f)
+        cabecera = next(lector, None)
+        if cabecera is None or tuple(cabecera) != COLUMNAS_AVISOS:
+            raise ValueError(f"{nombre}: las columnas deben ser {', '.join(COLUMNAS_AVISOS)}")
+        for n, r in enumerate(lector, start=2):
+            if len(r) != len(COLUMNAS_AVISOS):
+                problemas.append(f"{nombre}, línea {n}: debe tener {len(COLUMNAS_AVISOS)} columnas "
+                                 "(columnas distintas de las esperadas)")
+                continue
+            a = AvisoCifras(*(c.strip() for c in r))
+            if not a.id_proyecto or not a.valor or not a.fuente_url or not a.aviso:
+                problemas.append(f"{nombre}, línea {n}: faltan id_proyecto, valor, fuente_url o aviso")
+            elif a.campo not in CAMPOS:
+                problemas.append(f"{nombre}, línea {n}: campo {a.campo!r} inválido "
+                                 f"(válidos: {', '.join(CAMPOS)})")
+            elif not _fecha_valida(a.fecha):
+                problemas.append(f"{nombre}, línea {n}: fecha {a.fecha!r} no es AAAA-MM-DD")
+            else:
+                filas.append((n, a))
+    return filas, problemas
+
+
+def cargar_avisos(raiz: Path) -> list[AvisoCifras]:
+    """Los avisos de `datos/avisos_verificacion.csv` (vacía si no existe). ValueError con el
+    primer problema si el archivo está mal formado."""
+    filas, problemas = _leer_avisos(raiz)
+    if problemas:
+        raise ValueError(problemas[0])
+    return [a for _, a in filas]
+
+
+def errores_avisos(raiz: Path) -> list[str]:
+    """Problemas de `datos/avisos_verificacion.csv` para `validar`, uno por línea: columnas, campo
+    o fecha inválidos, datos que faltan y un id que no existe en el estado de proyectos."""
+    try:
+        filas, problemas = _leer_avisos(raiz)
+    except (ValueError, OSError) as e:
+        return [str(e)]
+    ids = {r.id for r in leer_estado(Path(raiz) / "estado")}
+    for n, a in filas:
+        if a.id_proyecto not in ids:
+            problemas.append(f"{ARCHIVO_AVISOS.as_posix()}, línea {n}: el id {a.id_proyecto} no "
+                             "existe en el estado de proyectos")
+    return problemas
+
+
+def guardar_avisos(raiz: Path, avisos: list[AvisoCifras]) -> None:
+    """Escribe `datos/avisos_verificacion.csv` (ordenado por fila; atómico: temporal en la misma
+    carpeta y `os.replace`). Sin avisos y sin archivo previo no crea nada; con el mismo contenido
+    no lo reescribe."""
+    destino = Path(raiz) / ARCHIVO_AVISOS
+    if not avisos and not destino.is_file():
+        return
+    salida = io.StringIO()
+    w = csv.writer(salida, lineterminator="\n")
+    w.writerow(COLUMNAS_AVISOS)
+    for a in sorted(avisos, key=lambda a: a.clave):
+        w.writerow([a.id_proyecto, a.campo, a.valor, a.fuente_url, a.aviso, a.fecha])
+    contenido = salida.getvalue().encode("utf-8")
+    if destino.is_file() and destino.read_bytes() == contenido:
+        return
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".tmp-", dir=destino.parent)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(contenido)
+        os.replace(tmp, destino)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise

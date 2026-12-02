@@ -1,3 +1,4 @@
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -5,7 +6,8 @@ from pathlib import Path
 import pytest
 
 import acera.boletin as boletin
-from acera.boletin import actualizar_matriz, leer_fila_bess, ultimo_valor
+from acera.boletin import (actualizar_matriz, actualizar_potencia, leer_fila_bess, leer_potencia,
+                           ultima_potencia, ultimo_valor)
 
 AGOSTO_TXT = (Path(__file__).parent / "fixtures" / "boletin_agosto.txt").read_text(encoding="utf-8")
 CABECERA = "periodo,gwh_bess,pct_electricidad\n"
@@ -260,3 +262,134 @@ def test_un_pdf_con_el_mismo_valor_guardado_no_avisa(tmp_path, monkeypatch):
     csv_.write_text(CABECERA + "2026-08,562.0,7.2\n", encoding="utf-8")
     carpeta = pdfs_falsos(tmp_path, monkeypatch, {"ago.pdf": AGOSTO_TXT})
     assert actualizar_matriz(carpeta, csv_) == []
+
+
+# --- Task 9: potencia instalada (tabla "Potencia Neta [MW]" del boletín) ---
+
+POTENCIA_TXT = (Path(__file__).parent / "fixtures" / "boletin_tabla_potencia_2026-10.txt").read_text(
+    encoding="utf-8")
+CABECERA_POT = ("periodo,mw_termica,mw_ernc,mw_hidraulica,mw_ernc_h2,mw_almacenamiento,mw_total,"
+                "mwh_almacenamiento\n")
+FILA_OCT = "2026-10,11993.0,20941.0,6857.0,3.0,758.0,40552.0,3438.0\n"
+
+
+def test_leer_potencia_del_boletin_de_octubre():
+    assert leer_potencia(POTENCIA_TXT) == {
+        "periodo": "2026-10",
+        "mw": {"termica": 11993.0, "ernc": 20941.0, "hidraulica": 6857.0, "ernc_h2": 3.0,
+               "almacenamiento": 758.0},
+        "mw_total": 40552.0,
+        "mwh_almacenamiento": 3438.0,
+    }
+
+
+def test_leer_potencia_no_cuenta_dos_veces_las_subfilas():
+    pot = leer_potencia(POTENCIA_TXT)
+    assert sum(pot["mw"].values()) == pot["mw_total"]  # BESS, Solar, Carbón... no suman aparte
+
+
+def test_leer_potencia_rechaza_suma_que_no_cuadra():
+    alterado = POTENCIA_TXT.replace("40.552", "41.200")
+    assert "41.200" in alterado
+    assert leer_potencia(alterado) is None
+
+
+def test_leer_potencia_tolera_diferencia_menor_a_medio_por_ciento():
+    # 40.552 -> 40.700: 0,36 % de diferencia
+    assert leer_potencia(POTENCIA_TXT.replace("40.552", "40.700"))["mw_total"] == 40700.0
+
+
+@pytest.mark.parametrize("fila", ["Térmica", "ERNC", "Hidráulica Convencional", "Almacenamiento [2]",
+                                  "ERNC + H2", "Total General"])
+def test_leer_potencia_rechaza_fila_faltante(fila):
+    lineas = [l for l in POTENCIA_TXT.splitlines() if not re.match(rf"\s*{re.escape(fila)}\s+\d", l)]
+    assert len(lineas) == len(POTENCIA_TXT.splitlines()) - 1
+    assert leer_potencia("\n".join(lineas)) is None
+
+
+def test_leer_potencia_sin_periodo_o_sin_tabla_da_none():
+    assert leer_potencia("nada") is None
+    sin_titulo = "\n".join(POTENCIA_TXT.splitlines()[1:])
+    assert leer_potencia(sin_titulo) is None
+
+
+def test_leer_potencia_acepta_punto_de_miles():
+    pot = leer_potencia(POTENCIA_TXT)
+    assert pot["mwh_almacenamiento"] == 3438.0 and pot["mw_total"] == 40552.0  # "3.438 MWh", "40.552"
+
+
+def test_leer_potencia_mwh_ausente_queda_en_none_sin_adivinar():
+    sin_mwh = POTENCIA_TXT.replace("758 MW / 3.438 MWh", "          -")
+    pot = leer_potencia(sin_mwh)
+    assert pot is not None and pot["mwh_almacenamiento"] is None and pot["mw"]["almacenamiento"] == 758.0
+
+
+def test_leer_potencia_usa_el_periodo_de_la_tabla_1_si_la_tabla_3_no_lo_trae():
+    texto = ("Tabla 1: Generación de energía eléctrica SEN Sep-26\n  Carbón 980 12,6 %\n\n"
+             + POTENCIA_TXT.replace("Tabla 3: Capacidad instalada Octubre-26", "Tabla 3: Capacidad instalada"))
+    assert leer_potencia(texto)["periodo"] == "2026-09"
+
+
+def pot_pdf(mes: str, total: str = "40.552") -> str:
+    return POTENCIA_TXT.replace("Octubre-26", mes).replace("40.552", total)
+
+
+def test_actualizar_potencia_un_periodo_por_fila_y_el_mas_reciente_gana(tmp_path, monkeypatch):
+    carpeta = pdfs_falsos(tmp_path, monkeypatch, {"b_oct.pdf": POTENCIA_TXT, "a_sep.pdf": pot_pdf("Sep-26", "40.553")})
+    csv_ = tmp_path / "datos" / "p.csv"
+    assert actualizar_potencia(carpeta, csv_) == []
+    texto = csv_.read_text(encoding="utf-8")
+    assert texto.startswith(CABECERA_POT)
+    assert texto.splitlines()[1:] == [
+        "2026-09,11993.0,20941.0,6857.0,3.0,758.0,40553.0,3438.0", FILA_OCT.strip()]
+    assert actualizar_potencia(carpeta, csv_) == []  # idempotente
+    assert csv_.read_text(encoding="utf-8") == texto
+    assert ultima_potencia(csv_) == leer_potencia(POTENCIA_TXT)
+
+
+def test_actualizar_potencia_avisa_cifras_distintas_para_el_mismo_periodo(tmp_path, monkeypatch):
+    carpeta = pdfs_falsos(tmp_path, monkeypatch, {"boletin.pdf": POTENCIA_TXT,
+                                                  "boletin_v2.pdf": pot_pdf("Octubre-26", "40.553")})
+    csv_ = tmp_path / "p.csv"
+    avisos = actualizar_potencia(carpeta, csv_)
+    assert len(avisos) == 1 and "boletin.pdf y boletin_v2.pdf" in avisos[0]
+    assert "2026-10" in avisos[0] and "valores distintos" in avisos[0] and "se usa boletin_v2.pdf" in avisos[0]
+    assert csv_.read_text(encoding="utf-8") == CABECERA_POT + "2026-10,11993.0,20941.0,6857.0,3.0,758.0,40553.0,3438.0\n"
+
+
+def test_actualizar_potencia_valor_guardado_distinto_se_reemplaza_con_aviso(tmp_path, monkeypatch):
+    csv_ = tmp_path / "p.csv"
+    csv_.write_text(CABECERA_POT + "2026-10,1.0,2.0,3.0,0.0,4.0,10.0,5.0\n", encoding="utf-8")
+    carpeta = pdfs_falsos(tmp_path, monkeypatch, {"oct.pdf": POTENCIA_TXT})
+    avisos = actualizar_potencia(carpeta, csv_)
+    assert len(avisos) == 1 and "oct.pdf" in avisos[0] and "distinto de lo guardado" in avisos[0]
+    assert csv_.read_text(encoding="utf-8") == CABECERA_POT + FILA_OCT
+    assert actualizar_potencia(carpeta, csv_) == []
+
+
+def test_actualizar_potencia_avisa_si_ilegible_o_sin_tabla_y_no_inventa(tmp_path, monkeypatch):
+    carpeta = pdfs_falsos(tmp_path, monkeypatch, {"roto.pdf": None, "vacio.pdf": "nada",
+                                                  "mala.pdf": POTENCIA_TXT.replace("40.552", "41.200"),
+                                                  "oct.pdf": POTENCIA_TXT})
+    csv_ = tmp_path / "p.csv"
+    avisos = actualizar_potencia(carpeta, csv_)
+    assert len(avisos) == 3
+    assert any("roto.pdf" in a for a in avisos) and any("vacio.pdf" in a for a in avisos)
+    assert any("mala.pdf" in a and "no suman" in a for a in avisos)
+    assert csv_.read_text(encoding="utf-8") == CABECERA_POT + FILA_OCT
+
+
+def test_actualizar_potencia_sin_pdfs_o_carpeta_inexistente(tmp_path):
+    assert actualizar_potencia(tmp_path / "no_existe", tmp_path / "p.csv") == []
+    assert (tmp_path / "p.csv").read_text(encoding="utf-8") == CABECERA_POT
+
+
+def test_ultima_potencia_sin_archivo_vacio_o_con_filas_rotas(tmp_path):
+    assert ultima_potencia(tmp_path / "no_existe.csv") is None
+    csv_ = tmp_path / "p.csv"
+    csv_.write_text(CABECERA_POT, encoding="utf-8")
+    assert ultima_potencia(csv_) is None
+    csv_.write_text(CABECERA_POT + "2026-11,x,1,1,1,1,1,1\n" + FILA_OCT, encoding="utf-8")
+    assert ultima_potencia(csv_)["periodo"] == "2026-10"
+    csv_.write_text(CABECERA_POT + "2026-10,11993.0,20941.0,6857.0,3.0,758.0,40552.0,\n", encoding="utf-8")
+    assert ultima_potencia(csv_)["mwh_almacenamiento"] is None

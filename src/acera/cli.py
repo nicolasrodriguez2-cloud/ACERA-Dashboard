@@ -55,7 +55,8 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--pendientes", type=Path, default=Path("pendientes.json"))
     p.add_argument("--alias", type=Path, help="alias.csv (default: datos/alias.csv)")
     p = sub.add_parser("verificar-datos", parents=[solo_raiz],
-                       help="comprueba cada fila pública confirmada contra el texto de su fuente")
+                       help="comprueba cada fila pública confirmada y cada corrección de capacidad "
+                            "contra el texto de su fuente")
     p.add_argument("--desde", type=_fecha, help="solo filas con fecha >= AAAA-MM-DD (default: todas)")
     p = sub.add_parser("archivar-fuente", parents=[solo_raiz],
                        help="guarda en datos/fuentes/ la copia de texto de una fuente que "
