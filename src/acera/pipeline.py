@@ -91,7 +91,8 @@ class Ensamble:
 
 
 def _ensamblar(raiz: Path, ent: Entradas, regs: list[Registro], pares: dict[int, str],
-               hoy: date, matriz: dict | None, plantilla: Path) -> Ensamble:
+               hoy: date, matriz: dict | None, plantilla: Path,
+               aplicadas: list[capacidades.Correccion] = ()) -> Ensamble:
     """Las dos versiones del dashboard con la misma bandera `con_interno` en `resolver` y
     en `construir_datos`. `con_interno` solo es verdadero si alguna fila de BYD se asoció."""
     ruta_byd = raiz / "datos" / "byd_interno.csv"
@@ -106,7 +107,7 @@ def _ensamblar(raiz: Path, ent: Entradas, regs: list[Registro], pares: dict[int,
         resueltos, discrepancias = resolver(todos, flag)
         datos = construir_datos(
             ent.filas, regs, pares, resueltos, matriz, hoy, flag, config=ent.config,
-            alias=ent.alias)
+            alias=ent.alias, correcciones=aplicadas)
         return render_html(datos, plantilla), discrepancias
 
     try:
@@ -318,7 +319,7 @@ def _construir(raiz: Path, tmp: Path, ent: Entradas, hoy: date, plantilla: Path,
 
     matriz, avisos = _actualizar_matriz(raiz, tmp)
     avisos += registro.actualizar(raiz)[1]  # antes de ensamblar y de calcular el hash de entradas
-    ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
+    ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla, aplicadas)
     pendientes, texto_resumen = _pendientes_y_resumen(
         raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas,
         regs_crudos)
@@ -390,7 +391,7 @@ def renderizar(raiz: Path, hoy: date, *, plantilla: Path, base_diff: Path | None
         except ValueError as e:  # datos/registro_ministerio.csv dañado
             raise ErrorDatos([str(e)]) from e
         huella = hash_entradas(raiz)  # el registro pudo cambiar: el hash guardado es el final
-        ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla)
+        ens = _ensamblar(raiz, ent, regs, pares, hoy, matriz, plantilla, aplicadas)
         pendientes, texto_resumen = _pendientes_y_resumen(
             raiz, ent, ens, regs, cmp, revividos, avisos, hoy, pares, aplicadas, obsoletas,
             regs_crudos)

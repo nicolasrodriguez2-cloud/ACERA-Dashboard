@@ -183,6 +183,8 @@ details.ver-datos td.num, details.ver-datos th.num { text-align: right; font-var
 .tabla-proyectos td { padding: 6px 8px; border-bottom: 1px solid var(--rejilla); vertical-align: top; }
 .tabla-proyectos .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tabla-proyectos td.proyecto { max-width: 260px; overflow-wrap: anywhere; }
+.tabla-proyectos .marca-corregido { color: var(--tinta-2); cursor: help; margin-left: 1px; }
+.tabla-proyectos td[title] { cursor: help; }
 .tabla-proyectos .sin-dato { color: var(--tinta-2); font-style: italic; }
 .celda-prov { display: block; }
 .celda-prov + .celda-prov { margin-top: 3px; }

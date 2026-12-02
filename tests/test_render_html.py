@@ -104,3 +104,28 @@ def test_app_js_sin_innerhtml():
     fuente = (PLANTILLA / "app.js").read_text(encoding="utf-8")
     assert "innerHTML" not in fuente and "outerHTML" not in fuente
     assert "insertAdjacentHTML" not in fuente and "document.write" not in fuente
+
+
+# --- marca de capacidad corregida ---
+
+def test_pie_de_tabla_explica_el_simbolo():
+    html = render_html(datos_fixture(), PLANTILLA)
+    assert ("† Capacidad corregida respecto al mapa de ACERA; pasa el cursor para ver el valor "
+            "original y la fuente.") in html
+    # el pie está después de la tabla y antes del pie de la página
+    assert html.index('id="tabla"') < html.index("† Capacidad corregida") < html.index('class="pie"')
+
+
+def test_la_marca_de_correccion_llega_al_json_del_html():
+    d = datos_fixture()
+    p = d["proyectos"][2]
+    p.update(corregido=True, mwh_mapa=0.08, mwh=80.0, fuente_url="https://oficial.example/r.pdf",
+             tipo_fuente="oficial")
+    datos = json.loads(bloque_json(render_html(d, PLANTILLA), "datos"))
+    assert datos["proyectos"][2]["corregido"] is True and datos["proyectos"][2]["mwh_mapa"] == 0.08
+
+
+def test_la_plantilla_dibuja_la_marca_sin_innerhtml():
+    app = (PLANTILLA / "app.js").read_text(encoding="utf-8")
+    assert "notaCorreccion" in app and "†" in app
+    assert "innerHTML" not in app

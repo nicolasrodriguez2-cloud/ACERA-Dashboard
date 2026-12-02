@@ -1488,3 +1488,24 @@ def test_cruce_no_altera_identidad_entre_meses(raiz, correr, tmp_path):
         assert correr(destino, "procesar", fecha="2026-12-31")[0] == 0
     assert ids_por_nombre(raiz) == ids_por_nombre(sin)
     assert leer(raiz, "estado/proyectos.csv") == leer(sin, "estado/proyectos.csv")
+
+
+def test_html_sin_interno_tambien_marca_la_correccion(raiz, correr):
+    id_ = preparar_correccion(raiz, correr)
+    assert correr(raiz, "render")[0] == 0
+    for nombre in ("dashboard.html", "dashboard_sin_interno.html"):
+        p = next(p for p in datos_html(raiz, nombre)["proyectos"]
+                 if p["nombre"] == "Epsilon Almacenamiento")
+        assert (p["id"], p["corregido"], p["mwh_mapa"], p["mwh"]) == (id_, True, 0.5, 500.0)
+        assert (p["fuente_url"], p["tipo_fuente"]) == (URL_PRENSA, "prensa")
+        assert "† Capacidad corregida" in leer(raiz, nombre)
+        otros = [p for p in datos_html(raiz, nombre)["proyectos"] if p["id"] != id_]
+        assert otros and all(not p["corregido"] and p["mwh_mapa"] is None for p in otros)
+
+
+def test_una_correccion_obsoleta_no_marca_el_proyecto(raiz, correr):
+    id_ = preparar_correccion(raiz, correr)
+    editar(raiz, CSV, *ERROR_DE_UNIDAD[::-1])  # ACERA ya arregló el mapa: ahora trae 500
+    assert correr(raiz, "render")[0] == 0
+    p = next(p for p in datos_html(raiz)["proyectos"] if p["id"] == id_)
+    assert (p["corregido"], p["mwh_mapa"], p["mwh"]) == (False, None, 500.0)

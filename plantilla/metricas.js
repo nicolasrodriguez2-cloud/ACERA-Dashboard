@@ -128,5 +128,30 @@
     return fmtNum(x * 100, 1) + " %";
   }
 
-  return { filtrar, tarjetas, cobertura, porProveedor, pesoBYD, esBYD, fmt, fmtPct, fmtNum };
+  // --- capacidad corregida ------------------------------------------------------------------
+  // Solo una URL http(s) sin espacios, `<`, `>` ni comillas pasa a la nota; todo lo demás se descarta.
+  function urlSegura(u) {
+    if (typeof u !== "string") return "";
+    const t = u.trim();
+    if (!/^https?:\/\/[^\s<>"'`]+$/i.test(t)) return "";
+    try { return new URL(t).host ? t : ""; } catch (e) { return ""; }
+  }
+
+  // Nota del valor corregido: lo que decía el mapa y la fuente. No supone el factor. Texto plano:
+  // quien la pinte debe usar textContent o setAttribute, nunca innerHTML.
+  function notaCorreccion(p) {
+    if (!p || p.corregido !== true || typeof p.mwh_mapa !== "number" || !Number.isFinite(p.mwh_mapa)) return "";
+    const decimales = Number.isInteger(p.mwh_mapa) ? 0 : 3;
+    let valor = fmtNum(p.mwh_mapa, decimales);
+    if (decimales) valor = valor.replace(/,?0+$/, ""); // 3,010 -> 3,01
+    let nota = `Corregido: el mapa dice ${valor} MWh.`;
+    const url = urlSegura(p.fuente_url);
+    if (url) {
+      const clase = String(p.tipo_fuente == null ? "" : p.tipo_fuente).replace(/[^\p{L}\p{N} _-]/gu, "").trim();
+      nota += ` Fuente${clase ? ` (${clase})` : ""}: ${url}`;
+    }
+    return nota;
+  }
+
+  return { notaCorreccion, filtrar, tarjetas, cobertura, porProveedor, pesoBYD, esBYD, fmt, fmtPct, fmtNum };
 });

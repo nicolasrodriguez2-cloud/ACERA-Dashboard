@@ -67,6 +67,28 @@ test("humo navegador", async (t) => {
     await pagina.close();
   });
 
+  await t.test("la capacidad corregida lleva † con la nota como title y sin cambiar los totales", async () => {
+    for (const flags of [[], ["--sin-interno"]]) {
+      const { pagina, errores, dialogos } = await abrir(navegador, generar(dir, ...flags));
+      const marcadas = await pagina.$$eval("#tabla tbody td[title]", (ns) => ns.map((n) => [n.textContent, n.getAttribute("title")]));
+      assert.deepEqual(marcadas, [
+        ["160†", "Corregido: el mapa dice 200 MWh."], // fuente "javascript:" descartada
+        ["80†", "Corregido: el mapa dice 0,08 MWh. Fuente (oficial): https://ejemplo.cl/reporte.pdf"],
+      ]);
+      assert.equal(await pagina.locator("#tabla tbody .marca-corregido").count(), 2);
+      assert.equal(await pagina.locator("#pie-tabla").isVisible(), true);
+      assert.match(await pagina.locator("#pie-tabla").innerText(), /^† Capacidad corregida respecto al mapa de ACERA/);
+      assert.deepEqual(await valores(pagina), ["7", "610MW", "255MW", "900MWh"]);
+      await pagina.fill("#busqueda", "Solar Inferido");
+      assert.equal(await filas(pagina), 1);
+      await pagina.fill("#busqueda", "Eólico");
+      assert.equal(await pagina.locator("#pie-tabla").isVisible(), false);
+      assert.deepEqual(errores, []);
+      assert.deepEqual(dialogos, []);
+      await pagina.close();
+    }
+  });
+
   await t.test("búsqueda, paginación y estados vacíos", async () => {
     const { pagina, errores } = await abrir(navegador, url);
     assert.equal(await filas(pagina), 7);

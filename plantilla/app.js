@@ -505,6 +505,18 @@
     return faltaComoSinDato ? el("td", { class: "num sin-dato", text: "sin dato" }) : el("td", { class: "num", text: SIN });
   }
 
+  // MWh de la tabla; si el valor se corrigió respecto al mapa, "†" pegado (solo display) y la nota
+  // como title. La nota entra por setAttribute/textContent, nunca como HTML.
+  function celdaMwh(p) {
+    const td = celdaNumero(p.mwh, positivo(p.mw_alm));
+    const nota = M.notaCorreccion(p);
+    if (nota && positivo(p.mwh)) {
+      td.setAttribute("title", nota);
+      td.append(el("span", { class: "marca-corregido", text: "†", "aria-label": "capacidad corregida respecto al mapa" }));
+    }
+    return td;
+  }
+
   function proveedorEn(d, prefijo) {
     const span = el("span", { class: "celda-prov" });
     if (prefijo) span.append(prefijo + ": ");
@@ -533,7 +545,7 @@
     for (const p of visibles) {
       tbody.append(el("tr", {},
         el("td", { class: "proyecto", text: p.nombre }), el("td", { text: p.estado }), el("td", { text: p.tecnologia }),
-        celdaNumero(p.mw), celdaNumero(p.mw_alm), celdaNumero(p.mwh, positivo(p.mw_alm)),
+        celdaNumero(p.mw), celdaNumero(p.mw_alm), celdaMwh(p),
         el("td", { text: p.titular || SIN }), celdaProveedor(p.bateria), celdaConstructora(p), el("td", { text: p.region || SIN })));
     }
     if (!visibles.length) {
@@ -542,6 +554,7 @@
     }
     $("conteo-tabla").textContent = `Mostrando ${fmt0(visibles.length)} de ${fmt0(filas.length)} proyectos`;
     $("mostrar-mas").hidden = filas.length <= estado.limite;
+    $("pie-tabla").hidden = !visibles.some((p) => p.corregido && positivo(p.mwh));
   }
 
   function dibujarPie() {

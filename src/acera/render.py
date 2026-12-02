@@ -64,7 +64,8 @@ def _proveedor(d: Dato | None, con_interno: bool) -> dict | None:
 
 def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, str],
                     resueltos: dict[tuple[str, str], Dato], matriz: dict | None, hoy: date,
-                    con_interno: bool, *, config: dict, alias: Alias | None = None) -> dict:
+                    con_interno: bool, *, config: dict, alias: Alias | None = None,
+                    correcciones=()) -> dict:
     """Estructura JSON-segura que consume el dashboard; una entrada por fila del CSV.
 
     `pares` es fila -> id (de `asignar_ids`); `regs` se acepta por simetría con esa llamada y
@@ -72,7 +73,13 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
     contiene ningún dato interno, aunque `resueltos` lo traiga. Las discrepancias entre fuentes y
     las filas de BYD sin asociar NO van en el JSON de la página (no las usa): viven solo en el
     resumen del PR.
+
+    `filas` ya trae el MWh corregido (`pipeline._corregir`); `correcciones` son las APLICADAS
+    (no las obsoletas): cada proyecto sale con `corregido` y con el `mwh_mapa` que traía el
+    mapa, más la fuente (`fuente_url`, `tipo_fuente`) para la nota del dashboard. Solo campos
+    públicos: la marca es igual con y sin `con_interno`.
     """
+    por_id = {c.id_proyecto: c for c in correcciones}
     proyectos = []
     titulares = _titulares_a_mostrar(filas, alias)
     for f in filas:
@@ -81,6 +88,9 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
         p = {"id": id_, "nombre": f.nombre, "estado": f.estado, "tecnologia": f.tecnologia,
              "mw": f.mw, "mw_alm": f.mw_alm, "mwh": f.mwh, "titular": titular,
              "region": normalizar_region(f.region)}
+        c = por_id.get(id_)
+        p.update(mwh_mapa=c.mwh_mapa if c else None, corregido=c is not None,
+                 fuente_url=c.fuente_url if c else None, tipo_fuente=c.tipo_fuente if c else None)
         for campo in CAMPOS:
             p[campo] = _proveedor(resueltos.get((id_, campo)), con_interno)
         proyectos.append(p)

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from acera.capacidades import Correccion
 from acera.datos import Dato, resolver
 from acera.identidad import asignar_ids
 from acera.lectura import Fila
@@ -55,7 +56,8 @@ def test_forma_general_y_json_roundtrip():
     assert d["proyectos"][0]["bateria"]["valor"] == "CATL"
     assert d["proyectos"][1]["epc"]["valor"] == "Acme"
     assert set(d["proyectos"][0]) == {"id", "nombre", "estado", "tecnologia", "mw", "mw_alm",
-                                      "mwh", "titular", "region", "bateria", "epc", "bop"}
+                                      "mwh", "titular", "region", "bateria", "epc", "bop",
+                                      "mwh_mapa", "corregido", "fuente_url", "tipo_fuente"}
     assert "discrepancias" not in d and "sin_asociar" not in d
     assert json.loads(json.dumps(d, ensure_ascii=False)) == d
 
@@ -367,3 +369,49 @@ def test_hash_incluye_las_copias_archivadas_pero_no_sus_temporales(tmp_path):
     assert con_copia != base
     copia.write_text("url: x\n\ncuerpo!", encoding="utf-8")
     assert hash_entradas(tmp_path) != con_copia
+
+
+# --- marca de capacidad corregida ---
+
+def correccion(id_="P0002", mwh_mapa=3.01, mwh_corregido=3010.0, url="https://oficial.example/r.pdf",
+               tipo="oficial"):
+    return Correccion(
+        id_proyecto=id_, mwh_mapa=mwh_mapa, mwh_corregido=mwh_corregido,
+        factor=mwh_corregido / mwh_mapa, duracion_antes=0.01, duracion_despues=7.0,
+        fuente_url=url, tipo_fuente=tipo, cita="BESS Elena Fase I | 3.010", fecha="2026-11-30",
+        fecha_fuente="2026-10-31")
+
+
+def test_datos_del_dashboard_marcan_el_proyecto_corregido():
+    # `filas` ya trae el MWh corregido (pipeline._corregir): el JSON suma lo que dijo el mapa
+    filas = [fila(2, nombre="BESS Elena Fase I", mwh=3010.0), fila(3, nombre="BESS Dos", mwh=40.0)]
+    d = armar(filas, correcciones=[correccion("P0002")])
+    elena, otro = d["proyectos"]
+    assert (elena["corregido"], elena["mwh_mapa"], elena["mwh"]) == (True, 3.01, 3010.0)
+    assert (elena["fuente_url"], elena["tipo_fuente"]) == ("https://oficial.example/r.pdf", "oficial")
+    assert (otro["corregido"], otro["mwh_mapa"], otro["mwh"]) == (False, None, 40.0)
+    assert (otro["fuente_url"], otro["tipo_fuente"]) == (None, None)
+    assert json.loads(json.dumps(d, ensure_ascii=False)) == d
+
+
+def test_sin_correcciones_nadie_sale_corregido():
+    d = armar([fila(2), fila(3, nombre="BESS Dos")])
+    assert [p["corregido"] for p in d["proyectos"]] == [False, False]
+    assert [p["mwh_mapa"] for p in d["proyectos"]] == [None, None]
+
+
+def test_la_marca_no_asume_el_factor():
+    # 100 -> 80 MWh (factor 0,8): solo importan mwh_mapa y el mwh corregido
+    d = armar([fila(2, mwh=80.0)], correcciones=[correccion("P0001", 100.0, 80.0)])
+    assert (d["proyectos"][0]["mwh_mapa"], d["proyectos"][0]["mwh"]) == (100.0, 80.0)
+
+
+def test_la_marca_va_igual_con_y_sin_interno_y_sin_campos_internos():
+    filas = [fila(2, mwh=3010.0)]
+    interno = armar(filas, [dato("P0001", valor="BYD", url="", tipo="interno", interno=True, mwh_byd=1.0, cita=MARCADOR)],
+                    con_interno=True, correcciones=[correccion("P0001")])
+    publico = armar(filas, [dato("P0001", valor="BYD", url="", tipo="interno", interno=True, mwh_byd=1.0, cita=MARCADOR)],
+                    con_interno=False, correcciones=[correccion("P0001")])
+    for campo in ("corregido", "mwh_mapa", "fuente_url", "tipo_fuente", "mwh"):
+        assert interno["proyectos"][0][campo] == publico["proyectos"][0][campo]
+    assert MARCADOR not in json.dumps(publico)

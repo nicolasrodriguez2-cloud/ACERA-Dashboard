@@ -43,7 +43,8 @@ def _p(id_, nombre, estado, tecnologia, mw, mw_alm, mwh, titular, region,
        bateria=None, epc=None, bop=None):
     return {"id": id_, "nombre": nombre, "estado": estado, "tecnologia": tecnologia, "mw": mw,
             "mw_alm": mw_alm, "mwh": mwh, "titular": titular, "region": region,
-            "bateria": bateria, "epc": epc, "bop": bop}
+            "bateria": bateria, "epc": epc, "bop": bop, "mwh_mapa": None, "corregido": False,
+            "fuente_url": None, "tipo_fuente": None}
 
 
 def datos_fixture(con_interno: bool = True) -> dict:
@@ -75,6 +76,13 @@ def datos_fixture(con_interno: bool = True) -> dict:
         proyectos.append(_p(f"P{i + 10:04d}", f"Proyecto Relleno {i + 1:03d}",
                             "En Calificación", "Solar fotovoltaica", 1.0, None, None,
                             "Relleno SpA", "Atacama"))
+    for p in proyectos:  # capacidades corregidas respecto al mapa (la segunda con una fuente hostil)
+        if p["id"] == "P0003":
+            p.update(corregido=True, mwh_mapa=0.08, fuente_url="https://ejemplo.cl/reporte.pdf",
+                     tipo_fuente="oficial")
+        if p["id"] == "P0006":
+            p.update(corregido=True, mwh_mapa=200.0, fuente_url="javascript:alert(1)",
+                     tipo_fuente="prensa")
     if not con_interno:
         for p in proyectos:
             for campo in ("bateria", "epc", "bop"):
