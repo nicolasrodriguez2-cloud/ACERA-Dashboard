@@ -35,13 +35,15 @@ Metas
   como registro estructurado: nombre, nombres anteriores, grupo dueño, región, comuna, MW, MWh,
   estado (operación, pruebas, construcción) y fecha prevista.
 - Cruzar nombre comercial → registro → proyecto del mapa con una regla determinista y probada.
-- Detectar capacidades distintas entre mapa y registro, incluido el error de unidad MWh/GWh
-  (P0098 Elena Fase I: mapa 3,01 frente a 3.010 MWh del Ministerio).
-- Mostrar todo cruce y toda discrepancia en el resumen del PR.
+- Detectar errores de capacidad en el mapa, sobre todo el de unidad MWh/GWh (P0098 Elena Fase I:
+  mapa 3,01 frente a 3.010 MWh del Ministerio) y **corregirlos solos** cuando una fuente externa
+  lo confirma (decisión de la persona dueña, 2026-12-02: "corrige automáticamente bajo tu criterio,
+  buscando en internet").
+- Mostrar todo cruce y toda corrección en el resumen del PR.
 
 No metas (en esta fase)
-- No se corrige ninguna cifra del dashboard: el mapa sigue siendo la fuente de las cifras y las
-  discrepancias solo se avisan. Corregir es una decisión aparte (ver preguntas abiertas).
+- No se edita nunca el CSV del mapa. Las correcciones viven en un archivo aparte
+  (`datos/correcciones_mwh.csv`) y se aplican al construir el dashboard; el mapa queda intacto.
 - No se raspa SEIA: su `robots.txt` es un desafío anti-bot de JavaScript; entrar sería saltarse una
   protección.
 - No se descarga el PDF desde el pipeline ni desde Claude: `energia.gob.cl` da 403 en `robots.txt`.
@@ -52,7 +54,8 @@ No metas (en esta fase)
 Anti-metas (fallan aunque "funcionen")
 - Un cruce incorrecto que haga escribir una fila de proveedor sobre el proyecto equivocado.
 - Un cruce que pase por parecido de cifras entre dos proyectos que se confunden.
-- Una discrepancia de capacidad que cambie en silencio lo que muestra el dashboard.
+- Una corrección de capacidad sin fuente, o que se aplique en silencio (sin salir en el PR).
+- Una corrección que tape una cifra que ACERA ya arregló en el mapa.
 
 ## Restricciones
 
@@ -158,9 +161,38 @@ La persona dueña sube el CSV, el boletín y el reporte del Ministerio. `procesa
 `registro_ministerio.csv`. Claude, al investigar, llama `cruzar-nombres` con el nombre de la prensa
 y escribe la fila de proveedor con la regla de siempre.
 
+### 6. Correcciones de capacidad (MWh)
+Hecho medido sobre el estado de diciembre 2026: de 1829 proyectos solo 332 tienen MW y MWh a la vez;
+43 de ellos tienen una duración (MWh / MW) menor de 0,25 h (de 0,004 a 0,2 h), casi todos por un
+error de factor 1000 (el mapa trae GWh donde debería haber MWh). Monte Águila (P0836) ya sale bien
+(240 MW, 960 MWh); lo que aparece como "960.000.000" es la tabla original de ACERA, no el pipeline.
+- Detección (código, sin red): duración = mwh / mw_alm. Es sospechosa si cae fuera de 0,25 a 16 h. La
+  sospecha de unidad exige además que multiplicar por 1000 (o dividir) deje la duración entre 0,5 y
+  12 h. Si no la deja (por ejemplo BESS Cochrane: 20 MW, 4 MWh), solo se avisa y no se corrige.
+- Confirmación externa (obligatoria para corregir): una fuente que dé la capacidad del mismo
+  proyecto, con cita literal. Prioridad: (1) el registro del Ministerio, si el proyecto cruza por
+  nombre (fuerte) y el MWh del registro coincide con el MWh corregido ±15 %; (2) prensa o empresa
+  con cita literal que nombre el proyecto y el MWh (misma verificación y mismo segundo verificador
+  que las filas de proveedor). Sin fuente, el proyecto queda como "sospecha sin confirmar" en el PR.
+- Archivo `datos/correcciones_mwh.csv`: `id_proyecto, mwh_mapa, mwh_corregido, factor, duracion_antes,
+  duracion_despues, fuente_url, tipo_fuente, cita, fecha, fecha_fuente`. Lo escribe el comando
+  `corregir-capacidad` (código determinista), que rechaza: factor distinto de 1000 o 1/1000,
+  duración final fuera de 0,5 a 12 h, cifra de la cita que no coincide con `mwh_corregido` ±15 %, y
+  fuente que `verificar-datos` no pueda verificar.
+- Aplicación: `procesar` y `render` reemplazan el MWh del proyecto solo si el MWh actual del mapa es
+  igual a `mwh_mapa` guardado. Si ACERA ya corrigió el mapa, la corrección sobra: no se aplica y
+  sale en el PR como "ya no hace falta". Así nunca se corrige dos veces.
+- Efecto: los números del dashboard, el orden de `pendientes.json` y los totales usan el MWh
+  corregido. El PR muestra "Capacidades corregidas (revisar)" con antes, después, fuente y cita, y
+  "Sospechas sin confirmar".
+- Búsqueda: primero el registro (gratis, sin búsquedas). Para el resto, Claude usa el mismo
+  protocolo y tope de búsquedas que para proveedores. Prioridad por tamaño de error (MWh corregido
+  mayor primero).
+
 ## Reglas que cambian
 - Skill y spec: el nombre del proyecto en una cita puede ser un nombre comercial con cruce en
   `datos/cruces.csv`.
+- Skill: el flujo para corregir capacidades (`corregir-capacidad`) y su tope de búsquedas.
 - `entrada/ministerio/` pasa a ser entrada mensual de la persona dueña (README y `docs/PR-plantilla.md`).
 
 ## Lo que queda al constructor
@@ -169,5 +201,5 @@ meses anteriores), nombres de funciones y tests, qué palabras cuentan como dist
 el contenido inicial de `datos/grupos.csv`, redacción de las secciones del PR.
 
 ## Preguntas abiertas para la persona dueña
-- Capacidad con error de unidad: ¿se corrige en el dashboard con una tabla de correcciones
-  aprobada por ella, o solo se avisa? (Propuesta: solo avisar en esta fase.)
+Ninguna. Cerrada el 2026-12-02: las capacidades con error de unidad se corrigen solas cuando una
+fuente externa lo confirma, y la persona dueña las revisa en el PR.
