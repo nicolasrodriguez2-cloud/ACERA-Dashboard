@@ -1,5 +1,7 @@
 """Correcciones de capacidad (MWh): detección, validación, `datos/correcciones_mwh.csv` y aplicación."""
 import csv
+import json
+import math
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -13,7 +15,9 @@ from acera.lectura import Fila
 from acera.normalizar import normalizar
 
 RAIZ = Path(__file__).resolve().parent.parent
-CONFIG = {"tolerancia": 0.15}
+PLANTILLA_REPORTE = ("https://energia.gob.cl/sites/default/files/documentos/"
+                     "reporte_de_proyectos_-_{mes_nombre}_{anio}.pdf")
+CONFIG = {"tolerancia": 0.15, "plantilla_url_reporte": PLANTILLA_REPORTE}
 URL = "https://prensa.example/elena-3010-mwh"
 CITA = "El proyecto BESS Elena Fase I de Grenergy tendrá 3.010 MWh de almacenamiento"
 
@@ -126,16 +130,30 @@ def test_formato_de_cifras():
 
 # --- fuente_url y factor libre confirmado por la persona dueña --------------------------------
 
-@pytest.mark.parametrize("url", ["javascript:alert(1)", "data:text/html,x", "ftp://x", "",
-                                 "https://", "https:///ruta", "http://:80/x", "//x.example/a"])
+def mensaje_url(url: str) -> str:
+    return f"fuente_url {url!r} inválida: debe ser http:// o https:// con un host"
+
+
+URLS_MALAS = ["javascript:alert(1)", "data:text/html,x", "ftp://x", "", "https://", "https:///ruta",
+              "http://:80/x", "//x.example/a", "https://user:pw@x.com/a", "https://x.com/a b",
+              "https://x.com/a\nb", "https://x.com/\ta", "https://x.com:abc/a"]
+
+
+@pytest.mark.parametrize("url", URLS_MALAS)
 def test_correccion_con_fuente_url_no_http_se_rechaza(url):
-    fallos = capacidades.validar_correccion(correccion(fuente_url=url), 430, CONFIG)
-    assert any("fuente_url" in f and "http" in f for f in fallos)
+    assert capacidades.validar_correccion(correccion(fuente_url=url), 430, CONFIG) == [mensaje_url(url)]
 
 
-def test_correccion_con_fuente_url_http_o_https_pasa():
-    for url in ("http://prensa.example/x", "https://prensa.example/x?a=1#b"):
-        assert capacidades.validar_correccion(correccion(fuente_url=url), 430, CONFIG) == []
+@pytest.mark.parametrize("url", URLS_MALAS)
+def test_url_http_rechaza_lo_mismo_que_validar(url):
+    assert capacidades._url_http(url) is False
+
+
+@pytest.mark.parametrize("url", ["http://prensa.example/x", "https://prensa.example/x?a=1#b",
+                                 "HTTPS://prensa.example/x", "Http://prensa.example:8080/x"])
+def test_correccion_con_fuente_url_http_o_https_pasa(url):
+    assert capacidades._url_http(url) is True
+    assert capacidades.validar_correccion(correccion(fuente_url=url), 430, CONFIG) == []
 
 
 def test_errores_rechaza_fuente_url_no_http_editada_a_mano(tmp_path):
@@ -144,16 +162,19 @@ def test_errores_rechaza_fuente_url_no_http_editada_a_mano(tmp_path):
     ruta = tmp_path / "datos" / "correcciones_mwh.csv"
     ruta.write_text(ruta.read_text(encoding="utf-8").replace(URL, "javascript:alert(1)"),
                     encoding="utf-8")
-    assert any("P0098" in p and "fuente_url" in p for p in capacidades.errores(tmp_path))
+    assert capacidades.errores(tmp_path) == [
+        "datos/correcciones_mwh.csv, línea 2 (P0098): " + mensaje_url("javascript:alert(1)")]
 
 
 URL_REPORTE_OCT = ("https://energia.gob.cl/sites/default/files/documentos/"
-               "reporte_de_proyectos_-_octubre_2026.pdf")
+                   "reporte_de_proyectos_-_octubre_2026.pdf")
 CITA_COPIHUE = ("Sistema de Almacenamiento BESS Copihue Nuevo | Antuko Energy | Antofagasta | "
                 "Sierra Gorda | 80 MWh")
 CONFIRMA_COPIHUE = {"P0088": (20.0, 80.0)}
 MENSAJE_FACTOR = ("factor distinto de 1000: falta confirmación de la persona dueña en "
                   "datos/capacidades_confirmadas.csv")
+SOLO_REGISTRO = ("factor distinto de 1000: solo se acepta con la fuente oficial del reporte del "
+                 "Ministerio")
 
 
 def copihue(**kw) -> Correccion:
@@ -172,41 +193,95 @@ def test_factor_libre_solo_con_confirmacion_de_la_dueña_y_registro():
 
 def test_factor_08_sin_confirmacion_se_rechaza():
     for confirmadas in (None, {}, {"P0099": (20.0, 80.0)}):
-        fallos = capacidades.validar_correccion(copihue(), 20, CONFIG, confirmadas)
-        assert any(MENSAJE_FACTOR in f for f in fallos), fallos
+        assert capacidades.validar_correccion(copihue(), 20, CONFIG, confirmadas) == [
+            f"factor 0.8 inválido: {MENSAJE_FACTOR}"]
     # con la firma anterior (sin el argumento) pasa lo mismo
-    assert any(MENSAJE_FACTOR in f for f in capacidades.validar_correccion(copihue(), 20, CONFIG))
+    assert capacidades.validar_correccion(copihue(), 20, CONFIG) == [
+        f"factor 0.8 inválido: {MENSAJE_FACTOR}"]
 
 
 def test_factor_libre_con_confirmacion_pero_fuente_prensa_se_rechaza():
     c = copihue(tipo_fuente="prensa", fuente_url=URL,
                 cita="El BESS Copihue Nuevo tendrá 80 MWh de almacenamiento")
-    fallos = capacidades.validar_correccion(c, 20, CONFIG, CONFIRMA_COPIHUE)
-    assert any("factor" in f and "registro del Ministerio" in f for f in fallos), fallos
+    assert capacidades.validar_correccion(c, 20, CONFIG, CONFIRMA_COPIHUE) == [
+        f"factor 0.8 inválido: {SOLO_REGISTRO}"]
+
+
+@pytest.mark.parametrize("url", ["https://example.com/x", URL,
+                                 URL_REPORTE_OCT.replace("octubre", "octubre-x"),
+                                 URL_REPORTE_OCT.replace("octubre", "enero2")])
+def test_factor_libre_con_oficial_y_url_que_no_es_del_reporte_se_rechaza(url):
+    """`oficial` es solo una etiqueta: la URL debe ser la del reporte del Ministerio de algún mes."""
+    c = copihue(fuente_url=url)
+    assert capacidades.validar_correccion(c, 20, CONFIG, CONFIRMA_COPIHUE) == [
+        f"factor 0.8 inválido: {SOLO_REGISTRO}"]
+
+
+def test_factor_libre_con_url_de_otro_mes_del_reporte_pasa():
+    c = copihue(fuente_url=URL_REPORTE_OCT.replace("octubre", "septiembre"))
+    assert capacidades.validar_correccion(c, 20, CONFIG, CONFIRMA_COPIHUE) == []
+
+
+def test_factor_libre_sin_plantilla_de_reporte_en_la_config_se_rechaza():
+    assert capacidades.validar_correccion(copihue(), 20, {"tolerancia": 0.15}, CONFIRMA_COPIHUE) == [
+        f"factor 0.8 inválido: {SOLO_REGISTRO}"]
 
 
 def test_factor_libre_rechaza_si_el_registro_no_coincide_con_lo_confirmado():
     # la persona dueña confirmó 90: el 80 del registro no es lo confirmado
-    fallos = capacidades.validar_correccion(copihue(), 20, CONFIG, {"P0088": (20.0, 90.0)})
-    assert any(MENSAJE_FACTOR in f for f in fallos), fallos
+    assert capacidades.validar_correccion(copihue(), 20, CONFIG, {"P0088": (20.0, 90.0)}) == [
+        f"factor 0.8 inválido: {MENSAJE_FACTOR}"]
     # lo confirmado y lo corregido coinciden, pero la línea del registro dice otra cifra
     fallos = capacidades.validar_correccion(
         copihue(cita=CITA_COPIHUE.replace("80 MWh", "60 MWh")), 20, CONFIG, CONFIRMA_COPIHUE)
-    assert any("cita" in f for f in fallos), fallos
+    assert fallos == ["ninguna cifra de MWh de la cita coincide con 80 MWh (±15%)"]
 
 
 def test_factor_libre_rechaza_duracion_fuera_de_banda():
-    fallos = capacidades.validar_correccion(copihue(), 5, CONFIG, CONFIRMA_COPIHUE)  # 16 h
-    assert any("duración final" in f for f in fallos), fallos
-    fallos = capacidades.validar_correccion(copihue(), 400, CONFIG, CONFIRMA_COPIHUE)  # 0,2 h
-    assert any("duración final" in f for f in fallos), fallos
-    assert any("sin MW" in f or "MW de almacenamiento" in f
-               for f in capacidades.validar_correccion(copihue(), None, CONFIG, CONFIRMA_COPIHUE))
+    assert capacidades.validar_correccion(copihue(), 5, CONFIG, CONFIRMA_COPIHUE) == [
+        "la duración final (16 h) queda fuera de 0.5 a 12 h"]
+    assert capacidades.validar_correccion(copihue(), 400, CONFIG, CONFIRMA_COPIHUE) == [
+        "la duración final (0.2 h) queda fuera de 0.5 a 12 h"]
+    assert capacidades.validar_correccion(copihue(), None, CONFIG, CONFIRMA_COPIHUE) == [
+        "no se puede comprobar la duración final: el proyecto no tiene MW de almacenamiento"]
+
+
+@pytest.mark.parametrize("mw,fuera", [(10, None), (9.99, "12.01"), (240, None), (241, "0.4979")])
+def test_bordes_exactos_de_la_duracion_con_factor_libre(mw, fuera):
+    """120 MWh con 10 MW son 12 h y con 240 MW son 0,5 h: dentro; un poco fuera, no."""
+    c = copihue(mwh_mapa=150.0, mwh_corregido=120.0, cita=CITA_COPIHUE.replace("80 MWh", "120 MWh"))
+    fallos = capacidades.validar_correccion(c, mw, CONFIG, {"P0088": (None, 120.0)})
+    assert fallos == ([] if fuera is None else
+                      [f"la duración final ({fuera} h) queda fuera de 0.5 a 12 h"])
 
 
 def test_factor_libre_exige_que_mwh_corregido_sea_mapa_por_factor():
-    fallos = capacidades.validar_correccion(copihue(factor=0.5), 20, CONFIG, CONFIRMA_COPIHUE)
-    assert any("mwh_corregido" in f for f in fallos), fallos
+    assert capacidades.validar_correccion(copihue(factor=0.5), 20, CONFIG, CONFIRMA_COPIHUE) == [
+        "mwh_corregido 80 no es mwh_mapa 100 por el factor 0.5 (±1 %)"]
+
+
+@pytest.mark.parametrize("factor", [1.0, 1.005, 0.995])
+def test_factor_libre_rechaza_el_que_no_cambia_nada(factor):
+    c = copihue(mwh_mapa=80.0, mwh_corregido=80.0, factor=factor)
+    assert capacidades.validar_correccion(c, 20, CONFIG, CONFIRMA_COPIHUE) == [
+        f"factor {factor:g} inválido: no cambia el MWh del mapa (el factor libre es una corrección, "
+        "no una confirmación)"]
+
+
+@pytest.mark.parametrize("factor", [math.inf, -math.inf, math.nan, 0.0, -0.8])
+def test_factor_no_finito_cero_o_negativo_se_rechaza(factor):
+    mensaje = (f"factor {factor:g} inválido: factor, mwh_mapa y mwh_corregido deben ser números "
+               "finitos mayores que 0")
+    for confirmadas in (None, CONFIRMA_COPIHUE):
+        fallos = capacidades.validar_correccion(copihue(factor=factor), 20, CONFIG, confirmadas)
+        assert fallos == [mensaje]
+
+
+@pytest.mark.parametrize("campo,valor", [("mwh_mapa", 0.0), ("mwh_mapa", -5.0),
+                                         ("mwh_mapa", math.inf), ("mwh_corregido", math.nan)])
+def test_cifras_no_positivas_o_no_finitas_se_rechazan(campo, valor):
+    fallos = capacidades.validar_correccion(copihue(**{campo: valor}), 20, CONFIG, CONFIRMA_COPIHUE)
+    assert fallos and fallos[0].startswith("factor 0.8 inválido: factor, mwh_mapa y mwh_corregido")
 
 
 def test_factor_1000_no_necesita_confirmacion_de_la_dueña():
@@ -214,9 +289,13 @@ def test_factor_1000_no_necesita_confirmacion_de_la_dueña():
 
 
 def test_errores_acepta_el_factor_libre_confirmado_y_rechaza_sin_confirmar(tmp_path):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "pais.json").write_text(
+        json.dumps({"tolerancia": 0.15, "plantilla_url_reporte": PLANTILLA_REPORTE}), encoding="utf-8")
     estado(tmp_path, proyecto("P0088", "BESS Copihue Nuevo", 20, 100.0))
     capacidades.guardar(tmp_path, copihue())
-    assert any("P0088" in p and MENSAJE_FACTOR in p for p in capacidades.errores(tmp_path))
+    assert capacidades.errores(tmp_path) == [
+        f"datos/correcciones_mwh.csv, línea 2 (P0088): factor 0.8 inválido: {MENSAJE_FACTOR}"]
     (tmp_path / "datos" / "capacidades_confirmadas.csv").write_text(
         "id_proyecto,mw,mwh,confirmado_por,fecha,nota\n"
         "P0088,20,80,la persona dueña,2026-12-02,confirmado en el chat\n", encoding="utf-8")

@@ -134,24 +134,38 @@ def _cerca(a: float, b: float, tolerancia: float) -> bool:
 
 
 def _url_http(url: str) -> bool:
-    """True si `url` es `http://` o `https://` con un host."""
+    """True si `url` es `http://` o `https://` (esquema en mayúsculas o minúsculas) con host, sin
+    espacios, caracteres de control ni saltos de línea y sin usuario ni contraseña (`user:pw@`).
+    Es el único criterio de URL de una corrección: lo usan `validar_correccion` y la CLI."""
+    if not isinstance(url, str) or any(ord(ch) <= 32 or ord(ch) == 127 for ch in url):
+        return False
     try:
         p = urlparse(url)
-        return p.scheme in ("http", "https") and bool(p.hostname)
+        p.port  # noqa: B018 (lanza ValueError si el puerto no es un número)
     except ValueError:
         return False
+    return (p.scheme in ("http", "https") and bool(p.hostname)
+            and p.username is None and p.password is None and "@" not in p.netloc)
 
 
 MENSAJE_FACTOR_LIBRE = ("factor distinto de 1000: falta confirmación de la persona dueña en "
                         f"{CSV_CONFIRMADAS.as_posix()}")
+MENSAJE_FUENTE_FACTOR_LIBRE = ("factor distinto de 1000: solo se acepta con la fuente oficial del "
+                               "reporte del Ministerio")
 
 
-def _fallos_de_factor(c: Correccion, confirmadas: dict[str, tuple[float | None, float]] | None
-                      ) -> list[str]:
+def _fallos_de_factor(c: Correccion, confirmadas: dict[str, tuple[float | None, float]] | None,
+                      config: dict) -> list[str]:
     """Fallos del factor: 1000 o 0,001 (error de unidad) con `mwh_corregido = mwh_mapa * factor`
     (±1 %); cualquier otro factor solo si `confirmadas` trae el id con un MWh confirmado igual al
-    `mwh_corregido` (±1 %) y la fuente es el registro del Ministerio (`tipo_fuente` oficial; que la
-    línea del registro y su cruce fuerte existan lo exigen `corregir-capacidad` y `verificar-datos`)."""
+    `mwh_corregido` (±1 %), el factor cambia el MWh (no está a ±1 % de 1) y la fuente es el reporte
+    del Ministerio: `tipo_fuente` oficial y `fuente_url` la URL del reporte de algún mes
+    (`config["plantilla_url_reporte"]`). Que la línea del registro y su cruce fuerte existan lo
+    exigen `corregir-capacidad` y `verificar-datos`."""
+    cifras = (c.factor, c.mwh_mapa, c.mwh_corregido)
+    if not all(math.isfinite(x) and x > 0 for x in cifras):
+        return [f"factor {c.factor:g} inválido: factor, mwh_mapa y mwh_corregido deben ser números "
+                "finitos mayores que 0"]
     esperado = _cerca(c.mwh_corregido, c.mwh_mapa * c.factor, TOLERANCIA_FACTOR)
     detalle = (f"mwh_corregido {formato(c.mwh_corregido)} no es mwh_mapa "
                f"{formato(c.mwh_mapa)} por el factor {c.factor:g} (±1 %)")
@@ -160,9 +174,11 @@ def _fallos_de_factor(c: Correccion, confirmadas: dict[str, tuple[float | None, 
     confirmada = (confirmadas or {}).get(c.id_proyecto)
     if confirmada is None or not _cerca(confirmada[1], c.mwh_corregido, TOLERANCIA_FACTOR):
         return [f"factor {c.factor:g} inválido: {MENSAJE_FACTOR_LIBRE}"]
-    if c.tipo_fuente != "oficial":
-        return [f"factor {c.factor:g} inválido: la confirmación de la persona dueña solo vale con "
-                "el registro del Ministerio como fuente (tipo_fuente oficial, cruce fuerte)"]
+    if _cerca(c.factor, 1.0, TOLERANCIA_FACTOR):
+        return [f"factor {c.factor:g} inválido: no cambia el MWh del mapa (el factor libre es una "
+                "corrección, no una confirmación)"]
+    if c.tipo_fuente != "oficial" or _cruces.mes_de_url(config, c.fuente_url) is None:
+        return [f"factor {c.factor:g} inválido: {MENSAJE_FUENTE_FACTOR_LIBRE}"]
     return [] if esperado else [detalle]
 
 
@@ -180,14 +196,14 @@ def validar_correccion(c: Correccion, mw: float | None, config: dict,
     fallos = []
     if not _url_http(c.fuente_url):
         fallos.append(f"fuente_url {c.fuente_url!r} inválida: debe ser http:// o https:// con un host")
-    fallos += _fallos_de_factor(c, confirmadas)
+    fallos += _fallos_de_factor(c, confirmadas, config)
     lo, hi, _, _ = banda(config)
     d = duracion(mw, c.mwh_corregido)
     if d is None:
         fallos.append("no se puede comprobar la duración final: el proyecto no tiene MW de "
                       "almacenamiento")
     elif not lo <= d <= hi:
-        fallos.append(f"la duración final ({d:.3g} h) queda fuera de {lo:g} a {hi:g} h")
+        fallos.append(f"la duración final ({d:.4g} h) queda fuera de {lo:g} a {hi:g} h")
     tolerancia = config.get("tolerancia", TOLERANCIA_DEFECTO)
     coincide = verificar.cifras_coinciden(c.cita, None, c.mwh_corregido, tolerancia)
     if coincide is None:
@@ -311,7 +327,8 @@ def _config(raiz: Path) -> dict:
 def errores(raiz: Path) -> list[str]:
     """Problemas de `datos/correcciones_mwh.csv` para `validar`: columnas, tipo de fuente o fecha
     inválidos, id que no existe en el estado de proyectos, un id repetido y cada fallo de
-    `validar_correccion` (factor distinto de 1000 y 0,001, duración final o cita incoherentes).
+    `validar_correccion` (fuente_url, factor, duración final o cita incoherentes; un factor distinto
+    de 1000 y 0,001 solo con lo que confirma `datos/capacidades_confirmadas.csv`).
     Suma los de `datos/capacidades_confirmadas.csv` (`errores_confirmadas`)."""
     try:
         lineas, problemas = _leer(raiz)
@@ -635,7 +652,7 @@ def ejecutar(raiz: Path, id_: str, mwh: float, url: str, tipo_fuente: str | None
             return 1
         tipo_fuente, cita = "oficial", cruce.cita
     else:
-        if not url.startswith(("http://", "https://")) or tipo_fuente is None or not (cita or "").strip():
+        if not _url_http(url) or tipo_fuente is None or not (cita or "").strip():
             print("ACERA: una fuente que no es el registro del Ministerio necesita una URL "
                   "http(s), --tipo-fuente y --cita.", file=err)
             return 2

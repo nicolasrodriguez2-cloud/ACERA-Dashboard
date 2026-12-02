@@ -1420,6 +1420,43 @@ def test_cli_corregir_capacidad_factor_libre_exige_cruce_fuerte(raiz, capsys):
     assert codigo == 1 and "factor" in err and not (raiz / "datos" / "correcciones_mwh.csv").exists()
 
 
+def test_cli_corregir_capacidad_factor_libre_con_oficial_y_url_que_no_es_del_reporte(raiz, capsys):
+    """`--tipo-fuente oficial` es una etiqueta: sin la URL del reporte del Ministerio no vale."""
+    id_ = con_copihue(raiz)
+    confirmar_copihue(raiz, id_, "20", "80")
+    for url in ("https://example.com/x", URL_PRENSA):
+        codigo, _, err = corregir(
+            raiz, capsys, "--id", id_, "--mwh", "80", "--fuente-url", url, "--tipo-fuente", "oficial",
+            "--fecha-fuente", "2026-11-20",
+            "--cita", "El BESS Copihue Nuevo tendrá 80 MWh de almacenamiento")
+        assert codigo == 1 and "factor distinto de 1000: solo se acepta con la fuente oficial del " \
+            "reporte del Ministerio" in err, err
+        assert not (raiz / "datos" / "correcciones_mwh.csv").exists()
+    assert main(["validar", "--raiz", str(raiz), "--fecha", FECHA]) == 0
+
+
+@pytest.mark.parametrize("url", ["https://user:pw@prensa.example/x", "https://prensa.example/a b",
+                                 "https://prensa.example/a\nb", "https://", "javascript:alert(1)",
+                                 "ftp://prensa.example/x"])
+def test_cli_corregir_capacidad_rechaza_la_fuente_url_que_validar_rechaza(raiz, capsys, url):
+    con_registro(raiz)
+    codigo, _, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "500", "--fuente-url", url,
+                              "--tipo-fuente", "prensa", "--cita", CITA_EPSILON,
+                              "--fecha-fuente", "2026-11-20")
+    assert codigo == 2 and "http(s)" in err
+    assert not (raiz / "datos" / "correcciones_mwh.csv").exists()
+
+
+def test_cli_corregir_capacidad_acepta_el_esquema_en_mayusculas(raiz, capsys):
+    con_registro(raiz)
+    codigo, _, err = corregir(raiz, capsys, "--id", "P0005", "--mwh", "500",
+                              "--fuente-url", URL_PRENSA.replace("https", "HTTPS"),
+                              "--tipo-fuente", "prensa", "--cita", CITA_EPSILON,
+                              "--fecha-fuente", "2026-11-20")
+    assert codigo == 0, err
+    assert capacidades.errores(raiz) == []
+
+
 def test_cli_corregir_capacidad_con_confirmadas_danado_pide_arreglarlo(raiz, capsys):
     id_ = con_copihue(raiz)
     (raiz / "datos" / "capacidades_confirmadas.csv").write_text(f"id,mwh\n{id_},80\n", encoding="utf-8")
