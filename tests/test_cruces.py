@@ -1,0 +1,304 @@
+"""Cruces de nombres: regla de cruce (spec, sección 2) y `datos/cruces.csv`."""
+import csv
+import json
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from acera import cruces, entradas
+from acera.cli import main
+from acera.identidad import Registro, escribir_estado
+from acera.normalizar import normalizar
+from acera.registro import FilaRegistro
+
+RAIZ = Path(__file__).resolve().parent.parent
+HOY = date(2026, 12, 2)
+URL = ("https://energia.gob.cl/sites/default/files/documentos/"
+       "reporte_de_proyectos_-_{mes_nombre}_{anio}.pdf")
+CONFIG = {"tolerancia": 0.15, "plantilla_url_reporte": URL}
+
+
+def fila(nombre, grupo, region, comuna, mwh, anterior="", estado="operacion", mw=None):
+    return FilaRegistro(mes="2026-10", nombre=nombre, nombre_anterior=anterior, grupo=grupo,
+                        region=region, comuna=comuna, mw=mw, mwh=float(mwh), estado=estado,
+                        fecha_prevista="")
+
+
+def proyecto(id, nombre, titular, region, mwh, estado="En Operación", mw_alm=None):
+    return Registro(id=id, clave_url="", nombre=nombre, titular=titular,
+                    nombre_norm=normalizar(nombre), titular_norm=normalizar(titular),
+                    region=region, tecnologia="Almacenamiento", estado=estado, mw_alm=mw_alm,
+                    mwh=mwh, retirado=False)
+
+
+ESTELA = fila("BESS Estela", "Zelestra Energy", "Tarapacá", "Pozo Almonte", 935,
+              anterior="BESS PFV Aurora Solar")
+OBSERVATORIO = fila("BESS - PFV Observatorio del Verano", "Verano Energy", "O'Higgins",
+                    "Marchihue", 607, estado="construccion")
+ELENA = fila("BESS Elena Fase I", "Grenergy", "Antofagasta", "María Elena", 3010)
+REGISTRO = [ESTELA, OBSERVATORIO, ELENA]
+
+P_ESTELA = proyecto("P0099", "BESS Estela", "Tamarugal Solar SpA", "Tarapacá", 935.0)
+P_LAYLA = proyecto("P0806", "Parque Fotovoltaico Layla del Verano", "LAYLA DE VERANO SPA",
+                   "O'Higgins", 600.0, estado="Aprobado")
+P_ELENA = proyecto("P0098", "BESS Elena Fase I", "Solar Elena SpA", "Antofagasta", 3.01)
+MAPA = [P_ESTELA, P_LAYLA, P_ELENA]
+GRUPOS = {"Grenergy": ("GR ",), "Verano Energy": ("verano",)}
+
+
+def evaluar(nombre, registro=REGISTRO, proyectos=MAPA, grupos=GRUPOS, config=CONFIG, **kw):
+    return cruces.evaluar(nombre, registro, proyectos, grupos, config, HOY, **kw)
+
+
+def test_aurora_cruza_estela_por_nombre_anterior():
+    c = evaluar("Aurora")
+    assert isinstance(c, cruces.Cruce)
+    assert (c.id_proyecto, c.fuerza) == ("P0099", "fuerte")
+    assert "nombre" in c.anclas and "region" in c.anclas
+    assert c.nombre_comercial == "Aurora" and c.nombre_registro == "BESS Estela"
+    assert c.estado_distinto is False
+    assert c.mes_registro == "2026-10" and c.fecha == "2026-12-02"
+    assert c.fuente_url == ("https://energia.gob.cl/sites/default/files/documentos/"
+                            "reporte_de_proyectos_-_octubre_2026.pdf")
+    assert c.cita == "BESS Estela (Ex-BESS PFV Aurora Solar) | Zelestra Energy | Tarapacá | " \
+                     "Pozo Almonte | 935 MWh"
+
+
+def test_nombre_identico_y_region_basta():
+    c = evaluar("BESS Elena Fase I")
+    assert isinstance(c, cruces.Cruce) and c.id_proyecto == "P0098"
+    assert c.fuerza == "fuerte"
+    assert c.anclas[:2] == ("nombre", "region")
+    assert "mwh_unidad" in c.anclas  # el mapa trae 3,01 donde el registro dice 3.010 MWh
+    assert c.cita.endswith("María Elena | 3.010 MWh")
+
+
+def test_observatorio_cruza_layla_como_debil():
+    c = evaluar("Observatorio del Verano")
+    assert isinstance(c, cruces.Cruce) and c.id_proyecto == "P0806"
+    assert c.fuerza == "debil"
+    assert c.estado_distinto is True  # el mapa dice Aprobado, el registro construcción
+    assert c.anclas == ("region", "mwh", "grupo")
+
+
+def test_grupo_conocido_por_patron_es_fuerte():
+    # el titular "GR Alfa" no trae el nombre del grupo: solo grupos.csv ("GR ") lo relaciona
+    reg = [fila("BESS Cumbre Norte", "Grenergy", "Atacama", "Copiapó", 500)]
+    mapa = [proyecto("P0500", "BESS Mirador del Desierto", "GR Alfa SpA", "Atacama", 520.0)]
+    c = evaluar("Cumbre Norte", reg, mapa)
+    assert isinstance(c, cruces.Cruce) and c.fuerza == "fuerte"
+    assert c.anclas == ("region", "mwh", "grupo")
+    # sin la entrada en grupos.csv no hay ancla de grupo
+    assert evaluar("Cumbre Norte", reg, mapa, grupos={}) == "anclas_insuficientes"
+
+
+def test_dos_candidatos_no_cruzan():
+    otro = proyecto("P0807", "BESS Santa Rosa", "Otra SpA", "O'Higgins", 590.0)
+    assert evaluar("Observatorio del Verano", proyectos=MAPA + [otro]) == "candidatos_multiples"
+
+
+def test_nombre_generico_no_cruza():
+    reg = REGISTRO + [fila("BESS Solar Norte", "Atlas", "Atacama", "Copiapó", 200)]
+    assert evaluar("Solar Norte", reg) in ("anclas_insuficientes", "sin_registro")
+
+
+def test_ordinal_no_se_mezcla():
+    reg = [fila("BESS Arica II", "Enel", "Arica y Parinacota", "Arica", 400)]
+    mapa = [proyecto("P0300", "BESS Arica II", "Enel Green Power SpA", "Arica y Parinacota", 400.0)]
+    assert evaluar("BESS Arica", reg, mapa) == "sin_registro"
+    assert isinstance(evaluar("BESS Arica II", reg, mapa), cruces.Cruce)
+    # y al revés: el registro trae la primera etapa
+    reg1 = [fila("BESS Arica", "Enel", "Arica y Parinacota", "Arica", 400)]
+    assert evaluar("BESS Arica II", reg1, mapa) == "sin_registro"
+
+
+def test_cuatro_prefijos_de_tipo_se_ignoran():
+    reg = [fila("BESS Parque Fotovoltaico Planchón", "Grenergy", "Maule", "Teno", 300,
+                estado="construccion")]
+    mapa = [proyecto("P0400", "Parque Fotovoltaico Planchón", "GR Planchón SpA", "Maule", 300.0,
+                     estado="En Construcción")]
+    nucleo = cruces.nombre_nucleo
+    assert nucleo("Parque Fotovoltaico Planchón", CONFIG) == nucleo(
+        "BESS Parque Fotovoltaico Planchón", CONFIG) == frozenset({"planchon"})
+    assert nucleo("PFV Planchón", CONFIG) == nucleo("PMGD Planchón", CONFIG) == frozenset(
+        {"planchon"})
+    for nombre in ("Parque Fotovoltaico Planchón", "BESS Parque Fotovoltaico Planchón"):
+        c = evaluar(nombre, reg, mapa)
+        assert isinstance(c, cruces.Cruce) and c.id_proyecto == "P0400"
+
+
+def test_oasis_paraguas_no_cruza():
+    mapa = MAPA + [proyecto("P0700", "Oasis de Atacama Fase 1", "Atlas SpA", "Antofagasta", 1.0)]
+    assert evaluar("Oasis de Atacama", REGISTRO, mapa) == "sin_registro"
+
+
+def test_nombre_distintivo_inexistente_y_sin_candidato():
+    assert evaluar("Cerro Pelado") == "sin_registro"
+    mapa_sin = [P_LAYLA, P_ELENA]  # el registro trae Estela pero el mapa no
+    assert evaluar("Aurora", proyectos=mapa_sin) == "sin_candidato"
+
+
+def test_registro_ambiguo_con_dos_filas_y_pistas_que_lo_resuelven():
+    reg = [fila("BESS Cerro Alto", "Atlas", "Atacama", "Copiapó", 200),
+           fila("BESS Cerro Alto", "Enel", "Coquimbo", "La Serena", 300)]
+    mapa = [proyecto("P0600", "BESS Cerro Alto", "Atlas SpA", "Atacama", 200.0),
+            proyecto("P0601", "BESS Cerro Alto", "Enel SpA", "Coquimbo", 300.0)]
+    assert evaluar("Cerro Alto", reg, mapa) == "registro_ambiguo"
+    c = evaluar("Cerro Alto", reg, mapa, region="Coquimbo")
+    assert isinstance(c, cruces.Cruce) and c.id_proyecto == "P0601"
+    assert evaluar("Cerro Alto", reg, mapa, mwh=1000.0) == "sin_registro"
+
+
+def test_usa_solo_el_mes_mas_reciente_del_registro():
+    viejo = fila("BESS Estela", "Zelestra Energy", "Tarapacá", "Pozo Almonte", 100,
+                 anterior="BESS PFV Aurora Solar")
+    viejo = FilaRegistro(**{**viejo.__dict__, "mes": "2026-09"})
+    c = evaluar("Aurora", [viejo, ESTELA])
+    assert isinstance(c, cruces.Cruce) and c.mes_registro == "2026-10"
+
+
+def test_config_sin_palabras_usa_los_valores_por_defecto_y_el_real_las_trae():
+    assert "palabras_tipo" not in CONFIG
+    assert cruces.nombre_nucleo("BESS PFV Aurora Solar", CONFIG) == frozenset({"aurora", "solar"})
+    real = json.loads((RAIZ / "config" / "pais.json").read_text(encoding="utf-8"))
+    assert {"bess", "pfv", "pmgd", "parque", "fotovoltaico"} <= set(real["palabras_tipo"])
+    assert {"solar", "fase", "norte"} <= set(real["palabras_genericas"])
+    assert cruces.nombre_nucleo("BESS PFV Aurora Solar", real) == frozenset({"aurora", "solar"})
+
+
+def test_config_acepta_palabras_opcionales_y_las_valida():
+    base = json.loads((RAIZ / "config" / "pais.json").read_text(encoding="utf-8"))
+    assert entradas._validar_config(base) == []
+    sin = {k: v for k, v in base.items() if k not in ("palabras_tipo", "palabras_genericas")}
+    assert entradas._validar_config(sin) == []
+    mala = {**base, "palabras_tipo": "bess"}
+    assert any("palabras_tipo" in p for p in entradas._validar_config(mala))
+    mala = {**base, "palabras_genericas": [1]}
+    assert any("palabras_genericas" in p for p in entradas._validar_config(mala))
+
+
+def test_guardar_y_cargar_no_duplica_el_par(tmp_path):
+    c = evaluar("Aurora")
+    cruces.guardar(tmp_path, c)
+    cruces.guardar(tmp_path, c)
+    cruces.guardar(tmp_path, evaluar("BESS Elena Fase I"))
+    cruces.guardar(tmp_path, evaluar("Estela"))  # otro nombre del mismo proyecto: otra fila
+    cargados = cruces.cargar(tmp_path)
+    assert len(cargados) == 3
+    assert cargados[0] == c
+    assert [x.nombre_comercial for x in cargados] == ["Aurora", "BESS Elena Fase I", "Estela"]
+    with open(tmp_path / "datos" / "cruces.csv", encoding="utf-8", newline="") as f:
+        assert next(csv.reader(f)) == [
+            "id_proyecto", "nombre_comercial", "nombre_registro", "anclas", "fuerza",
+            "estado_distinto", "mes_registro", "fuente_url", "cita", "fecha"]
+    assert not [p for p in (tmp_path / "datos").iterdir() if p.name.startswith(".tmp-")]
+
+
+def test_cruce_ya_no_se_sostiene(tmp_path):
+    cruces.guardar(tmp_path, evaluar("Observatorio del Verano"))
+    cruces.guardar(tmp_path, evaluar("Aurora"))
+    assert cruces.ya_no_se_sostienen(tmp_path, REGISTRO, MAPA, GRUPOS, CONFIG) == []
+    cambiado = [fila("BESS - PFV Observatorio del Verano", "Verano Energy", "O'Higgins",
+                     "Marchihue", 900, estado="construccion") if f is OBSERVATORIO else f
+                for f in REGISTRO]
+    perdidos = cruces.ya_no_se_sostienen(tmp_path, cambiado, MAPA, GRUPOS, CONFIG)
+    assert [c.id_proyecto for c in perdidos] == ["P0806"]
+    # el archivo no se toca
+    assert len(cruces.cargar(tmp_path)) == 2
+
+
+def _con_estado(raiz, proyectos):
+    escribir_estado(raiz / "estado", proyectos)
+
+
+def test_errores_id_inexistente_fuerza_y_columnas(tmp_path):
+    _con_estado(tmp_path, MAPA)
+    assert cruces.errores(tmp_path) == []  # sin cruces.csv
+    cruces.guardar(tmp_path, evaluar("Aurora"))
+    assert cruces.errores(tmp_path) == []
+    ruta = tmp_path / "datos" / "cruces.csv"
+    texto = ruta.read_text(encoding="utf-8")
+    ruta.write_text(texto.replace("P0099", "P9999"), encoding="utf-8")
+    assert any("P9999" in e and "no existe" in e for e in cruces.errores(tmp_path))
+    ruta.write_text(texto.replace(",fuerte,", ",medio,"), encoding="utf-8")
+    assert any("fuerza" in e for e in cruces.errores(tmp_path))
+    ruta.write_text("id_proyecto,nombre\nP0099,Aurora\n", encoding="utf-8")
+    assert any("columnas" in e for e in cruces.errores(tmp_path))
+
+
+def test_errores_un_nombre_comercial_en_dos_proyectos(tmp_path):
+    _con_estado(tmp_path, MAPA)
+    cruces.guardar(tmp_path, evaluar("Aurora"))
+    ruta = tmp_path / "datos" / "cruces.csv"
+    lineas = ruta.read_text(encoding="utf-8").splitlines()
+    ruta.write_text("\n".join(lineas + [lineas[1].replace("P0099", "P0098")]) + "\n",
+                    encoding="utf-8")
+    assert any("Aurora" in e and "más de un proyecto" in e for e in cruces.errores(tmp_path))
+
+
+def test_cargar_grupos(tmp_path):
+    (tmp_path / "datos").mkdir()
+    (tmp_path / "datos" / "grupos.csv").write_text(
+        'grupo,titular_contiene\nGrenergy,"GR "\nVerano Energy,verano\nGrenergy,grenergy\n',
+        encoding="utf-8")
+    assert cruces.cargar_grupos(tmp_path) == {"Grenergy": ("GR ", "grenergy"),
+                                             "Verano Energy": ("verano",)}
+    assert cruces.cargar_grupos(tmp_path / "otra") == {}
+
+
+def test_grupos_csv_del_repo_trae_los_dos_grupos_semilla():
+    grupos = cruces.cargar_grupos(RAIZ)
+    assert "GR " in grupos["Grenergy"] and "verano" in grupos["Verano Energy"]
+
+
+def _proyecto_en_disco(tmp_path, registro=REGISTRO, mapa=MAPA):
+    (tmp_path / "config").mkdir(exist_ok=True)
+    (tmp_path / "config" / "pais.json").write_text(
+        (RAIZ / "config" / "pais.json").read_text(encoding="utf-8"), encoding="utf-8")
+    _con_estado(tmp_path, mapa)
+    from acera import registro as reg
+    reg._guardar(tmp_path, registro)
+    (tmp_path / "datos").mkdir(exist_ok=True)
+    (tmp_path / "datos" / "grupos.csv").write_text(
+        'grupo,titular_contiene\nGrenergy,"GR "\nVerano Energy,verano\n', encoding="utf-8")
+
+
+def test_cli_cruzar_nombres_sin_cruce_imprime_motivo(tmp_path, capsys):
+    _proyecto_en_disco(tmp_path)
+    assert main(["cruzar-nombres", "--nombre", "Cerro Pelado", "--raiz", str(tmp_path)]) == 0
+    assert capsys.readouterr().out.strip() == "no cruza: sin_registro"
+    assert not (tmp_path / "datos" / "cruces.csv").exists()
+
+
+def test_cli_cruzar_nombres_guarda_e_imprime_el_cruce(tmp_path, capsys):
+    _proyecto_en_disco(tmp_path)
+    assert main(["cruzar-nombres", "--nombre", "Aurora", "--raiz", str(tmp_path)]) == 0
+    salida = capsys.readouterr().out
+    assert "P0099" in salida and "fuerte" in salida and "Aurora" in salida
+    assert len(cruces.cargar(tmp_path)) == 1
+    # de nuevo: no duplica
+    assert main(["cruzar-nombres", "--nombre", "Aurora", "--raiz", str(tmp_path)]) == 0
+    assert len(cruces.cargar(tmp_path)) == 1
+
+
+def test_cli_cruzar_nombres_con_pistas(tmp_path, capsys):
+    _proyecto_en_disco(tmp_path)
+    assert main(["cruzar-nombres", "--nombre", "Aurora", "--region", "Biobío",
+                 "--raiz", str(tmp_path)]) == 0
+    assert capsys.readouterr().out.strip() == "no cruza: sin_registro"
+    assert main(["cruzar-nombres", "--nombre", "Aurora", "--mwh", "930", "--region", "Tarapacá",
+                 "--raiz", str(tmp_path)]) == 0
+    assert "P0099" in capsys.readouterr().out
+
+
+def test_cli_cruzar_nombres_sin_datos_sale_con_2(tmp_path, capsys):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "pais.json").write_text(
+        (RAIZ / "config" / "pais.json").read_text(encoding="utf-8"), encoding="utf-8")
+    assert main(["cruzar-nombres", "--nombre", "Aurora", "--raiz", str(tmp_path)]) == 2
+    assert "registro_ministerio.csv" in capsys.readouterr().err
+    _proyecto_en_disco(tmp_path, mapa=[])
+    assert main(["cruzar-nombres", "--nombre", "Aurora", "--raiz", str(tmp_path)]) == 2
+    assert main(["cruzar-nombres", "--nombre", "Aurora", "--region", "Narnia",
+                 "--raiz", str(tmp_path)]) == 2

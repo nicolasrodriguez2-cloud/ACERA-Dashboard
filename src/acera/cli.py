@@ -1,5 +1,5 @@
 """CLI del flujo mensual: `python3 -m acera.cli {validar,procesar,render}`, más las herramientas
-de investigación `fragmentos`, `verificar-datos` y `archivar-fuente`.
+de investigación `fragmentos`, `verificar-datos`, `archivar-fuente` y `cruzar-nombres`.
 
 Solo lee argumentos, llama a `pipeline` e imprime; la fecha de la corrida se lee aquí y en
 ningún otro lugar.
@@ -10,7 +10,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from acera import fragmentos, fuentes, pipeline, verificar
+from acera import cruces, fragmentos, fuentes, pipeline, verificar
 from acera.red import Sesion
 from acera.resumen import texto_alerta
 
@@ -62,6 +62,12 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--url", required=True, help="URL https de la fuente, tal cual la escribe la fila")
     p.add_argument("--texto", required=True,
                    help="archivo con el texto principal del artículo (UTF-8), o - para stdin")
+    p = sub.add_parser("cruzar-nombres", parents=[solo_raiz],
+                       help="cruza un nombre comercial con un proyecto del mapa vía el registro "
+                            "del Ministerio y lo guarda en datos/cruces.csv")
+    p.add_argument("--nombre", required=True, help="nombre comercial (el de la prensa o la empresa)")
+    p.add_argument("--mwh", type=float, help="MWh que da la fuente (la fila del registro debe coincidir)")
+    p.add_argument("--region", help="región que da la fuente (la fila del registro debe coincidir)")
     return parser
 
 
@@ -77,6 +83,9 @@ def main(argv: list[str] | None = None, sesion: Sesion | None = None) -> int:
     if args.cmd == "archivar-fuente":
         return fuentes.ejecutar(raiz, args.url, args.texto, date.today(),  # sin --fecha: el tope mensual no se salta
                                 sesion or Sesion(), sys.stdin, sys.stdout, sys.stderr)
+    if args.cmd == "cruzar-nombres":
+        return cruces.ejecutar(raiz, args.nombre, args.mwh, args.region, date.today(),
+                               sys.stdout, sys.stderr)
     hoy = args.fecha or date.today()
     plantilla = Path(os.environ.get("ACERA_PLANTILLA") or raiz / "plantilla")
     try:

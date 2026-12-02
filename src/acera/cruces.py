@@ -1,0 +1,448 @@
+"""Cruces de nombres: une un nombre comercial (el de la prensa) con un proyecto del mapa a través
+del reporte del Ministerio (`datos/registro_ministerio.csv`). Sin red.
+
+Paso 1, nombre -> registro: el nombre núcleo (palabras distintivas, sin palabras de tipo) del nombre
+buscado debe estar dentro del de `nombre` o de `nombre_anterior` de una fila del registro, y los
+ordinales ("II", "2", "fase I") deben ser los mismos: "BESS Arica" no cruza "BESS Arica II". Con
+dos o más filas no hay cruce. Solo cuenta el mes más reciente del registro.
+
+Paso 2, registro -> mapa. Anclas:
+  nombre       nombre núcleo del registro igual al del proyecto del mapa (A1)
+  region       misma región (A2)
+  mwh          MWh del mapa dentro de la tolerancia del MWh del registro (A3);
+  mwh_unidad   lo mismo tras multiplicar por 1000 el MWh del mapa (error de unidad del mapa)
+  grupo        el titular del mapa contiene el grupo del registro, un patrón de
+               `datos/grupos.csv` o una palabra distintiva del nombre del grupo (A4)
+
+Un candidato es un proyecto de la misma región con A1 o A3. Con 0 candidatos no hay cruce
+(`sin_candidato`), con 2 o más tampoco (`candidatos_multiples`: nada cruza); con uno, pasa si
+cumple (A1 y A2) o (A2, A3 y A4). Es "fuerte" con A1 y A2, o con A4 por el nombre del grupo o por un
+patrón de grupos.csv que no es una palabra del nombre del grupo (p. ej. "GR " de Grenergy); es
+"debil" si el único ancla de grupo es una palabra del nombre del grupo contenida en el titular
+(p. ej. "verano" en "LAYLA DE VERANO SPA"). `estado_distinto` marca que el mapa y el registro no
+están en la misma etapa.
+
+Cada cruce se guarda en `datos/cruces.csv`, que solo lee la verificación de filas de proveedor y
+nunca la identidad de proyectos (`identidad.py`). Cada mes `validar` re-evalúa los cruces
+(`ya_no_se_sostienen`): si uno ya no cumple, se avisa y no se borra nada.
+"""
+import csv
+import io
+import os
+import re
+import tempfile
+from dataclasses import dataclass, fields
+from datetime import date
+from pathlib import Path
+from typing import TextIO
+
+from acera import registro as _registro
+from acera.identidad import Registro, leer_estado
+from acera.normalizar import REGIONES, normalizar, normalizar_region
+from acera.registro import FilaRegistro
+from acera.render import leer_config
+
+CSV = Path("datos") / "cruces.csv"
+GRUPOS = Path("datos") / "grupos.csv"
+PREFIJO_TMP = ".tmp-"
+FUERZAS = ("fuerte", "debil")
+SEPARADOR_ANCLAS = ";"
+MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+         "octubre", "noviembre", "diciembre")
+
+# Valores por defecto cuando `config/pais.json` no trae las listas (las reales viven allí).
+PALABRAS_TIPO = ("bess", "pfv", "pmgd", "parque", "fotovoltaico", "proyecto", "sistema",
+                 "almacenamiento", "energía", "central", "planta", "de", "del", "la", "el", "ex")
+PALABRAS_GENERICAS = ("solar", "sur", "norte", "este", "oeste", "fase", "etapa", "energy", "power",
+                      "renewables", "renovables", "group", "grupo")
+
+# Etapa del registro -> estado del mapa (normalizado). Los demás estados del mapa (Aprobado, En
+# Calificación...) no tienen equivalente: el cruce sale con `estado_distinto`.
+ETAPA_DEL_MAPA = {"en operacion": "operacion", "en pruebas": "pruebas",
+                  "en construccion": "construccion"}
+
+_CAPACIDAD = re.compile(r"\b\d+(?:[.,]\d+)*\s*(?:mwh|mw|gwh|gw|kwh|kw)\b", re.I)
+_ORDINAL = re.compile(r"(?:x{0,2}(?:ix|iv|v?i{0,3}))|\d+")
+
+
+@dataclass(frozen=True)
+class Cruce:
+    id_proyecto: str
+    nombre_comercial: str
+    nombre_registro: str
+    anclas: tuple[str, ...]
+    fuerza: str  # fuerte | debil
+    estado_distinto: bool
+    mes_registro: str
+    fuente_url: str
+    cita: str  # la fila del registro: nombre | grupo | región | comuna | MWh
+    fecha: str  # AAAA-MM-DD en que se evaluó
+
+
+COLUMNAS = tuple(f.name for f in fields(Cruce))
+
+
+# --- nombre núcleo -----------------------------------------------------------------------------
+
+def _palabras(config: dict, clave: str, defecto: tuple[str, ...]) -> frozenset[str]:
+    return frozenset(normalizar(p) for p in config.get(clave, defecto)) - {""}
+
+
+def _es_ordinal(palabra: str) -> bool:
+    return bool(_ORDINAL.fullmatch(palabra))
+
+
+def nombre_nucleo(texto: str, config: dict) -> frozenset[str]:
+    """Palabras del nombre normalizado, sin las palabras de tipo (`config["palabras_tipo"]`) ni las
+    cifras de capacidad ("200 MW"). Conserva ordinales y palabras genéricas: `_coincide` decide."""
+    tipo = _palabras(config, "palabras_tipo", PALABRAS_TIPO)
+    palabras = normalizar(_CAPACIDAD.sub(" ", texto)).split()
+    return frozenset(p for p in palabras if p not in tipo)
+
+
+def _distintivas(nucleo: frozenset[str], config: dict) -> frozenset[str]:
+    genericas = _palabras(config, "palabras_genericas", PALABRAS_GENERICAS)
+    return frozenset(p for p in nucleo if p not in genericas and not _es_ordinal(p))
+
+
+def _coincide(buscado: frozenset[str], otro: frozenset[str], config: dict) -> bool:
+    """Las palabras del buscado están, completas, en las del otro; los ordinales son los mismos;
+    y el buscado trae al menos una palabra distintiva (no genérica)."""
+    if not _distintivas(buscado, config) or not buscado <= otro:
+        return False
+    return {p for p in buscado if _es_ordinal(p)} == {p for p in otro if _es_ordinal(p)}
+
+
+# --- cifras y grupos ---------------------------------------------------------------------------
+
+def _cerca(valor: float | None, ref: float, tolerancia: float) -> bool:
+    return valor is not None and ref > 0 and abs(valor - ref) / ref <= tolerancia
+
+
+def _contiene(texto_norm: str, patron_norm: str) -> bool:
+    return bool(patron_norm) and f" {patron_norm} " in f" {texto_norm} "
+
+
+def _formato_mwh(valor: float) -> str:
+    entero, _, dec = f"{valor:,.2f}".partition(".")
+    entero = entero.replace(",", ".")
+    dec = dec.rstrip("0")
+    return f"{entero},{dec}" if dec else entero
+
+
+def _cita(f: FilaRegistro) -> str:
+    nombre = f"{f.nombre} (Ex-{f.nombre_anterior})" if f.nombre_anterior else f.nombre
+    return f"{nombre} | {f.grupo} | {f.region} | {f.comuna} | {_formato_mwh(f.mwh)} MWh"
+
+
+def _ancla_grupo(titular_norm: str, grupo: str, grupos: dict[str, tuple[str, ...]],
+                 config: dict) -> str | None:
+    """"fuerte" si el titular trae el nombre del grupo o un patrón de grupos.csv que no es una
+    palabra del nombre del grupo; "debil" si solo trae una palabra del nombre; None si nada."""
+    nombre = normalizar(grupo)
+    if not nombre:
+        return None
+    palabras_nombre = frozenset(nombre.split())
+    if _contiene(titular_norm, nombre):
+        return "fuerte"
+    debil = False
+    for clave, patrones in grupos.items():
+        if normalizar(clave) != nombre:
+            continue
+        for patron in patrones:
+            p = normalizar(patron)
+            if _contiene(titular_norm, p):
+                if not set(p.split()) <= palabras_nombre:
+                    return "fuerte"
+                debil = True  # el patrón es una palabra del nombre del grupo (p. ej. "verano")
+    if debil or any(len(w) >= 3 and _contiene(titular_norm, w)
+                    for w in _distintivas(palabras_nombre, config)):
+        return "debil"
+    return None
+
+
+def _etapa_distinta(proyecto: Registro, fila: FilaRegistro) -> bool:
+    return ETAPA_DEL_MAPA.get(normalizar(proyecto.estado)) != fila.estado
+
+
+def _url_fuente(config: dict, mes: str) -> str:
+    plantilla = config.get("plantilla_url_reporte", "")
+    anio, _, mm = mes.partition("-")
+    return plantilla.format(mes_nombre=MESES[int(mm) - 1], anio=anio) if plantilla else ""
+
+
+def _region_canonica(texto: str) -> str:
+    """Región como la escribe el mapa ("Gral. Bdo O'higgins") o ya canónica ("O'Higgins"), sin
+    importar tildes ni mayúsculas; ValueError si no es una región conocida."""
+    try:
+        return normalizar_region(texto)
+    except ValueError:
+        for clave, canonica in REGIONES.items():
+            if normalizar(texto) in (normalizar(clave), normalizar(canonica)):
+                return canonica
+        raise
+
+
+# --- regla de cruce ----------------------------------------------------------------------------
+
+def _filas_del_nombre(nombre: str, registro: list[FilaRegistro], config: dict,
+                      mwh: float | None, region: str | None) -> list[FilaRegistro]:
+    if not registro:
+        return []
+    ultimo = max(f.mes for f in registro)
+    buscado = nombre_nucleo(nombre, config)
+    filas = [f for f in registro if f.mes == ultimo and (
+        _coincide(buscado, nombre_nucleo(f.nombre, config), config)
+        or (f.nombre_anterior
+            and _coincide(buscado, nombre_nucleo(f.nombre_anterior, config), config)))]
+    if region is not None:
+        canonica = _region_canonica(region)
+        filas = [f for f in filas if f.region == canonica]
+    if mwh is not None:
+        filas = [f for f in filas if _cerca(mwh, f.mwh, config["tolerancia"])]
+    return filas
+
+
+def _buscar(nombre: str, registro: list[FilaRegistro], proyectos: list[Registro],
+            grupos: dict[str, tuple[str, ...]], config: dict, mwh: float | None = None,
+            region: str | None = None):
+    """(fila, proyecto, anclas, fuerza, estado_distinto) o el motivo de rechazo."""
+    tol = config["tolerancia"]
+    filas = _filas_del_nombre(nombre, registro, config, mwh, region)
+    if not filas:
+        return "sin_registro"
+    if len(filas) > 1:
+        return "registro_ambiguo"
+    fila = filas[0]
+    nucleo = nombre_nucleo(fila.nombre, config)
+    candidatos = []
+    for p in proyectos:
+        if p.retirado or p.region != fila.region:
+            continue
+        a1 = nombre_nucleo(p.nombre, config) == nucleo
+        a3 = ""
+        if _cerca(p.mwh, fila.mwh, tol):
+            a3 = "mwh"
+        elif p.mwh and _cerca(p.mwh * 1000, fila.mwh, tol):
+            a3 = "mwh_unidad"
+        if a1 or a3:
+            candidatos.append((p, a1, a3))
+    if not candidatos:
+        return "sin_candidato"
+    if len(candidatos) > 1:
+        return "candidatos_multiples"
+    p, a1, a3 = candidatos[0]
+    grupo = _ancla_grupo(p.titular_norm, fila.grupo, grupos, config)
+    if not (a1 or (a3 and grupo)):
+        return "anclas_insuficientes"
+    anclas = (("nombre",) if a1 else ()) + ("region",) + ((a3,) if a3 else ()) \
+        + (("grupo",) if grupo else ())
+    fuerza = "fuerte" if a1 or grupo == "fuerte" else "debil"
+    return fila, p, anclas, fuerza, _etapa_distinta(p, fila)
+
+
+def evaluar(nombre: str, registro: list[FilaRegistro], proyectos: list[Registro],
+            grupos: dict[str, tuple[str, ...]], config: dict, hoy: date, *,
+            mwh: float | None = None, region: str | None = None) -> "Cruce | str":
+    """El cruce del nombre comercial con un proyecto del mapa, o el motivo de rechazo
+    (`sin_registro`, `registro_ambiguo`, `sin_candidato`, `candidatos_multiples`,
+    `anclas_insuficientes`). `mwh` y `region` son pistas de la fuente que cita el nombre: si se dan,
+    la fila del registro debe coincidir con ellas."""
+    r = _buscar(nombre, registro, proyectos, grupos, config, mwh, region)
+    if isinstance(r, str):
+        return r
+    fila, p, anclas, fuerza, distinto = r
+    return Cruce(id_proyecto=p.id, nombre_comercial=nombre.strip(), nombre_registro=fila.nombre,
+                 anclas=anclas, fuerza=fuerza, estado_distinto=distinto, mes_registro=fila.mes,
+                 fuente_url=_url_fuente(config, fila.mes), cita=_cita(fila),
+                 fecha=hoy.isoformat())
+
+
+# --- grupos.csv --------------------------------------------------------------------------------
+
+def cargar_grupos(raiz: Path) -> dict[str, tuple[str, ...]]:
+    """`datos/grupos.csv` (`grupo,titular_contiene`) -> {grupo: patrones}. {} si no existe."""
+    ruta = Path(raiz) / GRUPOS
+    if not ruta.is_file():
+        return {}
+    nombre = GRUPOS.as_posix()
+    grupos: dict[str, list[str]] = {}
+    try:
+        with open(ruta, encoding="utf-8-sig", newline="") as f:
+            lector = csv.reader(f)
+            if next(lector, None) != ["grupo", "titular_contiene"]:
+                raise ValueError(f"{nombre}: las columnas deben ser grupo, titular_contiene")
+            for n, r in enumerate(lector, start=2):
+                if len(r) != 2 or not r[0].strip() or not normalizar(r[1]):
+                    raise ValueError(f"{nombre}, línea {n}: grupo y titular_contiene son "
+                                     "obligatorios")
+                grupos.setdefault(r[0].strip(), []).append(r[1])
+    except (OSError, UnicodeDecodeError) as e:
+        raise ValueError(f"{nombre}: no se pudo leer ({e})") from None
+    return {g: tuple(p) for g, p in grupos.items()}
+
+
+# --- cruces.csv --------------------------------------------------------------------------------
+
+def _clave(c: Cruce) -> tuple[str, str]:
+    return c.id_proyecto, normalizar(c.nombre_comercial)
+
+
+def _leer(raiz: Path) -> tuple[list[Cruce], list[tuple[int, Cruce]], list[str]]:
+    """(cruces válidos, (línea, cruce) de cada uno, problemas por fila). ValueError si el archivo
+    no se puede leer o las columnas no son las esperadas."""
+    ruta = Path(raiz) / CSV
+    if not ruta.is_file():
+        return [], [], []
+    nombre = CSV.as_posix()
+    try:
+        with open(ruta, encoding="utf-8-sig", newline="") as f:
+            lector = csv.reader(f)
+            cabecera = next(lector, None)
+            if cabecera is None or tuple(cabecera) != COLUMNAS:
+                raise ValueError(f"{nombre}: las columnas deben ser {', '.join(COLUMNAS)}")
+            lineas, problemas = [], []
+            for n, r in enumerate(lector, start=2):
+                if len(r) != len(COLUMNAS):
+                    problemas.append(f"{nombre}, línea {n}: debe tener {len(COLUMNAS)} columnas")
+                    continue
+                d = dict(zip(COLUMNAS, r))
+                if d["fuerza"] not in FUERZAS:
+                    problemas.append(f"{nombre}, línea {n}: fuerza {d['fuerza']!r} inválida "
+                                     f"(válidas: {', '.join(FUERZAS)})")
+                    continue
+                if d["estado_distinto"] not in ("0", "1"):
+                    problemas.append(f"{nombre}, línea {n}: estado_distinto debe ser 0 o 1")
+                    continue
+                if not d["id_proyecto"] or not d["nombre_comercial"]:
+                    problemas.append(f"{nombre}, línea {n}: faltan id_proyecto o nombre_comercial")
+                    continue
+                anclas = tuple(a for a in d["anclas"].split(SEPARADOR_ANCLAS) if a)
+                lineas.append((n, Cruce(**{**d, "anclas": anclas,
+                                           "estado_distinto": d["estado_distinto"] == "1"})))
+    except (OSError, UnicodeDecodeError) as e:
+        raise ValueError(f"{nombre}: no se pudo leer ({e})") from None
+    return [c for _, c in lineas], lineas, problemas
+
+
+def cargar(raiz: Path) -> list[Cruce]:
+    """Cruces de `datos/cruces.csv` ([] si no existe); ValueError si está dañado."""
+    cruces, _, problemas = _leer(raiz)
+    if problemas:
+        raise ValueError("; ".join(problemas))
+    return cruces
+
+
+def _texto_csv(cruces: list[Cruce]) -> str:
+    salida = io.StringIO()
+    w = csv.writer(salida, lineterminator="\n")
+    w.writerow(COLUMNAS)
+    for c in cruces:
+        w.writerow([c.id_proyecto, c.nombre_comercial, c.nombre_registro,
+                    SEPARADOR_ANCLAS.join(c.anclas), c.fuerza, "1" if c.estado_distinto else "0",
+                    c.mes_registro, c.fuente_url, c.cita, c.fecha])
+    return salida.getvalue()
+
+
+def guardar(raiz: Path, cruce: Cruce) -> None:
+    """Agrega el cruce a `datos/cruces.csv`; si el par (id, nombre comercial) ya está, lo
+    reemplaza en su lugar. Escritura atómica (temporal en la misma carpeta y `os.replace`)."""
+    existentes = cargar(raiz)
+    clave = _clave(cruce)
+    if any(_clave(c) == clave for c in existentes):
+        nuevos = [cruce if _clave(c) == clave else c for c in existentes]
+    else:
+        nuevos = existentes + [cruce]
+    destino = Path(raiz) / CSV
+    contenido = _texto_csv(nuevos).encode("utf-8")
+    if destino.is_file() and destino.read_bytes() == contenido:
+        return
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=PREFIJO_TMP, dir=destino.parent)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(contenido)
+        os.replace(tmp, destino)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
+def errores(raiz: Path) -> list[str]:
+    """Problemas de `datos/cruces.csv` para `validar`: columnas, fuerza inválida, id que no existe
+    en el estado de proyectos y un mismo nombre comercial en más de un proyecto."""
+    try:
+        _, lineas, problemas = _leer(raiz)
+    except ValueError as e:
+        return [str(e)]
+    nombre = CSV.as_posix()
+    ids = {r.id for r in leer_estado(Path(raiz) / "estado")}
+    for n, c in lineas:
+        if c.id_proyecto not in ids:
+            problemas.append(f"{nombre}, línea {n}: el id {c.id_proyecto} no existe en el "
+                             "estado de proyectos")
+    por_nombre: dict[str, set[str]] = {}
+    for _, c in lineas:
+        por_nombre.setdefault(normalizar(c.nombre_comercial), set()).add(c.id_proyecto)
+    for _, c in lineas:
+        destinos = por_nombre.pop(normalizar(c.nombre_comercial), None)
+        if destinos and len(destinos) > 1:
+            problemas.append(f"{nombre}: el nombre comercial {c.nombre_comercial!r} está en más "
+                             f"de un proyecto ({', '.join(sorted(destinos))})")
+    return problemas
+
+
+def ya_no_se_sostienen(raiz: Path, registro: list[FilaRegistro], proyectos: list[Registro],
+                       grupos: dict[str, tuple[str, ...]], config: dict) -> list[Cruce]:
+    """Cruces guardados que, evaluados otra vez con el registro y el mapa de ahora, ya no llevan a
+    su proyecto. No cambia ni borra nada."""
+    perdidos = []
+    for c in cargar(raiz):
+        r = _buscar(c.nombre_comercial, registro, proyectos, grupos, config)
+        if isinstance(r, str) or r[1].id != c.id_proyecto:
+            perdidos.append(c)
+    return perdidos
+
+
+# --- comando -----------------------------------------------------------------------------------
+
+def ejecutar(raiz: Path, nombre: str, mwh: float | None, region: str | None, hoy: date,
+             salida: TextIO, err: TextIO) -> int:
+    """`cruzar-nombres`: guarda e imprime el cruce, o imprime `no cruza: <motivo>` (ambos 0).
+    2 si faltan datos (registro, estado, config) o son inválidos."""
+    raiz = Path(raiz)
+    try:
+        config = leer_config(raiz / "config" / "pais.json")
+        filas = _registro.cargar(raiz)
+        proyectos = leer_estado(raiz / "estado")
+        grupos = cargar_grupos(raiz)
+        if region is not None:
+            _region_canonica(region)
+    except (OSError, ValueError, KeyError) as e:
+        print(f"ACERA: {e}", file=err)
+        return 2
+    if not filas:
+        print(f"ACERA: falta {_registro.CSV.as_posix()} (sube el reporte a entrada/ministerio/ "
+              "y corre `procesar`).", file=err)
+        return 2
+    if not proyectos:
+        print("ACERA: falta estado/proyectos.csv (no hay proyectos del mapa).", file=err)
+        return 2
+    try:
+        cruce = evaluar(nombre, filas, proyectos, grupos, config, hoy, mwh=mwh, region=region)
+        if isinstance(cruce, Cruce):
+            guardar(raiz, cruce)
+    except (OSError, ValueError, KeyError) as e:
+        print(f"ACERA: {e}", file=err)
+        return 2
+    if isinstance(cruce, str):
+        print(f"no cruza: {cruce}", file=salida)
+        return 0
+    print(f"cruce guardado: {cruce.id_proyecto} <- {cruce.nombre_comercial!r} "
+          f"({cruce.nombre_registro}) fuerza={cruce.fuerza} "
+          f"anclas={SEPARADOR_ANCLAS.join(cruce.anclas)} "
+          f"estado_distinto={'si' if cruce.estado_distinto else 'no'}", file=salida)
+    print(f"  fuente: {cruce.fuente_url}", file=salida)
+    print(f"  cita: {cruce.cita}", file=salida)
+    return 0
+

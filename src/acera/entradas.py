@@ -109,6 +109,9 @@ def _validar_config(config: dict) -> list[str]:
         url = config["plantilla_url_reporte"]
         if not (isinstance(url, str) and "{mes_nombre}" in url and "{anio}" in url):
             malo("plantilla_url_reporte", "un texto con {mes_nombre} y {anio}")
+    for clave in ("palabras_tipo", "palabras_genericas"):  # opcionales: cruces usa valores por defecto
+        if clave in config and not _lista_de_texto(config[clave]):
+            malo(clave, "una lista no vacía de textos")
     return problemas
 
 
