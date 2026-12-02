@@ -381,3 +381,149 @@ def main_publico(capsys, raiz):
                   sesion=Sesion(pausa=lambda s: None))
     salida = capsys.readouterr()
     return codigo, salida.out, salida.err
+
+
+# --- búsqueda por nombre núcleo y por nombre comercial guardado ---------------------------------
+
+
+def _cruce(id_: str, comercial: str):
+    from acera.cruces import Cruce
+    return Cruce(id_proyecto=id_, nombre_comercial=comercial, nombre_registro="BESS X",
+                 anclas=("nombre", "region"), fuerza="fuerte", estado_distinto=False,
+                 mes_registro="2026-10", fuente_url="https://ejemplo.cl/r.pdf",
+                 cita="BESS X | G | Tarapacá | Pozo Almonte | 935", fecha="2026-12-02")
+
+
+def _correr_texto(capsys, tmp_path: Path, pendientes: list[dict], texto: str,
+                  cruces: list | None = None, config: dict | None = None):
+    """Corre `fragmentos` sobre un artículo local; devuelve (código, fragmentos, stderr)."""
+    from acera import cruces as mod_cruces
+    (tmp_path / "datos").mkdir(exist_ok=True)
+    (tmp_path / "pendientes.json").write_text(json.dumps(pendientes), encoding="utf-8")
+    if config is not None:
+        (tmp_path / "config").mkdir(exist_ok=True)
+        (tmp_path / "config" / "pais.json").write_text(json.dumps(config), encoding="utf-8")
+    for c in cruces or []:
+        mod_cruces.guardar(tmp_path, c)
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/nota": html(f"<p>{texto}</p>")}) as srv:
+        (tmp_path / "links.txt").write_text(srv.url("/nota"), encoding="utf-8")
+        codigo, out, err = correr(capsys, tmp_path, "--urls", "links.txt")
+    return codigo, json.loads(out), err
+
+
+def _p(id_: str, nombre: str, titular: str = "Titular Ajeno SpA") -> dict:
+    return {"id": id_, "nombre": nombre, "titular": titular, "mwh": 900, "region": "Ñuble",
+            "motivo": "nuevo"}
+
+
+ESS_NEWS = (f"{RELLENO} Grenergy ordered 2.6 GWh of BYD MC Cube-T batteries for Chile, where Gran "
+            f"Teno has 939 MWh of storage, Planchón 402 MWh, Tamango 168 MWh, and Monte Águila 1.1 GWh. "
+            f"{RELLENO}")
+
+
+def test_encuentra_gran_teno_por_nombre_nucleo(capsys, tmp_path):
+    codigo, datos, err = _correr_texto(capsys, tmp_path, [_p("P0102", "BESS Gran Teno")], ESS_NEWS)
+    assert codigo == 0, err
+    assert [(d["id"], d["por"]) for d in datos] == [("P0102", "nucleo")]
+    assert "BYD MC Cube-T" in datos[0]["fragmento"] and "Teno has 939 MWh" in datos[0]["fragmento"]
+
+
+def test_encuentra_monte_aguila_sin_prefijo_de_tipo(capsys, tmp_path):
+    pendientes = [_p("P0836", "Parque Fotovoltaico Monte Águila"),
+                  _p("P0858", "Parque Fotovoltaico Planchón"), _p("P0129", "BESS Tamango")]
+    codigo, datos, err = _correr_texto(capsys, tmp_path, pendientes, ESS_NEWS)
+    assert codigo == 0, err
+    assert {d["id"]: d["por"] for d in datos} == {"P0836": "nucleo", "P0858": "nucleo",
+                                                  "P0129": "nucleo"}
+
+
+def test_nombre_generico_no_genera_fragmentos(capsys, tmp_path):
+    texto = f"{RELLENO} El proyecto Solar Norte en Atacama usará baterías de BYD. {RELLENO}"
+    # "solar norte" completo sí es el nombre de hoy; con un prefijo de tipo, el núcleo es solo
+    # genérico y no sirve para buscar.
+    codigo, datos, _ = _correr_texto(capsys, tmp_path, [_p("P1", "BESS Solar Norte")], texto)
+    assert codigo == 0 and datos == []
+    texto = f"{RELLENO} Se habla del norte y del sol, también del Norte Grande. {RELLENO}"
+    codigo, datos, _ = _correr_texto(capsys, tmp_path, [_p("P1", "Solar Norte")], texto)
+    assert codigo == 0 and datos == []
+
+
+def test_nucleo_corto_no_se_usa(capsys, tmp_path):
+    texto = f"{RELLENO} La central Sol usa baterías de BYD en el norte. {RELLENO}"
+    codigo, datos, _ = _correr_texto(capsys, tmp_path, [_p("P1", "BESS Sol")], texto)
+    assert codigo == 0 and datos == []
+
+
+def test_nucleo_ambiguo_entre_dos_pendientes_no_se_usa_y_se_avisa(capsys, tmp_path):
+    texto = f"{RELLENO} Algarrobal tendrá 1.300 MWh con baterías de BYD. {RELLENO}"
+    pendientes = [_p("P0001", "BESS Algarrobal"), _p("P0002", "Parque Fotovoltaico Algarrobal")]
+    codigo, datos, err = _correr_texto(capsys, tmp_path, pendientes, texto)
+    assert codigo == 0 and datos == []
+    resumen = err.splitlines()[-1]
+    assert "algarrobal" in resumen and "P0001" in resumen and "P0002" in resumen
+    assert "no se usa" in resumen
+
+
+def test_ordinal_no_se_mezcla_en_fragmentos(capsys, tmp_path):
+    texto = f"{RELLENO} Arica II tendrá 300 MWh con baterías de BYD. {RELLENO}"
+    codigo, datos, _ = _correr_texto(capsys, tmp_path, [_p("P1", "BESS Arica")], texto)
+    assert codigo == 0 and datos == []  # "Arica" no es "Arica II"
+    codigo, datos, _ = _correr_texto(capsys, tmp_path, [_p("P2", "BESS Arica II")], texto)
+    assert [(d["id"], d["por"]) for d in datos] == [("P2", "nucleo")]
+    # con las dos etapas pendientes, cada fragmento es de la suya
+    pendientes = [_p("P1", "BESS Arica"), _p("P2", "BESS Arica II")]
+    codigo, datos, _ = _correr_texto(capsys, tmp_path, pendientes, texto)
+    assert [d["id"] for d in datos] == ["P2"]
+    texto = f"{RELLENO} Arica fase 2 tendrá 300 MWh. {RELLENO}"  # "fase 2" es otra etapa
+    codigo, datos, _ = _correr_texto(capsys, tmp_path, [_p("P1", "BESS Arica")], texto)
+    assert datos == []
+    texto = f"{RELLENO} Arica usará baterías de BYD. {RELLENO}"
+    codigo, datos, _ = _correr_texto(capsys, tmp_path, [_p("P1", "BESS Arica")], texto)
+    assert [(d["id"], d["por"]) for d in datos] == [("P1", "nucleo")]
+    for sigue in ("402 MWh de BYD", "1.1 GWh de BYD", "2027 con BYD"):  # cifras, no etapas
+        texto = f"{RELLENO} Arica {sigue} en Tarapacá. {RELLENO}"
+        codigo, datos, _ = _correr_texto(capsys, tmp_path, [_p("P1", "BESS Arica")], texto)
+        assert [(d["id"], d["por"]) for d in datos] == [("P1", "nucleo")], sigue
+
+
+def test_encuentra_por_nombre_comercial_guardado(capsys, tmp_path):
+    texto = f"{RELLENO} Aurora tendrá 935 MWh con baterías de Sungrow. {RELLENO}"
+    pendientes = [_p("P0099", "BESS Estela")]
+    codigo, datos, _ = _correr_texto(capsys, tmp_path, pendientes, texto)
+    assert datos == []  # sin cruce guardado no hay forma de saberlo
+    codigo, datos, err = _correr_texto(capsys, tmp_path, pendientes, texto,
+                                       cruces=[_cruce("P0099", "Aurora"), _cruce("P0500", "Otro")])
+    assert codigo == 0, err
+    assert [(d["id"], d["por"]) for d in datos] == [("P0099", "comercial")]
+
+
+def test_comercial_de_un_proyecto_no_pendiente_o_con_ordinal_distinto_no_aplica(capsys, tmp_path):
+    texto = f"{RELLENO} Aurora II tendrá 935 MWh con baterías de Sungrow. {RELLENO}"
+    codigo, datos, _ = _correr_texto(capsys, tmp_path, [_p("P0099", "BESS Estela")], texto,
+                                     cruces=[_cruce("P0099", "Aurora")])
+    assert datos == []
+
+
+def test_el_comportamiento_por_nombre_completo_no_cambia(capsys, tmp_path):
+    texto = f"{RELLENO} El proyecto BESS Gran Teno recibirá baterías BYD. {RELLENO}"
+    codigo, datos, _ = _correr_texto(capsys, tmp_path, [_p("P0102", "BESS Gran Teno")], texto)
+    # nombre completo gana y la coincidencia por núcleo no repite la ventana
+    assert [(d["id"], d["por"]) for d in datos] == [("P0102", "nombre")]
+
+
+def test_usa_las_palabras_de_tipo_de_config_pais_json(capsys, tmp_path):
+    texto = f"{RELLENO} Cerro Alto tendrá baterías de BYD. {RELLENO}"
+    config = {"palabras_tipo": ["bess", "parque", "ex"], "palabras_genericas": ["solar"]}
+    codigo, datos, _ = _correr_texto(capsys, tmp_path, [_p("P1", "Parque Cerro Alto")], texto,
+                                     config=config)
+    assert [(d["id"], d["por"]) for d in datos] == [("P1", "nucleo")]
+
+
+def test_cruces_dañado_da_codigo_1(capsys, tmp_path):
+    (tmp_path / "datos").mkdir()
+    (tmp_path / "datos" / "cruces.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+    (tmp_path / "pendientes.json").write_text(json.dumps([_p("P1", "BESS Gran Teno")]),
+                                              encoding="utf-8")
+    (tmp_path / "links.txt").write_text("", encoding="utf-8")
+    codigo, _, err = correr(capsys, tmp_path, "--urls", "links.txt")
+    assert codigo == 1 and "cruces.csv" in err

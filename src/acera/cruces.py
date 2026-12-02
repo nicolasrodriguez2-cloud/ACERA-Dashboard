@@ -96,12 +96,32 @@ def _es_ordinal(palabra: str) -> bool:
     return bool(_ORDINAL.fullmatch(palabra))
 
 
+def nucleo_ordenado(texto: str, config: dict) -> tuple[str, ...]:
+    """Las palabras de `nombre_nucleo` en el orden en que se escriben (para buscarlas como frase)."""
+    tipo = _palabras(config, "palabras_tipo", PALABRAS_TIPO)
+    palabras = normalizar(_CAPACIDAD.sub(" ", texto)).split()
+    return tuple(p for p in palabras if p not in tipo)
+
+
 def nombre_nucleo(texto: str, config: dict) -> frozenset[str]:
     """Palabras del nombre normalizado, sin las palabras de tipo (`config["palabras_tipo"]`) ni las
     cifras de capacidad ("200 MW"). Conserva ordinales y palabras genéricas: `_coincide` decide."""
-    tipo = _palabras(config, "palabras_tipo", PALABRAS_TIPO)
-    palabras = normalizar(_CAPACIDAD.sub(" ", texto)).split()
-    return frozenset(p for p in palabras if p not in tipo)
+    return frozenset(nucleo_ordenado(texto, config))
+
+
+def frase_nucleo(texto: str, config: dict, min_largo: int = 5) -> str | None:
+    """El nombre núcleo como frase contigua ("gran teno"), o None si no sirve para buscar: sin una
+    palabra distintiva (no genérica ni ordinal) o de menos de `min_largo` caracteres."""
+    palabras = nucleo_ordenado(texto, config)
+    frase = " ".join(palabras)
+    if len(frase) < min_largo or not _distintivas(frozenset(palabras), config):
+        return None
+    return frase
+
+
+def es_ordinal(palabra: str) -> bool:
+    """La palabra normalizada es un ordinal de etapa ("ii", "iv", "2")."""
+    return _es_ordinal(palabra)
 
 
 def _distintivas(nucleo: frozenset[str], config: dict) -> frozenset[str]:

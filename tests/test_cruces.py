@@ -442,3 +442,14 @@ def test_a1_con_ordinal_en_conflicto_no_gana_nada():
                                              "Arica y Parinacota", 400.0)]
     c = evaluar("BESS Arica", [_reg_enel("BESS Arica")], mapa)
     assert isinstance(c, cruces.Cruce) and c.id_proyecto == "P2"
+
+
+def test_frase_nucleo_contigua_con_palabra_distintiva_y_5_caracteres():
+    cfg = json.loads(Path("config/pais.json").read_text(encoding="utf-8"))
+    assert cruces.frase_nucleo("BESS Gran Teno", cfg) == "gran teno"
+    assert cruces.frase_nucleo("Parque Fotovoltaico Monte Águila", cfg) == "monte aguila"
+    assert cruces.frase_nucleo("BESS Arica II", cfg) == "arica ii"
+    assert cruces.frase_nucleo("BESS Solar Norte", cfg) is None  # solo genéricas
+    assert cruces.frase_nucleo("BESS Sol", cfg) is None  # menos de 5 caracteres
+    assert cruces.frase_nucleo("BESS II", cfg) is None  # solo ordinal
+    assert cruces.nombre_nucleo("BESS Gran Teno", cfg) == frozenset({"gran", "teno"})

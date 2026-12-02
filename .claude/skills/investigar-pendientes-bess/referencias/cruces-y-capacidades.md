@@ -29,6 +29,9 @@ PYTHONPATH=src python3 -m acera.cli cruzar-nombres --nombre "Aurora" [--mwh N] [
   (revisar)"). Solo la ruta de correcciones del Ministerio exige cruce `fuerte`.
 - Si no cruza, la fila de proveedor queda `sin_dato`. No insistas con variantes del nombre ni
   busques otro cruce a mano.
+- `fragmentos` ya busca cada proyecto pendiente por su nombre núcleo ("Gran Teno" para "BESS Gran
+  Teno": `por` = `nucleo`) y por los nombres comerciales guardados (`por` = `comercial`); un
+  núcleo de dos pendientes no se usa y el resumen lo dice, y "Arica" no coincide con "Arica II".
 - Con un cruce guardado, `verificar-datos` acepta el nombre comercial como nombre del proyecto; el
   resto de la regla de confirmación no cambia (misma frase, verbo, ±15 %, segundo verificador).
 
