@@ -346,8 +346,9 @@ La cita nombra al proyecto y al proveedor, pero la fuente trae cifras de MW o MW
 
 _Ninguno._
 
-## Avisos del boletín (2)
+## Avisos del boletín (3)
 
+- 2026-10-Boletin-Estadisticas-ACERA.pdf: no se encontró la fila BESS de la Tabla 1 o el periodo
 - reporte_de_proyectos_-_octubre_2026.pdf: no se encontró la fila BESS de la Tabla 1 o el periodo
 - reporte_de_proyectos_-_octubre_2026.pdf: no se pudo leer la potencia instalada (tabla Potencia Neta): no se encontró la tabla de capacidad instalada
 
