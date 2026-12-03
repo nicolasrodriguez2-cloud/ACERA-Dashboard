@@ -1,0 +1,68 @@
+url: https://www.energy-storage.news/engie-chile-starts-building-418mwh-bess-at-solar-pv-plant
+via: firecrawl
+fecha_descarga: 2026-12-03
+sha256_texto: d0486f67fa7a9185f5c383d982ddec18b62341a6b556e2bf7de846aac3927368
+
+[Skip to content](https://www.energy-storage.news/engie-chile-starts-building-418mwh-bess-at-solar-pv-plant/#content)
+
+[News](https://www.energy-storage.news/category/news/)
+
+# Engie Chile starts building 418MWh BESS at solar PV plant
+
+By [Jonathan Touriño Jacobo](https://www.energy-storage.news/author/jonathan-tourinojacobo/)
+
+August 31, 2023
+
+[Americas](https://www.energy-storage.news/regions/americas/)
+
+[Grid Scale](https://www.energy-storage.news/market-segments/grid-scale/)
+
+[Business](https://www.energy-storage.news/subjects/business/)
+
+LinkedIn
+
+Twitter
+
+Reddit
+
+Facebook
+
+Email
+
+![chile engie](https://www.energy-storage.news/wp-content/uploads/2023/08/image-1-5-1024x579.jpg)The Tamaya solar plant where the BESS will be built. Image: Engie Chile.
+
+The Chilean arm of France-based multinational utility Engie has started construction on a 68MW/418MWh battery energy storage system (BESS) at an operational solar PV plant.
+
+Located in the northern region of Antofagasta – in a former diesel power plant operated by Engie – the BESS Tamaya project will have 152 containers installed.
+
+The lithium batteries will have a five-hour duration, will be [provided by inverter and battery storage technology supplier Sungrow](https://www.energy-storage.news/sungrow-bags-638mwh-order-for-liquid-cooled-bess-from-engie-chile/) and be charged by the energy generated from the 114MW solar plant that reached commercial operation in February 2022.
+
+This is not the only BESS project the company is currently developing, and expects to soon reach over 1GWh of storage capacity, thanks to BESS Coya which is expected to have a storage capacity of 638MWh.
+
+“We believe that storage systems are a fundamental pillar of our ESG commitment, and this is why we will continue developing this technology”, said Rosaline Corinthien, CEO of ENGIE Chile.
+
+Chile has seen it’s activity in BESS projects accelerate since the [passing of a major bill](https://www.energy-storage.news/chile-passes-major-energy-storage-bill/) late last year to facilitate energy storage activity in the country’s electricity market, all while the Chilean government is [seeking multiple-gigawatts](https://www.energy-storage.news/chile-government-seeks-multi-gigawatts-of-large-scale-storage-for-2026-2028/) of large-scale storage in the coming years.
+
+Last month AES Andes, a subsidiary of US utility AES Corporation, [completed Latin America’s “largest” battery system project](https://www.energy-storage.news/aes-andes-plugs-in-largest-battery-system-project-in-latin-america-with-112mw-560mwh-in-chile/) with 112MW/560MWh of capacity in Antofagasta.
+
+Enel Green Power Chile [started construction on a solar-plus-storage project with a 67MW BESS](https://www.energy-storage.news/enel-green-power-starts-building-solar-plus-storage-with-67mw-bess-in-chile/) in the Metropolitan region, near the capital, Santiago, while developer [Colbun commissioned the first of an 800MW pipeline late last year](https://www.energy-storage.news/colbun-inaugurates-first-of-800mw-energy-storage-projects-in-chiles-atacama/).
+
+BESS units being built in Chile are set to have a discharge duration of 4-5 hours in order to capitalise on the capacity market, solar load shifting and energy trading revenues that will account for the bulk of project revenues.
+
+_Returning for the second edition in Santiago, Chile, the_ [_Energy Storage Summit Latin America_](https://storagelatam.dev.solarenergyevents.com/) _will explore opportunities in countries such as Chile, Peru, Colombia, Argentina, Brazil and Mexico. Join Solar Media on October 17-18 to meet with investors, policy makers, developers, utilities, network operators, technology providers, EPCs, consultants, law firms and more to make sure you are a part of the rapidly evolving storage landscape in Latin America._
+
+## [Upcoming Event](https://www.energy-storage.news/events-webinars/)
+
+## [Energy Storage Summit](https://utm.io/utRmA)
+
+22 February 2027
+
+InterContinental London - The O2, London, UK
+
+The Future of Energy Storage Starts Here
+
+Three days in London where developers, IPPs, investors, utilities and the manufacturers building the technology come to close deals, not swap business cards. If you need to be in the room with the people deploying capital into European storage, this is that room.
+
+[Find Out More](https://utm.io/utRmA)
+
+[bess](https://www.energy-storage.news/tag/bess/), [chile](https://www.energy-storage.news/tag/chile/), [engie chile](https://www.energy-storage.news/tag/engie-chile/), [integrated BESS](https://www.energy-storage.news/tag/integrated-bess/), [lithium](https://www.energy-storage.news/tag/lithium/), [long duration](https://www.energy-storage.news/tag/long-duration/), [storagelatam](https://www.energy-storage.news/tag/storagelatam/), [sungrow](https://www.energy-storage.news/tag/sungrow/)

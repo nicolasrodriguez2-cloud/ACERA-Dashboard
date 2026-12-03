@@ -1,0 +1,60 @@
+mes,nombre,nombre_anterior,grupo,region,comuna,mw,mwh,estado,fecha_prevista
+2026-10,BESS Elena Fase I,,Grenergy,Antofagasta,María Elena,430,3010,operacion,
+2026-10,BESS Estela,BESS PFV Aurora Solar,Zelestra Energy,Tarapacá,Pozo Almonte,187,935,operacion,
+2026-10,BESS Lile,,Engie,Antofagasta,Mejillones,140,798,operacion,
+2026-10,BESS - Parque Fotovoltaico Cristales,,AES Andes,Antofagasta,Antofagasta,340,1360,pruebas,
+2026-10,BESS - Parque Híbrido Pampas,,AES Andes,Antofagasta,Taltal,340,1360,pruebas,
+2026-10,BESS Arenales,,AES Andes,Antofagasta,Mejillones,300,900,pruebas,
+2026-10,BESS Copiapó Solar,,Atlas,Atacama,Copiapó,233,932,pruebas,
+2026-10,BESS Estepa II,,Atlas,Antofagasta,María Elena,230,920,pruebas,
+2026-10,BESS Chaca (Proyecto Celda Solar),,Colbún,Arica y Parinacota,Camarones,228,912,pruebas,
+2026-10,BESS Gran Teno,,Grenergy,Maule,Teno,200,800,pruebas,
+2026-10,BESS Las Salinas,,Enel,Antofagasta,Sierra Gorda,170,200,pruebas,
+2026-10,BESS Taira,,Metlen,Antofagasta,María Elena,124,619,pruebas,
+2026-10,BESS Granja Solar,,Copec Renovables,Tarapacá,Pozo Almonte,105,420,pruebas,
+2026-10,BESS Huatacondo,,Sojitz,Tarapacá,Pozo Almonte,98,98,pruebas,
+2026-10,BESS Tamarico,,Metlen,Atacama,Vallenar,90,450,pruebas,
+2026-10,BESS Sol de Los Andes,,OPDE,Atacama,Diego de Almagro,90,449,pruebas,
+2026-10,BESS - PFV Willka,,Metlen,Arica y Parinacota,Arica,61,307,pruebas,
+2026-10,Punta de Talca BESS,,EDP Renewables Chile,Coquimbo,Ovalle,60,240,pruebas,
+2026-10,BESS Kallpa,Santa Lya,Engie,Antofagasta,Taltal,57,285,pruebas,
+2026-10,BESS Doña Antonia,,Metlen,Coquimbo,Ovalle,47,234,pruebas,
+2026-10,BESS - PFV San Andrés II,,Innergex,Atacama,Copiapó,42,210,pruebas,
+2026-10,BESS II Salvador,,Innergex,Atacama,Diego de Almagro,20,100,pruebas,
+2026-10,BESS de Generación Solar – Etapa 2,,WEG Capital,Antofagasta,María Elena,15,30,pruebas,
+2026-10,BESS Santa Marta,,Empresa Consorcio Santa Marta,Metropolitana,Talagante,10,50,pruebas,
+2026-10,BESS PFV San Ramón,,PSF San Ramon SpA,O'Higgins,Rancagua,9,36,pruebas,
+2026-10,BESS Los Quilos,,PSF Los Quilos SpA,O'Higgins,Rancagua,9,33,pruebas,
+2026-10,BESS Los Maitenes,,Orion Power SpA,Metropolitana,Pirque,5,22,pruebas,
+2026-10,PSF BESS Las Violetas,,PSF Las Violetas SpA,Metropolitana,Padre Hurtado,4,22,pruebas,
+2026-10,BESS San Juan,,Planta Solar San Juan SpA,Ñuble,Chillán,9,45,construccion,oct-26
+2026-10,BESS - Planta Solar Los Pétalos,,Planta Solar Los Pétalos SpA,Metropolitana,San Bernardo,9,40,construccion,oct-26
+2026-10,Ampliación Parque Solar Aris - BESS,,Parque Solar Aris SpA,Ñuble,Bulnes,9,40,construccion,oct-26
+2026-10,BESS Mandarinos,,Espinos S.A.,Ñuble,Chillán Viejo,8,32,construccion,oct-26
+2026-10,BESS - Parque Solar Dos Pinos,,Zeble SpA,Coquimbo,Vicuña,3,12,construccion,oct-26
+2026-10,BESS Atacama II,,AES Andes,Tarapacá,Pica,150,600,construccion,nov-26
+2026-10,BESS Luz del Norte,,Toescas Infraestructura,Atacama,Copiapó,141,423,construccion,nov-26
+2026-10,BESS Luna de Verano,,Verano Energy,Atacama,Vallenar,300,600,construccion,nov-26
+2026-10,BESS Diego de Almagro Sur II,,Colbún,Atacama,Diego de Almagro,228,912,construccion,nov-26
+2026-10,BESS Parque Fotovoltaico Planchón,,Grenergy,Maule,Teno,75,300,construccion,dic-26
+2026-10,BESS Azabache,,Enel,Antofagasta,Calama,58,232,construccion,dic-26
+2026-10,BESS Mirlo,,Enlasa,Coquimbo,Coquimbo,16,82,construccion,dic-26
+2026-10,BESS Cardonal,,Statkraft,O'Higgins,Litueche,20,104,construccion,dic-26
+2026-10,Sistema de Almacenamiento BESS Copihue Nuevo,,Antuko Energy,Antofagasta,Calama,20,80,construccion,dic-26
+2026-10,BESS - Parque Fotovoltaico Algarrobal 200 MW,,Grenergy,Atacama,Vallenar,200,1300,construccion,ene-27
+2026-10,BESS Valle del Sol,,Enel,Antofagasta,María Elena,150,600,construccion,ene-27
+2026-10,BESS Valle de los Vientos,,Enel,Antofagasta,Calama,36,144,construccion,ene-27
+2026-10,Librillo BESS,,Sonnedix,Antofagasta,Taltal,117,585,construccion,ene-27
+2026-10,El Pelícano BESS,,El Pelícano Solar Company SpA,Coquimbo,La Higuera,75,300,construccion,feb-27
+2026-10,BESS Tarapacá,,FRV,Tarapacá,Pozo Almonte,336,1344,construccion,mar-27
+2026-10,BESS DUNE,,Generadora Metropolitana,Antofagasta,María Elena,306,1334,construccion,mar-27
+2026-10,Etapa 1 Atacama Solar – BESS fase III,,AES Andes,Tarapacá,Pica,100,400,construccion,mar-27
+2026-10,BESS Parque Fotovoltaico Malgarida II,,Acciona,Atacama,Diego de Almagro,200,1000,construccion,abr-27
+2026-10,BESS Monte Águila,,Grenergy,Biobío,Cabrero,240,960,construccion,may-27
+2026-10,BESS Finis Terrae,,Enel,Antofagasta,María Elena,100,460,construccion,jun-27
+2026-10,BESS Tamango,,Grenergy,Maule,Retiro,28,140,construccion,jun-27
+2026-10,BESS La Pampina,,Generadora Metropolitana,Antofagasta,María Elena,159,636,construccion,jul-27
+2026-10,BESS - Parque Fotovoltaico Andino Los Maitenes,,ContourGlobal,O'Higgins,Marchihue,90,360,construccion,ago-27
+2026-10,BESS - PFV Observatorio del Verano,,Verano Energy,O'Higgins,Marchihue,120,607,construccion,sept-27
+2026-10,Sandstone BESS IV,Patache BESS,Copenhagen Infrastructure Partners (CIP),Tarapacá,Iquique,300,1500,construccion,oct-27
+2026-10,BESS - PMG San Marcos,,Zelestra Energy,Arica y Parinacota,Arica,3,2,construccion,oct-27
