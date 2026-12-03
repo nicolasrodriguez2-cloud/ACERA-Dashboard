@@ -54,7 +54,7 @@ Para una fila `deducido`, `verificar-datos` exige, además de que la nota se pue
 1. La cita contiene el proveedor y un verbo o sustantivo de suministro/compra/contrato, y habla del rol del campo (vocabulario existente de `ROLES`).
 2. El proyecto (nombre del mapa o alias `proyecto`) aparece en la **ventana de apertura**: el texto desde el inicio de la cita hasta N caracteres después (N = 700, mi decisión; el valor queda en `config/pais.json`).
 3. Ni la cita ni la ventana nombran otro proyecto conocido (misma comprobación de «otro proyecto» que hoy) ni un nombre paraguas.
-4. Si la ventana trae cifras MW/MWh, caen dentro de ±15 % de las del proyecto; si el proyecto es el único de ese titular en la región, la ventana basta sin cifras, como hoy.
+4. Si la ventana trae cifras MW/MWh, caen dentro de ±15 % de las del proyecto. Para `deducido` **no** vale el vínculo titular + región: el nombre del proyecto en la ventana es obligatorio.
 5. La cita tiene como máximo 400 caracteres (mi decisión): un titular y su bajada, no un párrafo largo.
 
 Una fila `deducido` cuya nota no se pueda bajar da «no verificable», igual que hoy.
@@ -79,6 +79,17 @@ Sección nueva «Deducidos del titular (revisar)»: id, proyecto, proveedor, URL
 ### Retoma de lo ya buscado
 
 Al merge, Claude vuelve a pasar `fragmentos` por las URL ya halladas de los proyectos en `sin_dato` (no cuenta como búsqueda) para convertir los que ahora cumplan.
+
+## Decisiones que cierran las preguntas del revisor (mis decisiones, la dueña puede cambiarlas)
+
+1. **Cómo ve Claude la apertura.** `fragmentos` gana un modo `--apertura`: imprime el titular de la nota (`<title>`/`<h1>`, o la primera línea con `#` en una copia archivada) y los primeros 900 caracteres que le siguen. Es el único texto extra que Claude lee, y es corto. El verificador independiente recibe exactamente ese texto, nunca la URL.
+2. **Posición mecánica.** `red.py` extrae el titular de la página. La cita debe empezar dentro del titular o a ≤ 300 caracteres después de él, y toda la ventana cae dentro de los primeros 2.500 caracteres del texto principal (si no se encuentra titular, la fila no es verificable). Así un `deducido` no puede ser una frase cualquiera del medio de la nota.
+3. **Carteras y plurales.** `config/pais.json` gana `palabras_cartera` (cartera, portafolio, portfolio, proyectos, projects, plantas, parques, y números seguidos de «proyectos/projects»); si la cita o la ventana las traen, la fila falla. Además sigue valiendo la prohibición de nombres paraguas de la skill.
+4. **Titular + región** queda apagado para `deducido` (ver punto 4 arriba).
+5. **Clase de fuente.** `deducido` reemplaza la clase de la fuente en `tipo_fuente` (el esquema sigue en 10 columnas). Vale para prensa y para sitios de empresa, nunca para documentos oficiales (esos se confirman con su frase). La URL sigue visible en la tabla.
+6. **Rechazos.** Archivo nuevo `datos/rechazos.csv` (`id_proyecto,fuente_url`). Si la dueña rechaza un `deducido` en el PR, Claude pasa la fila a `sin_dato` y anota el par aquí; `verificar-datos` falla cualquier `deducido` cuyo par esté en esa lista, y la skill no lo vuelve a proponer.
+7. **Retoma de lo ya buscado.** No es parte del código de este plan. Después del merge Claude vuelve a pasar `fragmentos --apertura` por las URL que tenga a mano de las búsquedas de esta sesión (no cuenta como búsqueda). No se guardan URL de filas `sin_dato`.
+8. **Alcance de la cobertura.** Un `deducido` cuenta en todo lo que hoy cuenta un dato identificado: cobertura, MWh por proveedor, participación de BYD y matrices, siempre con «≈», y el panel de cobertura muestra aparte cuánto es deducido.
 
 ## Queda al constructor
 
