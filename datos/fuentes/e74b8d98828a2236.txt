@@ -1,0 +1,58 @@
+url: https://www.energy-storage.news/innergex-and-prevalon-add-210mwh-new-capacity-to-existing-chile-bess/
+via: firecrawl
+fecha_descarga: 2026-12-03
+sha256_texto: a0a5c4c0333a79a19bedef189767d96a08af20ec1247ad48285270898a9707f5
+
+[Skip to content](https://www.energy-storage.news/innergex-and-prevalon-add-210mwh-new-capacity-to-existing-chile-bess/#content)
+
+[News](https://www.energy-storage.news/category/news/)
+
+# Innergex and Prevalon add 210MWh new capacity to existing Chile BESS
+
+By [April Bonner](https://www.energy-storage.news/author/april-bonner/)
+
+May 8, 2026
+
+[Americas](https://www.energy-storage.news/regions/americas/)
+
+[Connected Technologies](https://www.energy-storage.news/market-segments/connected-technologies/), [Grid Scale](https://www.energy-storage.news/market-segments/grid-scale/)
+
+[Technology](https://www.energy-storage.news/subjects/technology/), [Business](https://www.energy-storage.news/subjects/business/)
+
+LinkedIn
+
+Twitter
+
+Reddit
+
+Facebook
+
+Email
+
+![Innergex Prevalon Chile BESS](https://www.energy-storage.news/wp-content/uploads/2026/05/1777983848441-1024x576.jpg)_Announced by Innergex on 3 May, the 42MW/210MWh project located in the Atacama region, builds on the existing San Andrés BESS I project, which are both connected to the San Andrés solar facility. Image: Innergex via LinkedIn_
+
+Independent power producer (IPP) Innergex and system integrator Prevalon Energy have energised the San Andrés II battery energy storage system (BESS) in Chile.
+
+Announced by Innergex on 3 May, the 42MW/210MWh project located in the Atacama region, builds on the existing San Andrés BESS I project, which are both connected to the San Andrés solar facility.
+
+Innergex announced the energisation via LinkedIn. The company did not disclose if Prevalon was still involved. A representative for Mitsubishi Power spinoff Prevalon Energy confirmed to _Energy-Storage.News_ that the company is still involved with this project and the 20MW/100MWh Salvador II BESS.
+
+In November 2024, [Innergex and Prevalon announced they would be adding capacity to two sites in Chile](https://www.energy-storage.news/innergex-and-prevalon-expanding-bess-sites-in-chile-to-enhance-responsiveness-to-ppas/), the Salvador 1 BESS, [which was completed in October 2023](https://www.energy-storage.news/innergex-inaugurates-50mw-5-hour-bess-at-chile-solar-pv-plant/), and San Andres 1, [which was commissioned in summer 2024](http://energy-storage.news/ipp-innergex-commissions-second-large-scale-chile-bess/).
+
+These additions bring San Andrés’ combined capacity to 77MW/385MWh and Salvador’s combined capacity to 62MW/310MWh.
+
+When the additions were announced, the companies said that the projects would feature Prevalon’s HD 511 liquid-cooled lithium iron phosphate (LFP) AC solution, power conversion systems equipped with inverters and medium-voltage transformers, a US-made energy management system (EMS), and SCADA interface.
+
+Prevalon said the technology meets [IEC 62443](https://www.energy-storage.news/securing-the-future-of-energy-storage-navigating-the-cybersecurity-landscape/)-5-1 Level Two cybersecurity standards and holds [UL 1973](https://www.energy-storage.news/tag/ul1973/), UL [9540](https://www.energy-storage.news/ul9540a-new-edition-of-key-bess-fire-safety-standard-establishes-new-precedent/), and [NFPA 855](https://www.energy-storage.news/tag/nfpa-855/)-2023 safety certifications.
+
+Chile is experiencing rapid growth in BESS deployment. According to current trends, the Chilean renewable energy and storage association ACERA projects that approximately 9GW of BESS capacity, averaging 4-hour duration, will be operational by the end of 2026, surpassing the country’s 2030 goal of 2GW, four years ahead of schedule.
+
+Last month, [Spanish IPP Sonnedix signed three power purchase agreements (PPAs) for its 117MW/643.8MWh Sonnedix Librillo BESS project](https://www.energy-storage.news/sonnedix-signs-three-ppas-for-644mwh-chile-bess/), with the Chilean, renewables-focused subsidiary of mining and forestry group COPEC, Copec EMOAC.
+
+In March, another Spanish IPP, [Grenergy, procured 2,600MWh of battery storage equipment for its Central Oasis solar-plus-storage complex in Chile](https://www.energy-storage.news/chile-grenergy-places-2-6gwh-bess-order-with-byd-engie-energises-230mwh-project/).
+
+In March 2025, Innergex began commercial operations at its 30MW/120MW Hale Kuawehi BESS on Hawaii island.
+
+July of that same year saw the company acquired by global investment group La Caisse. Most recently, in April 2026, Innergex announced the commissioning of the La Cense wind farm in the municipality of Saint-André-Farivillers in France.
+
+According to Innergex, the Salvador II BESS is progressing toward the energisation stage.

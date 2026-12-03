@@ -33,29 +33,29 @@ _Ninguno._
 
 _Ninguno._
 
-## Proyectos grandes sin proveedor (140)
+## Proyectos grandes sin proveedor (113)
 
-- P0054 Andes Solar IIA Baterías · Andes Solar II SpA · Antofagasta · 268,8 MWh
-- P1612 PV Salvador BESS · PV Salvador S.A. · Atacama · 250,0 MWh
-- P0120 BESS Parque Fotovoltaico Desierto de Atacama · Copiapó Solar SpA · Atacama · 220,0 MWh
-- P0029 Ampliación de Sistema de almacenamiento de energía BESS-ALFALFAL I (Ex Virtual Reservoir Etapa 2 (VR2)) · AES Andes S.A. · Metropolitana · 199,4 MWh
-- P0125 BESS San Andrés · San Andrés SpA · Atacama · 178,1 MWh
-- P0080 BESS Arica II · Engie Energía Chile S.A. · Arica y Parinacota · 126,9 MWh
-- P0121 BESS Parque Fotovoltaico Don Humberto · Enel Green Power Chile S.A. · Metropolitana · 121,4 MWh
-- P0090 BESS de Generación Solar SpA · Generación Solar SpA · Antofagasta · 121,0 MWh
-- P0122 BESS Parque Fotovoltaico El Manzano · Enel Green Power Chile S.A. · Metropolitana · 120,5 MWh
-- P0130 BESS Tamarico 33kV · Tamarico Solar Dos SpA · Atacama · 449,5 MWh
-- P0127 BESS Sol de Los Andes · Sol de Los Andes SpA · Atacama · 448,5 MWh
-- P0103 BESS Granja Solar · Copec Renovables SpA · Tarapacá · 420,0 MWh
-- P0136 BESS Willka · Inversiones Fotovoltaicas SpA · Arica y Parinacota · 306,5 MWh
-- P0108 BESS Kallpa (Ex Santa Lya) · ENGIE Energía Chile S.A. · Antofagasta · 285,0 MWh
-- P1603 Punta de Talca BESS · Parque Eólico Punta de Talca SpA · Coquimbo · 240,0 MWh
-- P0095 BESS Doña Antonia 33kV · Doña Antonia Solar SpA · Coquimbo · 233,5 MWh
-- P0107 BESS II San Andrés · BESS San Andres SpA · Atacama · 210,0 MWh
-- P0106 BESS II Salvador · BESS Salvador SpA · Atacama · 100,0 MWh
-- P0240 Copiapó Solar · Copiapó Solar SpA · Atacama · 932,0 MWh
-- P0109 BESS Las Salinas · Enel Green Power Chile S.A. · Antofagasta · 800,0 MWh
-- … y 120 más en pendientes.json
+- P0914 Parque fotovoltaico y línea de transmisión Pita Solar · Parque Fotovoltaico Pita Solar SpA · Tarapacá · 924,0 MWh
+- P0899 Parque Fotovoltaico Terrazas · Andes Mainstream SpA · Antofagasta · 907,4 MWh
+- P1735 Sistema de Almacenamiento de Energía y Línea de Transmisión Eléctrica BESS Charruana · BESS Charruana SpA · Biobío · 888,9 MWh
+- P0812 Parque Fotovoltaico Llanos de Rungue · UKA CHILE & CIA · Coquimbo · 840,0 MWh
+- P0856 Parque Fotovoltaico Pillancó · Pillanco SpA · Biobío · 800,0 MWh
+- P1694 Sistema de Almacenamiento de Energía Águila Andina · Aguila Andina spa · Atacama · 800,0 MWh
+- P1721 Sistema de almacenamiento de energía por baterías BESS-Troya · ATLAS DEVELOPMENT CHILE SPA · Atacama · 800,0 MWh
+- P0848 Parque Fotovoltaico Parina Solar · Parina Solar SpA · Antofagasta · 798,7 MWh
+- P0490 Línea de transmisión y Central BESS Mila · BESS HALCON 22 SPA · Atacama · 798,0 MWh
+- P1711 Sistema de almacenamiento de energía BESS y línea de transmisión Melipilla · SUNGROW EL ARROYO SPA · Metropolitana · 780,0 MWh
+- P0794 Parque Fotovoltaico La Chupalla · La Chupalla Solar SpA · Coquimbo · 774,0 MWh
+- P0686 Parque Eólico Wayra · EDF en Chile Holding SpA. · Antofagasta · 750,0 MWh
+- P1707 Sistema de Almacenamiento de Energía (BESS) en Subestación Eléctrica Nueva Pozo Almonte, Ríos de Ondarreta · Rios Nueva Pozo Almonte · Tarapacá · 750,0 MWh
+- P1708 Sistema de Almacenamiento de Energía Bess Paicaví · KSR CUATRO SPA · Metropolitana · 750,0 MWh
+- P1719 Sistema de almacenamiento de energía por baterías BESS El Molino · ATLAS DEVELOPMENT CHILE SPA · Los Lagos · 750,0 MWh
+- P1723 Sistema de Almacenamiento de Energía Remanso · BESS Remanso SpA · O'Higgins · 750,0 MWh
+- P0754 Parque Fotovoltaico El Coipo Solar · Mariquina Solar I SpA · Maule · 720,0 MWh
+- P0728 Parque Fotovoltaico Corinto Solar · Corinto Solar SpA · Atacama · 672,0 MWh
+- P1006 Parque Solar Parral · PARRAL SOLAR SPA · Maule · 650,0 MWh
+- P1019 Parque Solar San Javier · Blue Light Energy SpA · Maule · 640,0 MWh
+- … y 93 más en pendientes.json
 
 ## Capacidades corregidas (revisar) (8)
 
@@ -146,10 +146,9 @@ La cita nombra al proyecto y al proveedor, pero la fuente trae cifras de MW o MW
 
 _Ninguno._
 
-## Avisos del boletín (2)
+## Avisos del boletín (0)
 
-- reporte_de_proyectos_-_octubre_2026.pdf: no se encontró la fila BESS de la Tabla 1 o el periodo
-- reporte_de_proyectos_-_octubre_2026.pdf: no se pudo leer la potencia instalada (tabla Potencia Neta): no se encontró la tabla de capacidad instalada
+_Ninguno._
 
 ## Fuentes archivadas (revisar a mano)
 
@@ -161,12 +160,14 @@ _Ninguno._
 
 | Proyecto | Campo | Valor | Tipo de fuente | URL | Cita |
 |---|---|---|---|---|---|
-| P0129 BESS Tamango | bateria | BYD | prensa | https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ | The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, and Monte Águila. |
-| P0471 Librillo BESS | bateria | Sungrow | prensa | https://www.energias-renovables.com/almacenamiento/sungrow-y-sonnedix-impulsan-uno-de-los-20260528 | Las compañías Sungrow y Sonnedix han firmado un acuerdo para el suministro de un sistema de almacenamiento energético de 643,8 MWh destinado al proyecto Sonnedix Librillo BESS, en Chile, una de las mayores iniciativas standalone de baterías anunciadas recientemente en el país. |
+| P0084 BESS - Capricornio | bateria | Sungrow | prensa | https://www.energy-storage.news/engie-chile-commissions-48mw-264mwh-bess-capricornio-in-antofagasta/ | Utility and independent power producer (IPP) Engie has started commercial operations of its 48MW/264MWh battery energy storage system (BESS) Capricornio project in the northern region of Antofagasta, Chile. This is the company’s fourth operational BESS project in the country in the company after Arica (with a 2MW/2MWh capacity and operational since 2019), Coya (139MW/638MWh in March 2024) and Tamaya (68MW/418MWh) in October 2024. Engie invested US$73 million in the construction of its fourth op… |
+| P0836 Parque Fotovoltaico Monte Águila | bateria | BYD | prensa | https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ | The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, and Monte Águila. |
+| P0125 BESS San Andrés | bateria | Mitsubishi Power | empresa | https://www.innergex.com/en/sites/san-andres-bess | The San Andrés battery project features Mitsubishi Power's Emerald storage solution. |
 | P0102 BESS Gran Teno | bateria | BYD | prensa | https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ | The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, and Monte Águila. |
+| P0471 Librillo BESS | bateria | Sungrow | prensa | https://www.energias-renovables.com/almacenamiento/sungrow-y-sonnedix-impulsan-uno-de-los-20260528 | Las compañías Sungrow y Sonnedix han firmado un acuerdo para el suministro de un sistema de almacenamiento energético de 643,8 MWh destinado al proyecto Sonnedix Librillo BESS, en Chile, una de las mayores iniciativas standalone de baterías anunciadas recientemente en el país. |
+| P0029 Ampliación de Sistema de almacenamiento de energía BESS-ALFALFAL I (Ex Virtual Reservoir Etapa 2 (VR2)) | bateria | Fluence | prensa | https://www.reporteminero.cl/noticia/noticias/2023/12/aes-andes-suma-nuevo-parque-almacenamiento | Virtual Reservoir II está equipado con la tecnología Gridstack de Fluence. Gracias a este hito la firma ya tiene 223 MW en capacidad de almacenamiento en operación. |
+| P0129 BESS Tamango | bateria | BYD | prensa | https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ | The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, and Monte Águila. |
 | P0858 Parque Fotovoltaico Planchón | bateria | BYD | prensa | https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ | The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, and Monte Águila. |
 | P0089 BESS Coya | bateria | Sungrow | empresa | https://www.aap.com.au/aapreleases/cision20221213ae63678/ | DC-Coupled with the Coya solar plant, the BESS Coya will also be installed with 232 units of Sungrow liquid cooled ESS containers. |
-| P0836 Parque Fotovoltaico Monte Águila | bateria | BYD | prensa | https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ | The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, and Monte Águila. |
-| P0084 BESS - Capricornio | bateria | Sungrow | prensa | https://www.energy-storage.news/engie-chile-commissions-48mw-264mwh-bess-capricornio-in-antofagasta/ | Utility and independent power producer (IPP) Engie has started commercial operations of its 48MW/264MWh battery energy storage system (BESS) Capricornio project in the northern region of Antofagasta, Chile. This is the company’s fourth operational BESS project in the country in the company after Arica (with a 2MW/2MWh capacity and operational since 2019), Coya (139MW/638MWh in March 2024) and Tamaya (68MW/418MWh) in October 2024. Engie invested US$73 million in the construction of its fourth op… |
 
-140 pendientes por investigar
+113 pendientes por investigar
