@@ -110,24 +110,6 @@ Duración (MWh / MW) fuera de lo plausible y sin corrección registrada: ver `co
 - P0596 Optimización Planta Solar Sol del Loa · 10,4 MWh · duración 0,0163 h
 - P0087 BESS Cochrane · 4 MWh · duración 0,2 h
 
-## Cruces nuevos (revisar) (13)
-
-Nombres comerciales cruzados con un proyecto del mapa a través del reporte del Ministerio (`datos/cruces.csv`). Un cruce débil solo coincide por región, cifra y grupo.
-
-- «BESS Elena Fase I» → P0098 BESS Elena Fase I · anclas: nombre, region, mwh\_unidad · fuerza: fuerte · **estado distinto** (el mapa y el registro no están en la misma etapa) · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS Elena Fase I \| Grenergy \| Antofagasta \| María Elena \| 3.010 MWh»
-- «BESS - Parque Fotovoltaico Cristales» → P0732 Parque Fotovoltaico Cristales · anclas: nombre, region, mwh\_unidad · fuerza: fuerte · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS - Parque Fotovoltaico Cristales \| AES Andes \| Antofagasta \| Antofagasta \| 1.360 MWh»
-- «BESS - Parque Híbrido Pampas» → P0932 Parque Híbrido Pampas · anclas: nombre, region, mwh\_unidad · fuerza: fuerte · **estado distinto** (el mapa y el registro no están en la misma etapa) · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS - Parque Híbrido Pampas \| AES Andes \| Antofagasta \| Taltal \| 1.360 MWh»
-- «BESS - Parque Fotovoltaico Algarrobal 200 MW» → P1539 Proyecto Algarrobal 200 MW · anclas: nombre, region, mwh\_unidad, grupo · fuerza: fuerte · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS - Parque Fotovoltaico Algarrobal 200 MW \| Grenergy \| Atacama \| Vallenar \| 1.300 MWh»
-- «BESS DUNE» → P0096 BESS DUNE · anclas: nombre, region, mwh\_unidad · fuerza: fuerte · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS DUNE \| Generadora Metropolitana \| Antofagasta \| María Elena \| 1.334 MWh»
-- «BESS Parque Fotovoltaico Malgarida II» → P0124 BESS Parque Fotovoltaico Malgarida II · anclas: nombre, region, mwh\_unidad · fuerza: fuerte · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS Parque Fotovoltaico Malgarida II \| Acciona \| Atacama \| Diego de Almagro \| 1.000 MWh»
-- «Sandstone BESS IV» → P1671 Sandstone BESS IV · anclas: nombre, region, mwh\_unidad · fuerza: fuerte · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «Sandstone BESS IV (Ex-Patache BESS) \| Copenhagen Infrastructure Partners (CIP) \| Tarapacá \| Iquique \| 1.500 MWh»
-- «Gran Teno» → P0102 BESS Gran Teno · anclas: nombre, region, mwh, grupo · fuerza: fuerte · **estado distinto** (el mapa y el registro no están en la misma etapa) · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS Gran Teno \| Grenergy \| Maule \| Teno \| 800 MWh»
-- «Planchón» → P0858 Parque Fotovoltaico Planchón · anclas: nombre, region, mwh, grupo · fuerza: fuerte · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS Parque Fotovoltaico Planchón \| Grenergy \| Maule \| Teno \| 300 MWh»
-- «Tamango» → P0129 BESS Tamango · anclas: nombre, region, mwh, grupo · fuerza: fuerte · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS Tamango \| Grenergy \| Maule \| Retiro \| 140 MWh»
-- «Monte Águila» → P0836 Parque Fotovoltaico Monte Águila · anclas: nombre, region, mwh, grupo · fuerza: fuerte · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS Monte Águila \| Grenergy \| Biobío \| Cabrero \| 960 MWh»
-- «Aurora» → P0099 BESS Estela · anclas: nombre, region, mwh · fuerza: fuerte · **estado distinto** (el mapa y el registro no están en la misma etapa) · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «BESS Estela (Ex-BESS PFV Aurora Solar) \| Zelestra Energy \| Tarapacá \| Pozo Almonte \| 935 MWh»
-- «Sistema de Almacenamiento BESS Copihue Nuevo» → P0088 BESS Copihue Nuevo · anclas: nombre, region · fuerza: fuerte · fuente: https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · registro: «Sistema de Almacenamiento BESS Copihue Nuevo \| Antuko Energy \| Antofagasta \| Calama \| 80 MWh»
-
 ## Capacidades distintas (mapa frente a registro)
 
 Capacidades confirmadas por la persona dueña (el mapa es correcto):
@@ -146,8 +128,9 @@ La cita nombra al proyecto y al proveedor, pero la fuente trae cifras de MW o MW
 
 _Ninguno._
 
-## Avisos del boletín (2)
+## Avisos del boletín (3)
 
+- 2026-10-Boletin-Estadisticas-ACERA.pdf: no se encontró la fila BESS de la Tabla 1 o el periodo
 - reporte_de_proyectos_-_octubre_2026.pdf: no se encontró la fila BESS de la Tabla 1 o el periodo
 - reporte_de_proyectos_-_octubre_2026.pdf: no se pudo leer la potencia instalada (tabla Potencia Neta): no se encontró la tabla de capacidad instalada
 
