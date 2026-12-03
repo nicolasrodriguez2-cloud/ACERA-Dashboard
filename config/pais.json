@@ -15,6 +15,8 @@
   "duracion_sospecha_min": 0.25,
   "duracion_sospecha_max": 16,
   "plantilla_url_reporte": "https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_{mes_nombre}_{anio}.pdf",
+  "hosts_proveedor": {"sungrowpower.com": "Sungrow", "fluenceenergy.com": "Fluence",
+                      "wartsila.com": "Wärtsilä", "tesla.com": "Tesla"},
   "palabras_tipo": ["bess", "pfv", "pmgd", "parque", "fotovoltaico", "proyecto", "sistema",
                     "almacenamiento", "energía", "central", "planta", "de", "del", "la", "el", "ex"],
   "palabras_etapa": ["fase", "etapa", "phase", "stage"],

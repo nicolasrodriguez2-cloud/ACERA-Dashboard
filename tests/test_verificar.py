@@ -13,7 +13,8 @@ from acera.datos import COLUMNAS_PROVEEDORES, Dato
 from acera.identidad import Registro, escribir_estado
 from acera.normalizar import Alias
 from acera.red import Sesion
-from acera.verificar import cifras_coinciden, cita_en_texto, verificar_deducido, verificar_fila
+from acera.verificar import (cifras_coinciden, cita_en_texto, proveedor_de_host, verificar_deducido,
+                             verificar_fila)
 
 ROBOTS_ABIERTO = (404, {}, b"")
 
@@ -1711,3 +1712,90 @@ def test_deducido_titular_repetido_tarde_en_la_pagina_falla():
     nota = "Menú " + "relleno " * 400 + TITULAR + " " + APERTURA
     fallos = deducido(nota)
     assert any("posición" in f for f in fallos), fallos
+
+
+# --- página propia del proveedor ---------------------------------------------------------------
+
+HOSTS = {"sungrowpower.com": "Sungrow", "fluenceenergy.com": "Fluence"}
+CITA_LILE = ("BESS Lile The project has a total PCS capacity of 201 MW, a total battery capacity "
+             "of 802 MWh, uses the PowerTitan 2.0 system, has an expected PO on December 31, and "
+             "is located in Mejillones, Antofagasta, Chile.")
+CITA_LILE_SIN_CIFRAS = ("BESS Lile The project uses the PowerTitan 2.0 battery system, has an "
+                        "expected PO on December 31, and is located in Mejillones, Antofagasta.")
+URL_SUNGROW = "https://www.sungrowpower.com/ongoing-projects"
+
+
+def _verificar_lile(cita=CITA_LILE, host="Sungrow", conocidos=(), mwh=798.0, mw_alm=140.0, **kw):
+    reg = registro(nombre="BESS Lile", mwh=mwh, mw_alm=mw_alm, titular="Lile SpA",
+                   titular_norm="lile")
+    d = dato(valor="Sungrow", tipo_fuente="empresa", fuente_url=URL_SUNGROW, cita=cita)
+    d = replace(d, **kw)
+    return verificar_fila(d, "Intro. " + cita + " Fin.", reg, Alias({}), conocidos=conocidos,
+                          proveedor_del_host=host)
+
+
+def test_pagina_del_proveedor_confirma_sin_nombrarlo_en_la_cita():
+    assert _verificar_lile() == []
+
+
+def test_pagina_del_proveedor_exige_cifras():
+    fallos = _verificar_lile(CITA_LILE_SIN_CIFRAS)
+    assert any("cifras obligatorias" in f for f in fallos)
+
+
+def test_pagina_del_proveedor_con_cifras_lejanas_falla():
+    fallos = _verificar_lile(mwh=400.0, mw_alm=100.0)
+    assert fallos and any("cifras" in f for f in fallos)
+
+
+def test_host_ajeno_sigue_exigiendo_proveedor_en_la_cita():
+    fallos = _verificar_lile(host=None)
+    assert any("la cita no nombra al proveedor" in f for f in fallos)
+
+
+def test_pagina_del_proveedor_con_valor_de_otro_proveedor_exige_nombrarlo():
+    fallos = _verificar_lile(valor="BYD")
+    assert any("la cita no nombra al proveedor" in f for f in fallos)
+
+
+def test_pagina_del_proveedor_no_vale_para_epc():
+    fallos = _verificar_lile(campo="epc")
+    assert any("la cita no nombra al proveedor" in f for f in fallos)
+
+
+def test_pagina_del_proveedor_no_vale_si_la_fuente_no_es_empresa():
+    fallos = _verificar_lile(tipo_fuente="prensa")
+    assert any("la cita no nombra al proveedor" in f for f in fallos)
+
+
+def test_pagina_del_proveedor_exige_nombrar_el_proyecto_en_la_cita():
+    cita = ("The project has a total PCS capacity of 201 MW, a total battery capacity of 802 MWh, "
+            "uses the PowerTitan 2.0 system, and is located in Mejillones.")
+    assert _verificar_lile(cita)
+
+
+def test_pagina_del_proveedor_rechaza_otro_proyecto_en_la_cita():
+    cita = CITA_LILE + " Also BESS Kimal Norte is nearby."
+    fallos = _verificar_lile(cita, conocidos=["BESS Kimal Norte"])
+    assert any("otro proyecto" in f for f in fallos)
+
+
+def test_pagina_del_proveedor_exige_hablar_de_baterias():
+    cita = ("BESS Lile has a total capacity of 201 MW and 802 MWh, expected PO on "
+            "December 31, located in Mejillones.")
+    fallos = _verificar_lile(cita)
+    assert any("rol" in f for f in fallos)
+
+
+def test_proveedor_de_host_normaliza_www_y_mayusculas():
+    assert proveedor_de_host("https://www.SungrowPower.com/x", HOSTS) == "Sungrow"
+    assert proveedor_de_host("https://sungrowpower.com/x", HOSTS) == "Sungrow"
+    assert proveedor_de_host("https://www.fluenceenergy.com:443/a?b=1", HOSTS) == "Fluence"
+
+
+@pytest.mark.parametrize("url", [
+    "https://evilsungrowpower.com/x", "https://sungrowpower.com.evil.org/x",
+    "https://evil.org/sungrowpower.com", "https://sungrowpower.com@evil.org/x",
+    "https://es.sungrowpower.com/x", "", "no es url"])
+def test_proveedor_de_host_rechaza_parecidos(url):
+    assert proveedor_de_host(url, HOSTS) is None

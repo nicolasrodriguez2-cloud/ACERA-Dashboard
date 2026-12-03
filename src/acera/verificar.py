@@ -31,6 +31,7 @@ entre esa línea y el proyecto.
 """
 import math
 import re
+from urllib.parse import urlsplit
 from collections import Counter
 from dataclasses import replace
 from datetime import date
@@ -192,11 +193,23 @@ def _ventana(texto: str, ini: int, fin: int) -> str:
     return texto[max(0, ini - CONTEXTO_CIFRAS):fin + CONTEXTO_CIFRAS]
 
 
+def proveedor_de_host(url: str, hosts: dict[str, str]) -> str | None:
+    """Proveedor dueño del host de `url` (minúsculas, sin `www.`, igualdad exacta); None si no
+    está en `hosts`. Un subdominio ajeno o un dominio parecido no cuentan."""
+    try:
+        host = (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return None
+    host = host[4:] if host.startswith("www.") else host
+    return {k.lower(): v for k, v in hosts.items()}.get(host)
+
+
 def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *,
                    conocidos: Iterable[str] = (), hermanos_en_region: int = 0,
                    nombres_extra: Iterable[str] = (),
                    tolerancia: float = TOLERANCIA,
-                   avisos: list[str] | None = None) -> list[str]:
+                   avisos: list[str] | None = None,
+                   proveedor_del_host: str | None = None) -> list[str]:
     """Fallos de una fila pública confirmada frente al texto de su fuente (vacía si pasa).
 
     Cada comprobación va atada a la cita, no a la página entera (una página con varios
@@ -214,6 +227,9 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
     proyecto solo se identifica por la ventana o por el titular con la región, o si no se pasa
     `avisos` (None), las cifras distintas siguen siendo un fallo; los demás fallos no cambian.
     Si la cita aparece varias veces, basta una aparición cuya ventana cumpla lo anterior.
+    Página propia del proveedor: si `proveedor_del_host` es el proveedor del `valor`, la fila es
+    `empresa` y el campo es `bateria`, la cita no necesita nombrar al proveedor, pero sí nombrar
+    al proyecto y traer cifras MW/MWh dentro de la tolerancia (obligatorias).
     Las filas internas y las sin_dato no se verifican.
     """
     if dato.interno or dato.tipo_fuente == "interno" or dato.estado != "confirmado":
@@ -225,7 +241,10 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
     cita = Documento(dato.cita)
     proveedor = {dato.valor, *alias.equivalentes("proveedor", dato.valor)}
     spans_proveedor = [s for p in proveedor for s in cita.buscar(p, min_largo=2)]
-    if not spans_proveedor:
+    propia = (dato.tipo_fuente == "empresa" and dato.campo == "bateria"
+              and bool(proveedor_del_host)
+              and normalizar(dato.valor) == normalizar(proveedor_del_host))
+    if not spans_proveedor and not propia:
         fallos.append(f"la cita no nombra al proveedor {dato.valor}")
 
     proyecto = {reg.nombre, *alias.equivalentes("proyecto", reg.nombre), *nombres_extra}
@@ -234,6 +253,19 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
     en_cita, otros_en_cita = _nombres_en(cita, proyecto, otros)
     if otros_en_cita and not en_cita:
         fallos.append(f"la cita nombra otro proyecto: {otros_en_cita[0][0]}")
+    if propia:
+        if not en_cita:
+            fallos.append(f"página del proveedor: la cita debe nombrar al proyecto {reg.nombre}")
+        if otros_en_cita and en_cita:
+            fallos.append(f"la cita nombra otro proyecto: {otros_en_cita[0][0]}")
+        en_cifras = cifras_coinciden(dato.cita, reg.mw_alm, reg.mwh, tolerancia)
+        if en_cifras is None:
+            fallos.append("cifras obligatorias: la cita de la página del proveedor debe traer "
+                          "cifras de MW/MWh")
+        elif en_cifras is False:
+            fallos.append(f"las cifras de la cita ({_texto_cifras(dato.cita)}) no coinciden "
+                          f"(±{tolerancia:.0%}) con las del proyecto "
+                          f"({reg.mw_alm or 'sin dato'} MW, {reg.mwh or 'sin dato'} MWh)")
     if dato.campo in ROLES and not _habla_del_rol(
             dato.cita, dato.campo,
             [*spans_proveedor, *en_cita, *(s for _, s in otros_en_cita)], cita):
@@ -556,6 +588,8 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: Text
         conocidos = {n for i, ns in nombres.items() if i != reg.id for n in ns}
         hermanos = titulares[(clave_titular(alias, reg.titular), reg.region)]
         de_cifras: list[str] | None = None if avisos is None else []
+        hosts = config.get("hosts_proveedor")
+        del_host = proveedor_de_host(d.fuente_url, hosts) if isinstance(hosts, dict) else None
         if d.tipo_fuente == "deducido":
             ventana = config.get("ventana_deducido", 700)
             hallados = verificar_deducido(
@@ -567,7 +601,8 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: Text
             hallados = verificar_fila(d, texto, reg, alias, conocidos=conocidos,
                                       hermanos_en_region=hermanos,
                                       nombres_extra=comerciales.get(reg.id, ()),
-                                      tolerancia=tolerancia, avisos=de_cifras)
+                                      tolerancia=tolerancia, avisos=de_cifras,
+                                      proveedor_del_host=del_host)
         de_la_fila = [f"{_etiqueta(d)}: {f} ({d.fuente_url})" for f in hallados]
         fallos += de_la_fila
         if verificadas is not None:
