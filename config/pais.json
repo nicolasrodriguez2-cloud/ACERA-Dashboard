@@ -6,7 +6,7 @@
   "tolerancia": 0.15,
   "tolerancia_cifras": 0.15,
   "dias_revision": 90,
-  "tope_busquedas": 300,
+  "tope_busquedas": 600,
   "tope_copias_mes": 30,
   "duracion_min": 0.5,
   "duracion_max": 12,
