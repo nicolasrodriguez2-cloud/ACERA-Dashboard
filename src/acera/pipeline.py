@@ -378,7 +378,9 @@ def _pendientes_y_resumen(raiz: Path, ent: Entradas, ens: Ensamble, regs: list[R
         capacidades_por_corregir=por_corregir, capacidades_dos_filas=dos_filas,
         cifras_distintas=cifras_distintas,
         deducidos=[d for d in ent.publicos
-                   if d.estado == "confirmado" and d.tipo_fuente == "deducido"])
+                   if d.estado == "confirmado" and d.tipo_fuente == "deducido"],
+        candidatos=[d for d in ent.publicos
+                    if d.estado == "confirmado" and d.tipo_fuente == "candidato"])
     return pendientes, texto
 
 

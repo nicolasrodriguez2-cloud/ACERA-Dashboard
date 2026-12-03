@@ -391,6 +391,18 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
     return fallos
 
 
+def verificar_candidato(dato: Dato, texto_fuente: str) -> list[str]:
+    """Fallos de una fila `candidato` (orden de la dueña): solo que la cita tenga al menos
+    MIN_PALABRAS_CITA palabras y aparezca literal en la fuente. Sin reglas de proyecto, proveedor,
+    cifras ni rol: la dueña revisa el resto a mano."""
+    fallos = []
+    if len(dato.cita.split()) < MIN_PALABRAS_CITA:
+        fallos.append(f"la cita tiene menos de {MIN_PALABRAS_CITA} palabras")
+    if not cita_en_texto(dato.cita, texto_fuente):
+        fallos.append("la cita no aparece literal en la fuente")
+    return fallos
+
+
 def verificar_deducido(dato: Dato, texto_fuente: str, titular: str, reg: Registro, alias: Alias, *,
                        conocidos: Iterable[str] = (), nombres_extra: Iterable[str] = (),
                        tolerancia: float = TOLERANCIA, ventana: int = 700,
@@ -584,7 +596,8 @@ def _con_copia(raiz: Path, url: str, descarga: Descarga,
 
 def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: TextIO, *,
                        hoy: date | None = None, avisos: list[AvisoCifras] | None = None,
-                       verificadas: set[tuple[str, str, str, str]] | None = None) -> list[str]:
+                       verificadas: set[tuple[str, str, str, str]] | None = None,
+                       informativos: list[str] | None = None) -> list[str]:
     """Líneas de fallo de las filas públicas confirmadas y de las correcciones de capacidad (de
     `desde` en adelante, si se da).
 
@@ -677,7 +690,12 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: Text
         hosts = config.get("hosts_proveedor")
         url_juzgada = finales.get(d.fuente_url) or d.fuente_url  # tras redirecciones
         del_host = proveedor_de_host(url_juzgada, hosts) if isinstance(hosts, dict) else None
-        if d.tipo_fuente == "deducido":
+        if d.tipo_fuente == "candidato":  # solo cita literal (orden de la dueña)
+            hallados = verificar_candidato(d, texto)
+            if not hallados and informativos is not None:
+                informativos.append(f"candidato (orden de la dueña): revisar a mano: "
+                                    f"{_etiqueta(d)} ({d.fuente_url})")
+        elif d.tipo_fuente == "deducido":
             ventana = config.get("ventana_deducido", 700)
             hallados = verificar_deducido(
                 d, texto, titular_fuente, reg, alias, conocidos=conocidos,
@@ -749,11 +767,12 @@ def ejecutar(raiz: Path, desde: date | None, sesion: Sesion, out: TextIO, err: T
     corrida reemplazan a las anteriores (las que ya no avisan se quitan); las demás se conservan
     mientras su fila siga confirmada en `datos/proveedores.csv` con el mismo valor y la misma URL."""
     avisos: list[AvisoCifras] = []
+    informativos: list[str] = []  # candidato con cita literal: se imprime, no es fallo
     verificadas: set[tuple[str, str, str, str]] = set()
     try:
         previos = o_error("datos/avisos_verificacion.csv", lambda: cargar_avisos(raiz))
         fallos = verificar_publicos(raiz, desde, sesion, err, hoy=hoy, avisos=avisos,
-                                    verificadas=verificadas)
+                                    verificadas=verificadas, informativos=informativos)
         # una fila ya no confirmada, o cuyo valor/URL cambió, no deja un aviso huérfano
         vigentes = {(d.id_proyecto, d.campo, d.valor, d.fuente_url) for d in o_error(
             "datos/proveedores.csv", lambda: cargar_proveedores(raiz / "datos" / "proveedores.csv"))
@@ -768,6 +787,8 @@ def ejecutar(raiz: Path, desde: date | None, sesion: Sesion, out: TextIO, err: T
         print(f"ACERA: no se pudo escribir datos/avisos_verificacion.csv: {e}", file=err)
         return 1
     for linea in fallos:
+        print(linea, file=out)
+    for linea in informativos:
         print(linea, file=out)
     for a in sorted(avisos, key=lambda a: a.clave):
         print(f"aviso: {a.id_proyecto} {a.campo} {a.valor}: {a.aviso}", file=out)

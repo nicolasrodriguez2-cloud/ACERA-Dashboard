@@ -1,6 +1,7 @@
 """Texto del PR: tablas seguras, tope de tamaño y avisos de datos."""
 import re
 from datetime import date
+from pathlib import Path
 
 from acera import resumen
 from acera.datos import Dato
@@ -478,3 +479,20 @@ def test_resumen_deducidos_respetan_el_tope_de_caracteres():
     texto = armar([reg(1)], deducidos=muchos)
     assert len(texto) < resumen.MAX_CARACTERES
     assert f"## {resumen.TITULO_DEDUCIDOS}" in texto
+
+
+def test_resumen_lista_candidatos_por_orden_de_la_duena():
+    d = dato(valor="Sungrow", tipo="candidato", url="https://x/lista",
+             cita="Sungrow suministrará las baterías de los proyectos A y B", campo="bateria")
+    texto = armar([reg(1, "BESS Gran Teno")], candidatos=[d])
+    assert resumen.TITULO_CANDIDATOS == "Candidatos por orden de la dueña (revisar)"
+    plantilla = (Path(__file__).resolve().parent.parent / "docs" / "PR-plantilla.md").read_text(
+        encoding="utf-8")
+    assert f"## {resumen.TITULO_CANDIDATOS}" in plantilla
+    cuerpo = cuerpo_de(texto, resumen.TITULO_CANDIDATOS, 1)
+    assert "P0001 BESS Gran Teno" in cuerpo and "bateria" in cuerpo and "Sungrow" in cuerpo
+    assert "https://x/lista" in cuerpo and "proyectos A y B" in cuerpo
+    assert texto.index(f"## {resumen.TITULO_CANDIDATOS}") < texto.index("## Muestra para auditar")
+    assert resumen.TITULO_CANDIDATOS not in resumen.TITULOS
+    assert resumen.TITULO_CANDIDATOS not in armar([reg(1)])
+    assert armar([reg(1)], candidatos=[]) == armar([reg(1)])

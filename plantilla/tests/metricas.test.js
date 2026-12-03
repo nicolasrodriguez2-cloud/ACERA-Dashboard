@@ -245,6 +245,17 @@ test("deducido entra en porProveedor y en pesoBYD", () => {
   assert.equal(despues.proyectosBYD, antes.proyectosBYD + 1);
 });
 
+test("candidato (orden de la dueña) cuenta como deducido en la cobertura", () => {
+  const cand = conDeducido(107, "Clou", 80);
+  cand.bateria.tipo = "candidato";
+  const c = M.cobertura([cand], "bateria");
+  assert.equal(c.mwhConProveedor, 80);
+  assert.equal(c.mwhDeducido, 80);
+  assert.deepEqual(M.porProveedor([cand], "bateria").map((g) => [g.valor, g.mwh]), [["Clou", 80]]);
+  const mezcla = M.cobertura([conDeducido(108, "Clou", 20), cand], "bateria");
+  assert.equal(mezcla.mwhDeducido, 100);
+});
+
 test("inferencia sigue fuera (regresión con deducido presente)", () => {
   const inf = conDeducido(106, "Clou", 100);
   inf.bateria.tipo = "inferencia";

@@ -301,6 +301,43 @@ def test_resolver_deducido_gana_a_inferencia():
     assert vigentes[("P0001", "bateria")].valor == "Sungrow"
 
 
+# --- clase candidato (orden de la dueña) ---
+
+def test_candidato_es_tipo_valido_con_rango_de_deducido():
+    assert "candidato" in TIPOS_FUENTE
+    assert RANGO["candidato"] == RANGO["deducido"] > RANGO["inferencia"]
+
+
+def test_candidato_con_varias_url_falla(tmp_path):
+    ruta = prov(tmp_path, "P0001,bateria,CATL,http://a http://b,candidato,2026-11-30,"
+                          "confirmado,2027-02-28,c,")
+    with pytest.raises(ValueError, match="una sola URL"):
+        cargar_proveedores(ruta)
+
+
+def test_candidato_sin_cita_falla(tmp_path):
+    ruta = prov(tmp_path, "P0001,bateria,CATL,http://a,candidato,2026-11-30,confirmado,2027-02-28,,")
+    with pytest.raises(ValueError, match="sin cita"):
+        cargar_proveedores(ruta)
+
+
+def test_candidato_sin_revisar_desde_falla(tmp_path):
+    ruta = prov(tmp_path, "P0001,bateria,CATL,http://a,candidato,2026-11-30,confirmado,,c,")
+    with pytest.raises(ValueError, match="revisar_desde"):
+        cargar_proveedores(ruta)
+
+
+def test_candidato_valido_y_discrepa_como_deducido():
+    ruta_ok = dato(valor="Sungrow", tipo="candidato", url="https://x/c")
+    prensa = dato(valor="BYD", tipo="prensa", url="https://x/p")
+    vigentes, disc = resolver([ruta_ok, prensa], con_interno=False)
+    assert vigentes[("P0001", "bateria")].valor == "BYD"
+    assert len(disc) == 1 and ruta_ok in disc[0]["otros"]
+    inf = dato(valor="CATL", tipo="inferencia")
+    vigentes, _ = resolver([inf, ruta_ok], con_interno=False)
+    assert vigentes[("P0001", "bateria")].valor == "Sungrow"
+
+
 def test_cargar_rechazos_lee_pares_y_tolera_archivo_ausente(tmp_path):
     assert cargar_rechazos(tmp_path) == set()
     (tmp_path / "datos").mkdir()

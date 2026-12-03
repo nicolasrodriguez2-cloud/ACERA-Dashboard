@@ -22,7 +22,8 @@ COLUMNAS_BYD = ("proyecto", "titular", "rol", "MWh_BYD", "estado", "nota")
 CAMPOS = ("bateria", "epc", "bop")
 ESTADOS = ("confirmado", "sin_dato")
 ROL_A_CAMPO = {"proveedor_baterias": "bateria", "epc": "epc"}
-RANGO = {"oficial": 4, "empresa": 3, "prensa": 2, "deducido": 1, "inferencia": 0}
+RANGO = {"oficial": 4, "empresa": 3, "prensa": 2, "deducido": 1, "candidato": 1,
+         "inferencia": 0}
 RANGO_INTERNO = 5  # por encima de toda fuente pública; solo cuenta con con_interno=True
 TIPOS_FUENTE = (*RANGO, "interno")
 PROVEEDOR_INTERNO = "BYD"  # byd_interno.csv es la lista de BYD: el valor es siempre BYD
@@ -35,7 +36,7 @@ class Dato:
     campo: str  # bateria | epc | bop
     valor: str
     fuente_url: str  # una inferencia puede llevar varias URL separadas por espacio
-    tipo_fuente: str  # oficial | empresa | prensa | deducido | inferencia | interno
+    tipo_fuente: str  # oficial | empresa | prensa | deducido | candidato | inferencia | interno
     fecha: str  # AAAA-MM-DD, día en que se registró
     estado: str  # confirmado | sin_dato
     revisar_desde: str  # AAAA-MM-DD; solo para sin_dato
@@ -91,8 +92,10 @@ def cargar_proveedores(ruta: Path) -> list[Dato]:
                 raise error("confirmado sin tipo_fuente")
             if not interno and not r["cita"]:
                 raise error("confirmado público sin cita")
-            if r["tipo_fuente"] == "deducido" and len(r["fuente_url"].split()) != 1:
-                raise error("deducido lleva una sola URL")
+            if r["tipo_fuente"] in ("deducido", "candidato") and len(r["fuente_url"].split()) != 1:
+                raise error(f"{r['tipo_fuente']} lleva una sola URL")
+            if r["tipo_fuente"] == "candidato" and not r["revisar_desde"]:
+                raise error("candidato sin revisar_desde (fecha + 90 días)")
         datos.append(Dato(**{c: r[c] for c in COLUMNAS_PROVEEDORES}, interno=interno))
     return datos
 
@@ -210,7 +213,7 @@ def resolver(datos: list[Dato],
     """Un dato vigente por (id_proyecto, campo) y las discrepancias entre fuentes.
 
     Gana la mayor clase (interno solo con con_interno=True, luego oficial > empresa > prensa >
-    deducido > inferencia); a igual clase, la fuente más reciente (fecha_fuente, luego fecha, luego la
+    deducido = candidato > inferencia); a igual clase, la fuente más reciente (fecha_fuente, luego fecha, luego la
     última fila). Un confirmado siempre gana a un sin_dato; si solo hay sin_dato, queda el más
     reciente. Sin con_interno las filas internas se ignoran por completo. Cada discrepancia es
     {id_proyecto, campo, ganador: Dato, otros: [Dato con otro valor], urls: [ganador primero]}.

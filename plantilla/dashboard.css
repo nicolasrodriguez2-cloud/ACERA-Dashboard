@@ -218,6 +218,8 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
 .insignia.inferencia::before { content: "≈ "; }
 .insignia.deducido { border-style: dashed; }
 .insignia.deducido::before { content: "≈ "; }
+.insignia.candidato { border-style: dotted; }
+.insignia.candidato::before { content: "≈ "; }
 .insignia.interno { background: var(--aviso-fondo); color: var(--aviso-tinta); border-color: var(--aviso-borde); font-weight: 600; }
 
 /* mapa */

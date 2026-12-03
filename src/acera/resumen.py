@@ -36,6 +36,7 @@ TITULO_CRUCES_PERDIDOS = "Cruces que ya no se sostienen"  # solo si los hay: no 
 TITULO_DISTINTAS = "Capacidades distintas (mapa frente a registro)"  # solo si las hay: no está en TITULOS
 TITULO_CIFRAS = "Filas con cifras distintas a las del mapa (revisar)"  # solo si las hay: no está en TITULOS
 TITULO_DEDUCIDOS = "Deducidos del titular (revisar)"  # solo si hay filas deducido: no está en TITULOS
+TITULO_CANDIDATOS = "Candidatos por orden de la dueña (revisar)"  # solo si los hay: no está en TITULOS
 TITULOS_ALERTA = ("Errores", "Qué hacer")
 TAMANO_MUESTRA = 10
 MAX_GRANDES = 20
@@ -256,6 +257,10 @@ def _deducido(d: Dato, por_id: dict[str, Registro]) -> str:
             f" · «{md(_corto(d.cita))}»")
 
 
+def _candidato(d: Dato, por_id: dict[str, Registro]) -> str:
+    return _deducido(d, por_id)
+
+
 def _cruce_cambiado(c: Cruce, motivo: str, por_id: dict[str, Registro]) -> str:
     return (f"«{md(c.nombre_comercial)}» → {_proyecto(c.id_proyecto, por_id)} (cruzado el "
             f"{md(c.fecha)} con «{md(c.nombre_registro)}» del registro de {md(c.mes_registro)}): "
@@ -294,7 +299,8 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
                capacidades_por_corregir: list[tuple[str, str, float, float, float]] | None = None,
                capacidades_dos_filas: list | None = None,
                cifras_distintas: list[AvisoCifras] | None = None,
-               deducidos: list[Dato] | None = None) -> str:
+               deducidos: list[Dato] | None = None,
+               candidatos: list[Dato] | None = None) -> str:
     """Texto del PR. `cmp` y `revividos` ya vienen con los ids definitivos de `regs`.
 
     "Proyectos grandes sin proveedor": los pendientes de al menos `umbral_mwh` sea cual sea su
@@ -339,7 +345,8 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
                          cruces_perdidos or [], cruces_cambiados or [],
                          capacidades_distintas or [],
                          capacidades_confirmadas or [], capacidades_por_corregir or [],
-                         capacidades_dos_filas or [], cifras_distintas or [], deducidos or [])
+                         capacidades_dos_filas or [], cifras_distintas or [], deducidos or [],
+                         candidatos or [])
         if len(texto) < MAX_CARACTERES:
             return texto
     corte = texto[:MAX_CARACTERES - 200].rsplit("\n", 1)[0]
@@ -356,7 +363,7 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
              cruces_cambiados: list[tuple[Cruce, str]],
              distintas: list, confirmadas_ok: list, por_corregir: list,
              dos_filas: list, cifras_distintas: list[AvisoCifras],
-             deducidos: list[Dato]) -> str:
+             deducidos: list[Dato], candidatos: list[Dato]) -> str:
     por_id = {r.id: r for r in regs}
     nuevos = [f"{_proyecto(i, por_id)} · {md(por_id[i].titular)} · {md(por_id[i].region)} · "
               f"{_num(por_id[i].mwh)}" for i in cmp["nuevos"] if i in por_id]
@@ -439,6 +446,14 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
             "de una frase que lo diga. Abre cada URL; para rechazar uno, dilo en el PR.\n\n"
             + _lista([_deducido(d, por_id) for d in deducidos], tope_revision, ""),
             len(deducidos)))
+    if candidatos:  # junto a los deducidos, antes de "Muestra para auditar"
+        secciones.insert(-1, _seccion(
+            TITULO_CANDIDATOS,
+            "Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y URL de "
+            "una fuente que nombra al proveedor, pero las reglas mecánicas no la confirman. Cuentan "
+            "en la cobertura (≈). Abre cada URL; para rechazar una, dilo en el PR.\n\n"
+            + _lista([_candidato(d, por_id) for d in candidatos], tope_revision, ""),
+            len(candidatos)))
     return (f"# Resumen de la corrida {hoy.isoformat()}\n\n" + "\n".join(secciones)
             + f"\n{len(pendientes)} pendientes por investigar\n")
 

@@ -96,9 +96,10 @@ test("humo navegador", async (t) => {
     const { pagina, errores } = await abrir(navegador, url);
     const ley = await pagina.locator("#leyenda-fuentes").innerText();
     assert.match(ley, /deducido del titular de una nota; cuenta en la cobertura/);
+    assert.match(ley, /candidato por orden de la dueña, pendiente de revisión; cuenta en la cobertura/);
     assert.match(ley, /inferido de otras fuentes; no cuenta en la cobertura/);
     const cuerpo = await texto(pagina);
-    assert.match(cuerpo, /Cuentan los datos confirmados y los «deducidos» \(≈\); no cuentan las inferencias \(≈\) ni los «sin dato público»/);
+    assert.match(cuerpo, /Cuentan los datos confirmados y los «deducidos» o «candidatos» \(≈\); no cuentan las inferencias \(≈\) ni los «sin dato público»/);
     assert.deepEqual(errores, []);
     await pagina.close();
   });

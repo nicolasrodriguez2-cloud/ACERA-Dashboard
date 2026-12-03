@@ -2029,3 +2029,35 @@ def test_deducido_de_punta_a_punta(raiz, correr, capsys, monkeypatch):
                                            .replace("500 MWh", "3000 MWh") + "</p>")
         codigo, out, _ = _verificar(raiz, capsys)
         assert codigo == 1 and "cifras" in out
+
+
+# --- fila candidato (orden de la dueña) de punta a punta -------------------------------------
+
+CITA_CAND = "Clou Electronics suministrará las baterías de los proyectos Epsilon y Zeta este año"
+
+
+def test_candidato_de_punta_a_punta(raiz, correr, capsys, monkeypatch):
+    monkeypatch.setattr(fuentes, "ESQUEMAS", ("http", "https"))
+    rutas = {"/robots.txt": (404, {}, b""),
+             "/lista": html(f"<html><body><p>{CITA_CAND}</p></body></html>")}
+    with Servidor(rutas) as srv:
+        url = srv.url("/lista")
+        cand = {"fuente_url": url, "tipo_fuente": "candidato", "cita": CITA_CAND,
+                "revisar_desde": "2027-02-28"}
+        _escribir_proveedores(raiz, [cand])
+        assert correr(raiz, "validar")[0] == 0
+        assert correr(raiz, "procesar")[0] == 0
+        codigo, out, err = _verificar(raiz, capsys)
+        assert codigo == 0, out + err
+        assert "candidato (orden de la dueña): revisar a mano" in out and "P0005" in out
+        assert correr(raiz, "render")[0] == 0
+        p = {x["id"]: x for x in datos_html(raiz)["proyectos"]}["P0005"]
+        assert p["bateria"]["tipo"] == "candidato" and p["bateria"]["estado"] == "confirmado"
+        cuerpo = seccion(leer(raiz, "docs/resumen-pr.md"), resumen.TITULO_CANDIDATOS)
+        assert "(1)" in cuerpo and "P0005" in cuerpo and "Clou Electronics" in cuerpo
+        assert url in cuerpo and "proyectos Epsilon y Zeta" in cuerpo
+
+        # cita que no está en la fuente: fallo
+        _escribir_proveedores(raiz, [cand | {"cita": "Clou Electronics no aparece en esta página nunca"}])
+        codigo, out, _ = _verificar(raiz, capsys)
+        assert codigo == 1 and "P0005" in out
