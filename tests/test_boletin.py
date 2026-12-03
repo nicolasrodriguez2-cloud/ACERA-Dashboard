@@ -393,3 +393,21 @@ def test_ultima_potencia_sin_archivo_vacio_o_con_filas_rotas(tmp_path):
     assert ultima_potencia(csv_)["periodo"] == "2026-10"
     csv_.write_text(CABECERA_POT + "2026-10,11993.0,20941.0,6857.0,3.0,758.0,40552.0,\n", encoding="utf-8")
     assert ultima_potencia(csv_)["mwh_almacenamiento"] is None
+
+
+def test_fila_real_con_tres_columnas_de_variacion():
+    # Tabla 1 del boletín de octubre 2026: GWh, %, variación mes anterior, mismo mes año anterior, YTD
+    fila = "BESS                         555          7,3%        -5,0%           161,7%            5,3%"
+    assert leer_fila_bess(texto_boletin("Tabla 1: Generación de energía eléctrica SEN Octubre-26", fila)) == ("2026-10", 555.0, 7.3)
+
+
+@pytest.mark.parametrize("fila", [
+    "BESS 555 7,3% -5,0% 161,7%",          # cuatro cifras: no es ninguno de los dos formatos
+    "BESS 555 7,3% -5,0% 161,7% 5,3% 1,0%",
+    "BESS 555 7,3 -5,0% 161,7% 5,3%",       # sin % en la segunda columna
+    "BESS 555% 7,3% -5,0% 161,7% 5,3%",     # GWh con %
+    "BESS 555 -7,3% -5,0% 161,7% 5,3%",     # % de energía negativo
+    "BESS 555 7,3% -5,0 161,7% 5,3%",       # una variación sin %
+])
+def test_fila_de_cinco_columnas_solo_con_el_formato_exacto(fila):
+    assert leer_fila_bess(texto_boletin(TITULO_AGO, fila)) is None

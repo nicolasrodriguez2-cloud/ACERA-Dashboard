@@ -34,6 +34,9 @@ mecánico sin gastar tokens; Claude solo investiga lo nuevo, y tú revisas y fus
      mismo), ese proyecto no se investiga hasta que lo resuelvas: añade una fila en
      `datos/alias.csv` con `tipo` = `proyecto`, `variante` = nombre nuevo y `canonico` = nombre
      viejo; así el proyecto recupera su id anterior.
+   - Al investigar, Claude puede agregar filas `proyecto` a `datos/alias.csv` cuando una fuente
+     nombra un proyecto distinto del mapa (mismo titular, MW/MWh dentro de ±15 %). Las lista en el
+     PR con su URL: si alguna no te convence, bórrala.
 3. En Claude Code pide: **"investiga pendientes"**. La sesión de Claude debe estar trabajando en
    la rama `datos/AAAA-MM` del PR. Si tu sesión empezó en otra rama, Claude se detendrá y te lo
    dirá; en ese caso pídele que cree `datos/AAAA-MM` (confirmando tú) y que continúe allí, o

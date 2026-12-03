@@ -40,12 +40,11 @@ proyecto de ≥ 500 MWh que quedó sin ningún resultado):
 
 - **Por proveedor o EPC:** una consulta por cada término de `buscar.csv`, p. ej. `BYD Chile
   almacenamiento baterías proyecto`. Un resultado sirve para varios pendientes a la vez.
-- **Por proyecto + titular**, solo para pendientes de ≥ 500 MWh: nombre del proyecto (y su alias
+- **Por proyecto + titular**, para todo pendiente En Operación, En Pruebas o En Construcción (sin
+  importar el MWh) y, en las demás etapas, solo los de ≥ 500 MWh: nombre del proyecto (y su alias
   `proyecto` si existe) junto al titular y `baterías` o `EPC`.
 
-Investiga los pendientes en el orden en que vienen en `pendientes.json` (los proyectos que ya
-existen primero: ahí los proveedores suelen ser públicos); la regla de ≥ 500 MWh para buscar por
-proyecto + titular no cambia.
+Investiga en el orden en que vienen en `pendientes.json` (los que ya existen primero).
 
 Cada consulta cuenta contra el tope. Llegado al tope, para. Lo que no alcanzaste a buscar **NO se
 escribe**: sigue pendiente (aparece en `pendientes.json` en la próxima sesión). Solo lo buscado sin
@@ -130,8 +129,9 @@ caracteres de ella:
 En listas, tablas o guiones la cita es SOLO la cláusula del proyecto (sin otros proyectos); un
 guion o encabezado («Adjudicaciones del trimestre —») no sustituye al verbo. Una cita sin nombre
 de proyecto dentro de una lista falla como «ambiguo»: usa una que nombre el proyecto, o
-`sin_dato`. Si la fuente permuta el nombre («Kimal BESS» vs «BESS Kimal»), propón el alias
-`proyecto` en el informe (no edites `alias.csv`): esta vez el proyecto queda `sin_dato`.
+`sin_dato`. Si la fuente permuta o cambia el nombre («Kimal BESS» vs «BESS Kimal»), agrega tú el alias
+`proyecto` a `datos/alias.csv` (condiciones en `referencias/cruces-y-capacidades.md`, «Alias de
+proyecto») y escribe la fila; si no se cumplen, el proyecto queda `sin_dato`.
 
 Si el fragmento no alcanza, no pidas más texto del artículo ni lo leas por otra vía (la excepción de
 «Fuentes archivadas» no sirve para esto): la fila es `sin_dato` (o espera otra fuente).
@@ -230,7 +230,8 @@ eres quien escribe `proveedores.csv`, solo siguiendo el "Orden de trabajo por fi
   cabeceras de otro navegador, cookies o sesiones.
 - Saltarse un paywall, un captcha o un bloqueo (cachés, archivos web, copias en otro sitio);
   «Fuentes archivadas» solo cubre robots.txt, nunca paywall, captcha ni 401/403/429.
-- Estimar, interpolar o "completar" un proveedor; escribir en `datos/byd_interno.csv`.
+- Estimar, interpolar o "completar" un proveedor; escribir en `datos/byd_interno.csv`; alias que
+  no sean `proyecto` o que incumplan las condiciones de «Alias de proyecto».
 - Fusionar un PR, escribir en `main`, `git push --force`, tocar `.github/workflows/`.
 
 ## Red flags: si piensas esto, para
@@ -266,5 +267,4 @@ eres quien escribe `proveedores.csv`, solo siguiendo el "Orden de trabajo por fi
    bloqueo, sin fuente, verificador dijo no; aún no hay columna de motivo, así que un `sin_dato`
    por bloqueo, tope o paywall se explica aquí), cuántos pendientes quedaron sin buscar (siguen en
    `pendientes.json`), búsquedas usadas del tope, hosts omitidos y los
-   nombres comerciales hallados que convendría agregar como alias `proyecto` (no edites
-   `alias.csv`). La persona dueña revisa el PR y lo fusiona.
+   alias `proyecto` que agregaste (con su URL). La persona dueña revisa el PR y lo fusiona.

@@ -242,8 +242,16 @@ def test_listas_tablas_y_nombres_permutados():
     assert "la cita es SOLO la cláusula del proyecto (sin otros proyectos)" in texto
     assert "un guion o encabezado («Adjudicaciones del trimestre —») no sustituye al verbo" in texto
     assert "falla como «ambiguo»" in texto
-    assert "«Kimal BESS» vs «BESS Kimal»" in texto and "propón el alias `proyecto` en el informe" in texto
-    assert "(no edites `alias.csv`)" in texto
+    assert "«Kimal BESS» vs «BESS Kimal»" in texto and "agrega tú el alias `proyecto` a `datos/alias.csv`" in texto
+    assert "(no edites `alias.csv`)" not in texto
+    assert "`referencias/cruces-y-capacidades.md`, «Alias de proyecto»" in texto
+    ref = (SKILL.parent / "referencias" / "cruces-y-capacidades.md").read_text(encoding="utf-8")
+    ref = " ".join(ref.split())
+    alias = ref[ref.index("## Alias de proyecto"):ref.index("## En el PR")]
+    for frase in ("±15 %", "nombre paraguas", "nunca edites `datos/byd_interno.csv`",
+                  "ni agregues alias `titular` o `region`", "la persona dueña lo revise en el PR",
+                  "`verificar-datos`"):
+        assert frase in alias, frase
 
 
 def test_que_sin_dato_se_escriben_y_la_meta_de_cobertura_no_es_cuota():
@@ -325,6 +333,7 @@ def test_la_skill_describe_el_orden_de_pendientes_json():
     busca = texto[texto.index("## Cómo se busca"):texto.index("Cada consulta cuenta")]
     assert "en el orden en que vienen en `pendientes.json`" in busca
     assert "≥ 500 MWh" in busca
+    assert "todo pendiente En Operación, En Pruebas o En Construcción (sin importar el MWh)" in busca
 
 
 def test_la_skill_describe_el_fragmento_como_la_frase_completa():

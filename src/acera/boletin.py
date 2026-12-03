@@ -1,6 +1,6 @@
 """Matriz eléctrica del boletín mensual de ACERA: peso del BESS (Tabla 1) y potencia instalada (Tabla 3).
 
-El formato real del PDF aún no se ha visto: el parser trabaja sobre el texto de
+El parser (visto contra el PDF real de octubre 2026) trabaja sobre el texto de
 `pdftotext -layout`, tolera espacios, acentos y separadores de miles, y devuelve None en vez de
 adivinar cuando no encuentra el periodo o la fila BESS.
 """
@@ -50,10 +50,15 @@ def _fila_en_seccion(seccion: str) -> tuple[float, float] | None:
             continue
         resto = linea[m.end():]
         numeros = list(_NUMERO.finditer(resto))
-        # Exactamente GWh y %: con otra cantidad de cifras no se pueden identificar las columnas.
-        if len(numeros) != 2 or any(n.group().startswith("-") for n in numeros):
-            continue
-        if re.match(r"\s*%", resto[numeros[0].end():]):
+        # Dos formatos: solo GWh y %, o el de la Tabla 1 real (GWh, % y tres variaciones con %,
+        # que pueden ser negativas). Con otra cantidad de cifras no se identifican las columnas.
+        con_pct = [bool(re.match(r"\s*%", resto[n.end():])) for n in numeros]
+        if len(numeros) == 5:
+            if con_pct[0] or not all(con_pct[1:]) or numeros[0].group().startswith("-") \
+                    or numeros[1].group().startswith("-"):
+                continue
+            numeros = numeros[:2]
+        elif len(numeros) != 2 or any(n.group().startswith("-") for n in numeros) or con_pct[0]:
             continue
         gwh, pct = _a_float(numeros[0].group()), _a_float(numeros[1].group())
         if 0 < gwh <= MAX_GWH and 0 < pct <= 100:
