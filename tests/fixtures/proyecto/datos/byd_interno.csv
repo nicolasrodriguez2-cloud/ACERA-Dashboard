@@ -1,0 +1,4 @@
+proyecto,titular,rol,MWh_BYD,estado,nota
+Beta BESS,,proveedor_baterias,200,confirmado,MARCADOR-INTERNO-7f3a Beta
+Gamma BESS,Titular Gamma,proveedor_baterias,80,confirmado,MARCADOR-INTERNO-7f3a Gamma
+Proyecto Inexistente,,epc,,confirmado,MARCADOR-INTERNO-7f3a no está en el mapa

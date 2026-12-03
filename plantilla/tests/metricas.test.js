@@ -1,0 +1,216 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const M = require("../metricas.js");
+const { proyectos, estadosPorDefecto } = require("./fixtures.js");
+
+const defecto = () => M.filtrar(proyectos, { estados: estadosPorDefecto });
+const ids = (sel) => sel.map((p) => p.id);
+const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
+
+test("filtro por defecto reconcilia", () => {
+  const sel = defecto();
+  assert.deepEqual(ids(sel), [1, 2, 3, 4, 6, 7, 8, 9]);
+  assert.deepEqual(M.tarjetas(sel), { proyectos: 8, mwGeneracion: 400, mwAlm: 355, mwhAlm: 1000 });
+  // todos los estados reconcilian con la suma de las dos partes
+  const todos = M.filtrar(proyectos, { estados: ["En Operación", "En Pruebas", "En Construcción"] });
+  assert.deepEqual(M.tarjetas(todos), { proyectos: 9, mwGeneracion: 430, mwAlm: 435, mwhAlm: 1320 });
+  assert.deepEqual(ids(M.filtrar(proyectos, { estados: ["En Construcción"] })), [5]);
+});
+
+test("sin_dato en denominador, no en numerador", () => {
+  const c = M.cobertura(defecto(), "bateria");
+  assert.equal(c.mwhTotal, 1000); // incluye id 4 (sin_dato, 120) en el denominador
+  assert.equal(c.mwhConProveedor, 790); // 200+400+80+110: el id 4 no suma
+  cerca(c.pctMwh, 0.79);
+  // un proyecto cuyo bateria es null también cuenta en el denominador y no en el numerador
+  const sel = M.filtrar(proyectos, { estados: ["En Operación"], tecnologia: "BESS" }); // ids 3,4,9
+  const e = M.cobertura(sel, "epc"); // 3 sin MWh; 4 epc null (120); 9 sin_dato (110)
+  assert.equal(e.mwhTotal, 230);
+  assert.equal(e.mwhConProveedor, 0);
+  assert.equal(e.pctMwh, 0);
+});
+
+test("inferencia no entra al numerador", () => {
+  const e = M.cobertura(defecto(), "epc");
+  // id 2 (Sungrow, inferencia, 400 MWh) y id 8 (Acciona, inferencia, 90 MWh) quedan fuera
+  assert.equal(e.mwhConProveedor, 200);
+  assert.equal(e.mwhTotal, 1000);
+  cerca(e.pctMwh, 0.2);
+  assert.equal(e.proyectosConDato, 2); // ids 1 y 3
+  assert.equal(e.proyectosTotal, 7); // 1,2,3,4,7,8,9; el id 6 no tiene almacenamiento
+  // un dato interno sí cuenta (id 9, LG)
+  const b = M.cobertura(defecto(), "bateria");
+  assert.equal(b.proyectosConDato, 5);
+  assert.equal(b.proyectosTotal, 7);
+});
+
+test("proyectos con MW sin MWh se cuentan aparte", () => {
+  const c = M.cobertura(defecto(), "bateria");
+  assert.equal(c.sinMwh, 1); // id 3: mw_alm 20, sin MWh
+  assert.equal(c.mwhTotal, 1000); // no suma al denominador
+  // el id 6 no tiene almacenamiento: no es "sin MWh" ni cuenta en la cobertura de almacenamiento
+  assert.equal(M.cobertura([proyectos[5]], "bateria").sinMwh, 0);
+  assert.equal(M.cobertura([proyectos[5]], "epc").proyectosTotal, 0);
+});
+
+test("filtro vacío no produce NaN ni Infinity", () => {
+  const vacio = M.filtrar(proyectos, { estados: [] });
+  assert.deepEqual(vacio, []);
+  assert.deepEqual(M.tarjetas(vacio), { proyectos: 0, mwGeneracion: 0, mwAlm: 0, mwhAlm: 0 });
+  for (const campo of ["bateria", "epc", "bop"]) {
+    const c = M.cobertura(vacio, campo);
+    assert.deepEqual(c, { mwhConProveedor: 0, mwhTotal: 0, pctMwh: null, proyectosConDato: 0,
+      proyectosTotal: 0, sinMwh: 0 });
+    assert.equal(M.fmt(c.pctMwh), "—");
+    assert.equal(M.fmtPct(c.pctMwh), "—");
+  }
+  assert.deepEqual(M.porProveedor(vacio, "bateria"), []);
+  assert.deepEqual(M.pesoBYD(vacio), { mwhBYD: 0, pctSobreTotal: null, pctSobreIdentificado: null,
+    proyectosBYD: 0 });
+});
+
+test("pctBYD con dos denominadores", () => {
+  const p = M.pesoBYD(defecto());
+  // BYD: id 1 (200), id 2 (mwh_byd 100, no 400), id 3 (sin MWh: cuenta como proyecto, 0 MWh).
+  // id 4 es sin_dato: su mwh_byd viejo (120) se ignora; id 8 es inferencia.
+  assert.equal(p.mwhBYD, 300);
+  assert.equal(p.proyectosBYD, 3);
+  cerca(p.pctSobreTotal, 300 / 1000);
+  cerca(p.pctSobreIdentificado, 300 / 790);
+  assert.notEqual(p.pctSobreTotal, p.pctSobreIdentificado);
+  // dato interno en minúsculas ("byd"): cuenta como BYD
+  const e = M.pesoBYD([proyectos[4]]);
+  assert.deepEqual(e, { mwhBYD: 320, pctSobreTotal: 1, pctSobreIdentificado: 1, proyectosBYD: 1 });
+  // sin proveedor identificado: el denominador identificado es 0 -> null, nunca NaN
+  const sinId = M.pesoBYD([proyectos[3]]);
+  assert.deepEqual(sinId, { mwhBYD: 0, pctSobreTotal: 0, pctSobreIdentificado: null, proyectosBYD: 0 });
+  assert.equal(M.esBYD(proyectos[1]), true);
+  assert.equal(M.esBYD(proyectos[7]), false); // inferencia
+  assert.equal(M.esBYD(proyectos[3]), false); // sin_dato
+});
+
+test("porProveedor agrega solo identificados, desc por MWh", () => {
+  const r = M.porProveedor(defecto(), "bateria");
+  assert.deepEqual(r, [
+    { valor: "BYD", mwh: 600, mw: 150, proyectos: 2 }, // "BYD " y "BYD" se agrupan
+    { valor: "LG", mwh: 110, mw: 55, proyectos: 1 },
+    { valor: "Sungrow", mwh: 80, mw: 40, proyectos: 1 },
+  ]);
+  // la suma de la dona es el numerador de la cobertura
+  assert.equal(r.reduce((a, x) => a + x.mwh, 0), M.cobertura(defecto(), "bateria").mwhConProveedor);
+  assert.deepEqual(M.porProveedor(defecto(), "epc"), [{ valor: "Acciona", mwh: 200, mw: 50, proyectos: 1 }]);
+  assert.deepEqual(M.porProveedor(defecto(), "bop"), []);
+});
+
+test("filtrar: tecnología, solo almacenamiento y todos los filtros en AND", () => {
+  assert.deepEqual(ids(M.filtrar(proyectos, { estados: estadosPorDefecto, tecnologia: "BESS" })),
+    [2, 3, 4, 7, 9]);
+  assert.deepEqual(ids(M.filtrar(proyectos, { estados: estadosPorDefecto, soloAlmacenamiento: true })),
+    [1, 2, 3, 4, 7, 8, 9]); // sale el id 6 (eólico sin almacenamiento)
+  assert.deepEqual(ids(M.filtrar(proyectos, { estados: estadosPorDefecto, tecnologia: "Solar",
+    busqueda: "acciona" })), [1, 8]); // 8: Acciona inferido, también se busca
+});
+
+test("filtrar: búsqueda sin distinguir tildes ni mayúsculas", () => {
+  const f = (busqueda) => ids(M.filtrar(proyectos, { estados: ["En Operación", "En Pruebas", "En Construcción"], busqueda }));
+  assert.deepEqual(f("EPSILON"), [5]); // nombre
+  assert.deepEqual(f("nuble energia"), [8]); // titular
+  assert.deepEqual(f("region metropolitana"), [3]); // región
+  assert.deepEqual(f("acciona"), [1, 3, 6, 8]); // epc (incluye el inferido del id 8)
+  assert.deepEqual(f("lg"), [9]); // bateria
+  assert.deepEqual(f("   "), [1, 2, 3, 4, 5, 6, 7, 8, 9]); // vacía = sin filtro
+  assert.deepEqual(f("no existe"), []);
+});
+
+test("filtrar no muta la entrada", () => {
+  const copia = JSON.parse(JSON.stringify(proyectos));
+  const estados = ["En Operación"];
+  M.filtrar(proyectos, { estados, busqueda: "x", tecnologia: "BESS" });
+  M.tarjetas(proyectos); M.cobertura(proyectos, "bateria"); M.porProveedor(proyectos, "bateria");
+  M.pesoBYD(proyectos);
+  assert.deepEqual(proyectos, copia);
+  assert.deepEqual(estados, ["En Operación"]);
+  assert.notEqual(M.filtrar(proyectos, { estados: ["En Operación", "En Pruebas", "En Construcción"] }), proyectos);
+});
+
+test("formato: fmt, fmtPct y fmtNum", () => {
+  for (const v of [null, undefined, NaN, Infinity, -Infinity]) {
+    assert.equal(M.fmt(v), "—");
+    assert.equal(M.fmtPct(v), "—");
+    assert.equal(M.fmtNum(v), "—");
+  }
+  assert.equal(M.fmt(0), "0");
+  assert.equal(M.fmt(1234), "1.234");
+  assert.equal(M.fmtPct(0.123), "12,3 %");
+  assert.equal(M.fmtPct(0), "0,0 %");
+  assert.equal(M.fmtPct(1), "100,0 %");
+  assert.equal(M.fmtNum(1234567.891, 1), "1.234.567,9");
+  assert.equal(M.fmtNum(1234567.891), "1.234.568");
+  assert.equal(M.fmtNum(-1234.5, 1), "-1.234,5");
+  assert.equal(M.fmtNum(12.5, 2), "12,50");
+});
+
+test("un dato confirmado con valor vacío no cuenta como identificado (R30)", () => {
+  const base = { estado: "En Operación", tecnologia: "BESS", mw: 10, mw_alm: 10, epc: null, bop: null };
+  const vacio = (valor) => ({ valor, url: "https://x/y", tipo: "oficial", interno: false, estado: "confirmado", mwh_byd: null });
+  const sel = [
+    { ...base, id: 1, nombre: "Con CATL", mwh: 200, bateria: vacio("CATL") },
+    { ...base, id: 2, nombre: "Vacío", mwh: 400, bateria: vacio("") },
+    { ...base, id: 3, nombre: "Blancos", mwh: 100, bateria: vacio("   ") },
+    { ...base, id: 4, nombre: "Nulo", mwh: 50, bateria: vacio(null) },
+  ];
+  const c = M.cobertura(sel, "bateria");
+  assert.equal(c.mwhTotal, 750);
+  assert.equal(c.mwhConProveedor, 200); // como un sin_dato: denominador sí, numerador no
+  assert.equal(c.proyectosConDato, 1);
+  assert.deepEqual(M.porProveedor(sel, "bateria").map((g) => [g.valor, g.mwh]), [["CATL", 200]]);
+  // la cobertura y la suma de porProveedor coinciden
+  assert.equal(M.porProveedor(sel, "bateria").reduce((a, g) => a + g.mwh, 0), c.mwhConProveedor);
+  assert.equal(M.pesoBYD(sel).pctSobreIdentificado, 0);
+});
+
+// --- marca de capacidad corregida ---------------------------------------------------------------
+const corregido = (extra = {}) => ({ id: 1, mwh: 3010, mwh_mapa: 3.01, corregido: true,
+  fuente_url: "https://energia.example/reporte.pdf", tipo_fuente: "oficial", ...extra });
+
+test("notaCorreccion devuelve cadena vacía sin corrección", () => {
+  assert.equal(M.notaCorreccion({ id: 1, mwh: 3010, mwh_mapa: null, corregido: false }), "");
+  assert.equal(M.notaCorreccion({ id: 1, mwh: 3010 }), "");
+  assert.equal(M.notaCorreccion(null), "");
+  assert.equal(M.notaCorreccion(corregido({ corregido: false })), "");
+  assert.equal(M.notaCorreccion(corregido({ mwh_mapa: null })), ""); // sin valor del mapa no hay nota
+});
+
+test("notaCorreccion usa coma decimal y punto de miles", () => {
+  assert.equal(M.notaCorreccion(corregido()),
+    "Corregido: el mapa dice 3,01 MWh. Fuente (oficial): https://energia.example/reporte.pdf");
+  assert.match(M.notaCorreccion(corregido({ mwh_mapa: 1.334, mwh: 1334 })), /^Corregido: el mapa dice 1,334 MWh\./);
+  assert.match(M.notaCorreccion(corregido({ mwh_mapa: 1334, mwh: 1067.2 })), /^Corregido: el mapa dice 1\.334 MWh\./);
+  assert.match(M.notaCorreccion(corregido({ mwh_mapa: 100, mwh: 80 })), /^Corregido: el mapa dice 100 MWh\./); // no asume el factor
+});
+
+test("notaCorreccion no inyecta HTML ni acepta esquemas que no son http(s)", () => {
+  for (const malo of ["javascript:alert(1)", "data:text/html,<script>alert(1)</script>", "ftp://x/y",
+    "https://x.example/<script>alert(1)</script>", 'https://x.example/" onmouseover="alert(1)', "//x.example/a",
+    "https://x.example/a b", "", null, undefined, 42]) {
+    const nota = M.notaCorreccion(corregido({ fuente_url: malo }));
+    assert.equal(nota, "Corregido: el mapa dice 3,01 MWh.", `se coló ${malo}`);
+    assert.doesNotMatch(nota, /[<>"]|javascript:|script/);
+  }
+  assert.match(M.notaCorreccion(corregido({ fuente_url: "http://x.example/a?b=1&c=2" })), /Fuente \(oficial\): http:\/\/x\.example\/a\?b=1&c=2$/);
+  // la clase de fuente tampoco puede meter marcas
+  const nota = M.notaCorreccion(corregido({ tipo_fuente: "<b>x</b>" }));
+  assert.doesNotMatch(nota, /[<>]/);
+});
+
+test("la marca no cambia tarjetas, cobertura ni proveedores", () => {
+  const marcados = proyectos.map((p) => (p.id === 2 ? { ...p, corregido: true, mwh_mapa: 0.4,
+    fuente_url: "https://x.example/r", tipo_fuente: "oficial" } : p));
+  const sel = (ps) => M.filtrar(ps, { estados: estadosPorDefecto });
+  assert.deepEqual(M.tarjetas(sel(marcados)), M.tarjetas(sel(proyectos)));
+  assert.deepEqual(M.cobertura(sel(marcados), "bateria"), M.cobertura(sel(proyectos), "bateria"));
+  assert.deepEqual(M.porProveedor(sel(marcados), "bateria"), M.porProveedor(sel(proyectos), "bateria"));
+  assert.deepEqual(M.pesoBYD(sel(marcados)), M.pesoBYD(sel(proyectos)));
+  assert.deepEqual(M.tarjetas(sel(marcados)), { proyectos: 8, mwGeneracion: 400, mwAlm: 355, mwhAlm: 1000 });
+});

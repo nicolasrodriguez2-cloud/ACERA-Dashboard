@@ -1,0 +1,47 @@
+Tabla 2. Sistemas de almacenamiento en operación. Mes de octubre de 2026
+                                                                                                                                                                                                            Energía
+                                                                                                                                                                                              Capacidad
+    N      Nombre                                                  Titular                             Región                      Comuna                Sistema         Tecnología                         Almacenada
+                                                                                                                                                                                              MW neto
+                                                                                                                                                                                                            MWh
+     1     BESS Elena Fase I                                       Grenergy                            Antofagasta                 María Elena           SEN             BESS Ión-Litio               430            3.010
+     2     BESS Estela (Ex-BESS PFV Aurora Solar)                  Zelestra Energy                     Tarapacá                    Pozo Almonte          SEN             BESS Ión-Litio               187              935
+     3     BESS Lile                                               Engie                               Antofagasta                 Mejillones            SEN             BESS Ión-Litio               140              798
+                                                                                                                                                                         Total octubre 2026          757*           4.743*
+
+Tabla 3. Centrales de generación en pruebas. Mes de octubre de 2026 (1/2)
+                                                                                                                                              Capacidad
+ N    Nombre                                            Titular                         Región          Comuna         Sistema   Tecnología
+                                                                                                                                              MW neto
+ 1    Parque Fotovoltaico Cristales                     AES Chile                       Antofagasta     Antofagasta    SEN       Solar                    400
+      Parque Fotovoltaico y Almacenamiento Copiapó
+ 2    Energía Solar                                     Atlas                           Atacama         Copiapó        SEN       Solar                    330
+
+Tabla 4. Sistemas de almacenamiento en pruebas. Mes de octubre de 2026
+                                                                                                                                                                                 Energía
+                                                                                                                                                                  Capacidad
+ N      Nombre                                                   Titular                   Región               Comuna             Sistema   Tecnología                          Almacenada
+                                                                                                                                                                  MW neto
+                                                                                                                                                                                 MWh
+  1     BESS - Parque Fotovoltaico Cristales                     AES Andes                 Antofagasta          Antofagasta        SEN       BESS Ión-Litio               340           1.360
+  2     BESS - Parque Híbrido Pampas                             AES Andes                 Antofagasta          Taltal             SEN       BESS Ión-Litio               340           1.360
+                                                                 Empresa Consorcio Santa
+ 21     BESS Santa Marta
+                                                                 Marta                     Metropolitana        Talagante          SEN       BESS Ión-Litio                 10             50
+ 25     PSF BESS Las Violetas                                    PSF Las Violetas SpA      Metropolitana        Padre Hurtado      SEN       BESS Ión-Litio                  4             s/i
+
+Tabla 6. Sistemas de almacenamiento en construcción. Mes de octubre de 2026 (1/2)
+                                                                                                                                                                                                 Energía    Fecha
+                                                                                                                                                               Inversión        Capacidad
+    N       Nombre                                                  Titular                      Región          Comuna             Sistema   Tecnología                                         Almacenada estimada de
+                                                                                                                                                               USD MM           MW neto
+                                                                                                                                                                                                 MWh        interconexión
+     1     BESS San Juan                                            Planta Solar San Juan SpA Ñuble              Chillán            SEN       BESS Ión-Litio            10                9                45       oct-26
+           Sistema de Almacenamiento BESS Copihue
+    14
+           Nuevo                                                    Antuko Energy                Antofagasta     Calama             SEN       BESS Ión-Litio               22               20             80       dic-26
+           BESS - Parque Fotovoltaico Algarrobal 200
+    15
+           MW                                                       Grenergy                     Atacama         Vallenar           SEN       BESS Ión-Litio           274              200              1.300      ene-27
+    16     BESS Valle del Sol                                       Enel                         Antofagasta     María Elena        SEN       BESS Ión-Litio           125              150                600      ene-27
+

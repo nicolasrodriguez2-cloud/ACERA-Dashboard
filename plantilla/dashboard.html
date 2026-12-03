@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mercado BESS en Chile</title>
+<!--ESTILOS-->
+</head>
+<body>
+<div class="pagina">
+  <header class="cabecera">
+    <h1>Mercado BESS en Chile</h1>
+    <p class="subtitulo">Proyectos de generación y almacenamiento en baterías según el mapa de proyectos de ACERA.</p>
+  </header>
+  <!--AVISO-->
+
+  <section class="filtros" aria-labelledby="t-filtros">
+    <h2 id="t-filtros" class="sr-only">Filtros</h2>
+    <div class="fila-filtros">
+      <span class="rotulo-filtro" id="rot-estados">Estado</span>
+      <div id="estados" class="chips" role="group" aria-labelledby="rot-estados"></div>
+    </div>
+    <div class="fila-filtros" id="filtro-tecnologia" hidden>
+      <span class="rotulo-filtro">Tecnología</span>
+      <button type="button" class="chip chip-activo" id="quitar-tecnologia"></button>
+    </div>
+  </section>
+
+  <p id="vacio" class="vacio" role="status" hidden>No hay estados seleccionados: elige al menos uno para ver cifras.</p>
+
+  <section aria-labelledby="t-resumen">
+    <h2 id="t-resumen" class="sr-only">Resumen</h2>
+    <div id="tarjetas" class="tarjetas"></div>
+    <p id="nota-sin-mwh" class="nota"></p>
+  </section>
+
+  <div class="cuerpo">
+    <div class="graficos">
+      <section class="tarjeta-grafico" aria-labelledby="t-tecnologia">
+        <h2 id="t-tecnologia">Participación por tecnología</h2>
+        <p class="ayuda">MW de generación. Haz clic en una tecnología para filtrar; otro clic quita el filtro.</p>
+        <div id="dona-tecnologia" class="dona-con-leyenda"></div>
+      </section>
+      <section class="tarjeta-grafico" aria-labelledby="t-generadoras">
+        <h2 id="t-generadoras">Generadoras por capacidad</h2>
+        <p class="ayuda">Los 10 titulares con más MW de generación, por tecnología.</p>
+        <div id="generadoras"></div>
+      </section>
+      <section class="tarjeta-grafico" aria-labelledby="t-proveedores">
+        <h2 id="t-proveedores">Proveedores de baterías</h2>
+        <p class="ayuda" id="ayuda-proveedores"></p>
+        <div id="proveedores"></div>
+      </section>
+      <section class="tarjeta-grafico" aria-labelledby="t-epc">
+        <h2 id="t-epc">Constructoras EPC/BoP</h2>
+        <div class="chips" role="group" aria-label="Tipo de constructora" id="selector-constructora"></div>
+        <div id="epc"></div>
+      </section>
+    </div>
+    <aside class="lateral">
+      <section class="tarjeta-grafico" aria-labelledby="t-matriz">
+        <h2 id="t-matriz">Matriz eléctrica instalada</h2>
+        <div id="matriz"></div>
+      </section>
+      <section class="tarjeta-grafico panel-byd" aria-labelledby="t-byd">
+        <h2 id="t-byd">Panel BYD</h2>
+        <div id="panel-byd"></div>
+      </section>
+    </aside>
+  </div>
+
+  <section id="mapa-seccion" class="tarjeta-grafico" aria-labelledby="t-mapa" hidden>
+    <h2 id="t-mapa">Mapa de proyectos</h2>
+    <p class="ayuda">Ubicación referencial: el CSV de ACERA informa la región de cada proyecto, no sus coordenadas. Cada proyecto se coloca en un punto fijo dentro de su región, calculado a partir de su identificador. El área del círculo es proporcional a los MW del proyecto (generación o, si no la informa, almacenamiento).</p>
+    <div class="mapa-cuerpo">
+      <div class="mapa-columna">
+        <div id="mapa"></div>
+        <p class="nota">No se dibujan las islas oceánicas ni el territorio antártico.</p>
+      </div>
+      <div class="mapa-lateral">
+        <h3 id="t-mapa-regiones">MWh de almacenamiento por región</h3>
+        <div id="mapa-regiones"></div>
+        <div id="mapa-leyenda"></div>
+        <div id="mapa-tamanos" class="mapa-tamanos-caja"></div>
+        <p id="mapa-aviso" class="nota" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="tarjeta-grafico" aria-labelledby="t-tabla">
+    <h2 id="t-tabla">Proyectos</h2>
+    <div class="barra-tabla">
+      <label for="busqueda">Buscar en la tabla</label>
+      <input id="busqueda" type="search" placeholder="Proyecto, titular, región o proveedor" autocomplete="off">
+      <span id="conteo-tabla" class="nota" role="status"></span>
+    </div>
+    <div class="tabla-scroll">
+      <table id="tabla" class="tabla-proyectos">
+        <thead><tr>
+          <th scope="col">Proyecto</th><th scope="col">Estado</th><th scope="col">Tecnología</th>
+          <th scope="col" class="num">MW</th><th scope="col" class="num">MW almac.</th><th scope="col" class="num">MWh</th>
+          <th scope="col">Titular</th><th scope="col">Proveedor de baterías</th><th scope="col">EPC/BoP</th><th scope="col">Región</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p id="pie-tabla" class="nota" hidden>† Capacidad corregida respecto al mapa de ACERA; pasa el cursor para ver el valor original y la fuente.</p>
+    <button type="button" id="mostrar-mas" class="boton" hidden>Mostrar más</button>
+  </section>
+
+  <footer class="pie">
+    <p id="pie-fuente"></p>
+    <p id="pie-mapa" hidden></p>
+    <div id="leyenda-fuentes" class="leyenda-fuentes"></div>
+    <p>Las cifras sin fuente pública se dejan «sin dato»; nunca se estiman.</p>
+  </footer>
+</div>
+<div id="tooltip" class="tooltip" role="presentation" hidden></div>
+<!--DATOS-->
+<!--SCRIPTS-->
+</body>
+</html>

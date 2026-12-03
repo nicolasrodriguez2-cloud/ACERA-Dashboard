@@ -1,0 +1,6 @@
+id_proyecto,campo,valor,fuente_url,tipo_fuente,fecha,estado,revisar_desde,cita,fecha_fuente
+P0001,bateria,CATL,https://ejemplo.cl/alfa,oficial,2026-10-01,confirmado,,CATL suministra las baterías de Alfa BESS,2026-09-15
+P0001,epc,Acciona,https://ejemplo.cl/alfa-epc,empresa,2026-10-01,confirmado,,Acciona construirá Alfa BESS,2026-09-16
+P0002,bateria,BYD Energy Storage,https://ejemplo.cl/beta,prensa,2026-10-01,confirmado,,BYD Energy Storage entregará el sistema de Beta,2026-09-20
+P0006,bateria,Sungrow,https://ejemplo.cl/gamma,empresa,2026-10-01,confirmado,,Sungrow equipará Gamma BESS,2026-09-25
+P0008,bateria,,,,2026-10-01,sin_dato,2026-12-15,,

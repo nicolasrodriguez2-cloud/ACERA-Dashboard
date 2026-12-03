@@ -1,0 +1,8 @@
+{
+  "pais": "Chile",
+  "estados": ["En Operación", "En Pruebas", "En Construcción", "Aprobado", "En Calificación"],
+  "estados_por_defecto": ["En Operación", "En Pruebas"],
+  "umbral_mwh": 100,
+  "tolerancia": 0.15,
+  "dias_revision": 90
+}

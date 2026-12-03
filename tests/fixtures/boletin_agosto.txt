@@ -1,0 +1,26 @@
+Boletín Mensual del Sector Energético
+Asociación Chilena de Energías Renovables y Almacenamiento
+
+Contenido
+  Tabla 1: Generación de energía eléctrica SEN Ago-26 ............ 4
+  Tabla 2: Capacidad instalada SEN Ago-26 ...................... 5
+
+Tabla 1: Generación de energía eléctrica SEN Ago-26
+
+  Tecnología                         GWh        % del total
+  Solar fotovoltaica               2.145           27,6 %
+  Eólica                           1.230           15,8 %
+  Hidráulica                       1.310           16,9 %
+  Carbón                             980           12,6 %
+  Gas natural                      1.020           13,1 %
+  Biomasa y otras                    310            4,0 %
+  BESS                               562            7,2 %
+  Otras                              198            2,8 %
+  Total SEN                        7.755          100,0 %
+
+Fuente: Coordinador Eléctrico Nacional.
+
+Tabla 2: Capacidad instalada SEN Ago-26
+
+  Tecnología                         MW
+  BESS                             1.850

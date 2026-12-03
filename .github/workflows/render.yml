@@ -1,0 +1,97 @@
+# Rehace el HTML, pendientes.json y docs/resumen-pr.md cuando alguien (Claude, normalmente) hace
+# push a una rama datos/AAAA-MM, y deja el cuerpo del PR y el comentario "N pendientes por
+# investigar" al día con lo investigado. Solo reconstruye si cambió el hash de las entradas
+# (`render` lo decide). El commit de la Action usa GITHUB_TOKEN y no dispara otra corrida; la
+# marca `chore(auto):` es una guarda adicional. Nunca fusiona ni aprueba (lo vigila
+# tests/test_workflow.py).
+name: render
+
+on:
+  push:
+    branches:
+      - 'datos/**'
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    if: ${{ !startsWith(github.event.head_commit.message, 'chore(auto):') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: render-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      RAMA: ${{ github.ref_name }}
+    steps:
+      - id: rama
+        name: Validar el nombre de la rama (solo datos/AAAA-MM)
+        run: |
+          if printf '%s\n' "$RAMA" | grep -Eq '^datos/[0-9]{4}-[0-9]{2}$'; then
+            echo "valida=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "valida=false" >> "$GITHUB_OUTPUT"
+            echo "La rama no tiene la forma datos/AAAA-MM: no se hace nada."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.rama.outputs.valida == 'true'
+        with:
+          persist-credentials: true
+      - name: Descargar main en base/ (referencia de la comparación)
+        if: steps.rama.outputs.valida == 'true'
+        uses: actions/checkout@v4
+        with:
+          path: base
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        if: steps.rama.outputs.valida == 'true'
+        with:
+          python-version: '3.13'
+      - name: Instalar poppler-utils
+        if: steps.rama.outputs.valida == 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q poppler-utils
+      - name: Configurar git
+        if: steps.rama.outputs.valida == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "base/" >> .git/info/exclude
+      - name: Rehacer HTML, pendientes y resumen si cambiaron las entradas
+        if: steps.rama.outputs.valida == 'true'
+        run: |
+          if ! PYTHONPATH=src python3 -m acera.cli render --fecha "$(TZ=America/Santiago date +%F)" --base-diff base/estado --base-ids estado > "$RUNNER_TEMP/render.txt"; then
+            sed 's/::/: :/g' "$RUNNER_TEMP/render.txt"
+            exit 1
+          fi
+          sed 's/::/: :/g' "$RUNNER_TEMP/render.txt"
+      - name: Commit y push a la misma rama (sin force)
+        if: steps.rama.outputs.valida == 'true'
+        run: |
+          git add -A -- dashboard.html dashboard_sin_interno.html estado datos/matriz_energia.csv datos/matriz_potencia.csv datos/registro_ministerio.csv pendientes.json historial docs/resumen-pr.md
+          if git diff --cached --quiet; then
+            echo "Sin cambios que commitear."
+          else
+            git commit -q -m "chore(auto): rehacer dashboard"
+            git push origin "HEAD:refs/heads/$RAMA"
+          fi
+      - name: Actualizar el PR (cuerpo y comentario de pendientes) si ya existe
+        if: steps.rama.outputs.valida == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          PR="$(gh pr list --head "$RAMA" --base main --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$PR" ]; then
+            echo "Todavía no hay un PR abierto para la rama: nada que actualizar."
+            exit 0
+          fi
+          N="$(python3 -c 'import json; print(len(json.load(open("pendientes.json", encoding="utf-8"))))')"
+          gh pr edit "$PR" --body-file docs/resumen-pr.md
+          gh pr comment "$PR" --edit-last --create-if-none --body "$N pendientes por investigar"
