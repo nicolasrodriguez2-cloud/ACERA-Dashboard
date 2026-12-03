@@ -1,0 +1,146 @@
+url: https://www.wartsila.com/energy/learn-more/references/ipps/colbun
+via: firecrawl
+fecha_descarga: 2026-12-03
+sha256_texto: 43e792accc5ef17269de8a515233052393615d9817e75e88cfccf583d623c935
+
+[Home](https://www.wartsila.com/)
+
+[Energy](https://www.wartsila.com/energy)
+
+[Learn more](https://www.wartsila.com/energy/learn-more)
+
+[References](https://www.wartsila.com/energy/learn-more/references)
+
+[Independent power producers](https://www.wartsila.com/energy/learn-more/references/ipps)
+
+Colbun, Chile
+
+![Wärtsilä Energy Storage_Colbun_Reference Header](https://www.wartsila.com/images/default-source/energy/energy-storage-references/w%C3%A4rtsil%C3%A4-energy-storage_colbun_reference-header.tmb-1920x690.png?Culture=en&sfvrsn=57e35c42_1)
+
+Colbun
+
+
+Reference case
+
+# Energy storage solutions for accelerated decarbonisation
+
+**Stability and flexibility for one of the largest power generation companies in Chile**
+
+Wärtsilä is providing Colbun, one of the largest power generation companies in Chile, with an 8 MW / 32 MWh energy storage system to accelerate decarbonisation in the region. The battery system will be co-located with Colbun’s 230 MWp Diego De Almagro solar PV facility in the Atacama Desert, an area well-known for its solar radiation.
+
+As Colbun’s first energy storage system, the project will allow the power generation company to **integrate additional renewable energy capacity** and **achieve net-zero emissions**. This is also Wärtsilä’s first energy storage project in South America.
+
+**Increasing the value of the solar-plus-storage facility**
+
+By incorporating energy storage, Colbun can contribute to renewable energy intermittency, or fluctuations in power production, while capturing the full value of its growing portfolio of renewable energy sources.
+
+The Diego De Almagro storage facility includes Wärtsilä’s Quantum, a fully integrated, modular and compact energy storage system managed by Wärtsilä’s GEMS Digital Energy Platform.
+
+GEMS is a sophisticated energy management system that co-optimises the utilisation of the energy storage system and the solar PV facility. Through machine learning and data analytics, GEMS determines the most economical periods to dispatch energy to and from the energy storage system, increasing the value of both assets.
+
+|     |     |
+| --- | --- |
+| **Who** | Colbun |
+| **What** | 8 MW / 32 MWh |
+| **Where** | Atacama Desert, Chile |
+
+## This is what we achieved
+
+8
+
+MW of energy storage capacity
+
+32
+
+MWh of energy storage capacity
+
+> Chile has become a leader in renewable energy and the country has one of the most ambitious and economical decarbonisation plans in the world. We are excited to enter the Chilean market to assist Colbun and others to capitalise on the opportunity to realise a 100 percent carbon neutral energy system with market-leading energy storage technologies within the next few decades.
+
+## How we did it
+
+![Challenge icon](https://www.wartsila.com/images/default-source/energy/icons/72x72-black-no-background/circle-question-mark-default.svg?sfvrsn=cedd5442_2)
+
+### Challenge
+
+- Facilitate Colbun's carbon neutrality by 2050 goal
+- Reduce constraints on the transmission system from Colbun's new 230 MWp solar facility
+- Promote flexibility and ancillary services to provide grid stability as Chile's coal-powered plants are decommissioned over the next few decades
+
+![Solution icon](https://www.wartsila.com/images/default-source/energy/icons/72x72-black-no-background/person-light-bulb-default.svg?sfvrsn=ffed5442_2)
+
+### Solution
+
+- Integrated Colbun's first energy storage system for the power generation company's growing portfolio of solar energy assets
+- Optimised the solar-plus-storage facility with Wärtsilä's GEMS Digital Energy Platform, increasing the value of both assets
+
+![Benefit icon](https://www.wartsila.com/images/default-source/energy/icons/72x72-black-no-background/emoji-smile-default.svg?sfvrsn=b3d95442_2)
+
+### Benefit
+
+- Greater flexibility and network capacity for additional renewable energy integration
+- Reliable energy supply during peak periods for 80,000 households
+- Prevention of solar energy curtailment and revenue loss
+
+[Questions? Contact us](https://go.wartsila.com/l/251562/2020-12-13/2m8z6wp?CSC_page=/energy/learn-more/references/ipps/colbun)
+
+## The main details
+
+|     |     |
+| --- | --- |
+| **Customer** | Colbun |
+| **Site size** | 8 MW / 32 MWh |
+| **Site location** | Atacama Desert, Chile |
+| **Application(s)** | Renewables+ |
+| **Scope of services** | Engineering equipment delivery (EEQ) |
+| **Delivery** | 2022 |
+
+![Colbun Atacama Desert, Chile location map](https://www.wartsila.com/images/default-source/energy/energy-storage-references/colbun-atacama-desert-chile-location-map.tmb-tmb-960x54.png?Culture=en&sfvrsn=41005d42_2)
+
+## Would you like to know more?
+
+![](https://www.wartsila.com/images/default-source/energy/icons/72x72-black-no-background/document-pdf-default.svg?sfvrsn=6fdb5442_2)
+
+### Case study
+
+Read the [case study](https://www.wartsila.com/docs/default-source/energy-docs/energy-storage/project-spotlights/eb-eso-casestudy-amer-colbun.pdf?sfvrsn=a5ef1243_4) to get all the project details.
+
+![](https://www.wartsila.com/images/default-source/energy/icons/72x72-black-no-background/lens-default.svg?sfvrsn=ffd45442_2)
+
+### Energy storage
+
+Learn about who we are and what we do: [Wärtsilä Energy Storage](https://www.wartsila.com/energy/energy-storage).
+
+## Related solutions and services
+
+[![Wärtsilä Energy Storage - GEMS Digital Energy Platform](https://www.wartsila.com/images/default-source/energy/energy-storage-pages/w%C3%A4rtsil%C3%A4-energy-storage---gems-digital-energy-platform.tmb-448x262.png?Culture=en&sfvrsn=84b15c42_2)\\
+\\
+8 Jun 2025\\
+\\
+The GEMS platform\\
+\\
+Optimise your energy, future-proof your assets, and maximise revenue streams with our industry-leading software.](https://www.wartsila.com/energy/energy-storage/technology/gems-digital-energy-platform "The GEMS platform")
+
+[![Wärtsilä Energy Storage - Quantum BESS](https://www.wartsila.com/images/default-source/energy/energy-storage-pages/w%C3%A4rtsil%C3%A4-energy-storage---quantum-bess.tmb-448x262.png?Culture=en&sfvrsn=59b25c42_2)\\
+\\
+8 Jun 2025\\
+\\
+Quantum BESS\\
+\\
+Wärtsilä's advanced Quantum battery energy storage system (BESS) suite supports the transition to net-zero, ensuring reliable and balanced power.](https://www.wartsila.com/energy/energy-storage/technology/GridSolve-bess "GridSolve™ BESS portfolio")
+
+[Project press release](https://www.wartsila.com/media/news/30-11-2021-wartsila-enters-south-american-energy-storage-market-with-supply-of-8-mw-32-mwh-energy-storage-system-to-the-leading-chilean-power-generation-company-colbun-to-accelerate-decarbonisation-3015660)
+
+### Trusted partner to the best companies in the world
+
+[**See all Energy references →**](https://www.wartsila.com/energy/learn-more/references)
+
+Wärtsilä Energy Storage. Let's connect.
+
+[Contact us](https://go.wartsila.com/l/251562/2020-12-13/2m8z6wp)
+
+© 2026 Wärtsilä
+
+- [Privacy notice](https://www.wartsila.com/legal-privacy/privacy)
+- [Cookie notice](https://www.wartsila.com/legal-privacy/cookies)
+- [Terms of Use](https://www.wartsila.com/legal-privacy)
+- [Subscribe](https://www.wartsila.com/subscription-preferences)
