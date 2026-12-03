@@ -1607,7 +1607,7 @@ def test_deducido_cartera_falla():
 
 
 def test_deducido_titular_repetido_basta_una_aparicion():
-    nota = ("Inicio > " + TITULAR + " " + "relleno " * 600 + TITULAR
+    nota = ("Inicio > " + TITULAR + " " + "relleno " * 100 + TITULAR
             + " " + APERTURA)
     assert deducido(nota) == []
 
@@ -1676,3 +1676,38 @@ def test_verificar_datos_cli_con_deducido(raiz, capsys):
         escribir_proveedores(raiz, [fila(srv.url("/mal"), **f)])
         codigo, out, err = verificar(capsys, raiz)
     assert codigo == 1 and "cifras" in out
+
+
+def test_deducido_cartera_en_el_titular_antes_de_la_cita_falla():
+    titular = ("Metlen cierra 3 proyectos BESS: Clou Electronics suministrará las baterías del "
+               "sistema Granja Solar")
+    cita = "Clou Electronics suministrará las baterías del sistema Granja Solar"
+    nota = f"Menú {titular}. De 105 MW y 420 MWh."
+    fallos = deducido(nota, titular=titular, d=dato_d(cita=cita), palabras_cartera=["proyectos"])
+    assert any("cartera" in f for f in fallos), fallos
+
+
+def test_deducido_otro_proyecto_en_el_titular_antes_de_la_cita_falla():
+    titular = "Sol Norte y Granja Solar: Clou Electronics suministrará las baterías del sistema"
+    cita = "Clou Electronics suministrará las baterías del sistema"
+    nota = f"Menú {titular} de 105 MW y 420 MWh en Granja Solar."
+    fallos = deducido(nota, titular=titular, d=dato_d(cita=cita), conocidos=["sol norte"])
+    assert any("otro proyecto" in f for f in fallos), fallos
+
+
+def test_deducido_titular_demasiado_corto_falla():
+    fallos = deducido(titular="Energía")
+    assert any("titular demasiado corto" in f for f in fallos), fallos
+
+
+def test_deducido_sin_palabras_de_cartera_en_config_usa_la_lista_base():
+    cita = "Metlen firma contrato por 3 proyectos BESS con Clou Electronics baterías"
+    nota = f"Menú {cita} para Granja Solar, de 105 MW."
+    fallos = deducido(nota, titular=cita, d=dato_d(cita=cita), palabras_cartera=())
+    assert any("cartera" in f for f in fallos), fallos
+
+
+def test_deducido_titular_repetido_tarde_en_la_pagina_falla():
+    nota = "Menú " + "relleno " * 400 + TITULAR + " " + APERTURA
+    fallos = deducido(nota)
+    assert any("posición" in f for f in fallos), fallos

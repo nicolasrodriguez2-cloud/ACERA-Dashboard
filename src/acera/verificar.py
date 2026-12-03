@@ -55,7 +55,10 @@ CONTEXTO_CIFRAS = 300  # caracteres a cada lado de la cita que forman su ventana
 MIN_PALABRAS_CITA = 6
 MAX_CITA_DEDUCIDO = 400  # caracteres máximos de la cita de una fila deducido
 TRAS_TITULAR = 300  # la cita deducida empieza a lo más tan lejos del fin del titular
-ALCANCE_TITULAR = 2500  # la ventana deducida cae a lo más tan lejos del inicio del titular
+ALCANCE_TITULAR = 2500  # la ventana deducida cae dentro de los primeros caracteres del texto
+MIN_PALABRAS_TITULAR = 4
+CARTERA_BASE = ("cartera", "portafolio", "portfolio", "proyectos", "projects", "plantas",
+                "parques")  # si la configuración no las trae, la comprobación sigue activa
 MAX_CIFRAS_AVISO = 6  # cifras de la fuente que lista el aviso de cifras distintas
 
 _NUMERO = r"(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
@@ -290,9 +293,11 @@ def verificar_deducido(dato: Dato, texto_fuente: str, titular: str, reg: Registr
     MIN_PALABRAS_CITA palabras y MAX_CITA_DEDUCIDO caracteres; nombra al proveedor y habla del rol;
     la fuente tiene un titular detectable; la cita aparece empezando dentro del titular o a
     TRAS_TITULAR caracteres de su fin, con su ventana (`ventana` caracteres desde el inicio de la
-    cita) a ALCANCE_TITULAR del inicio del titular (se prueban todas las apariciones de ambos);
+    cita) dentro de los primeros ALCANCE_TITULAR caracteres del texto; el titular tiene al menos
+    MIN_PALABRAS_TITULAR palabras (se prueban todas las apariciones de ambos);
     el proyecto (nombre, alias, `nombres_extra`) está en esa ventana, sin vínculo titular + región;
-    ni la cita ni la ventana nombran otro proyecto de `conocidos` ni una de `palabras_cartera`;
+    ni el titular, la cita ni la ventana (todo desde el inicio del titular) nombran otro proyecto de
+    `conocidos` ni una de `palabras_cartera` (sin lista, CARTERA_BASE);
     las cifras de MW/MWh de la ventana no contradicen al CSV.
     """
     if (dato.id_proyecto, dato.fuente_url) in rechazos:
@@ -320,18 +325,21 @@ def verificar_deducido(dato: Dato, texto_fuente: str, titular: str, reg: Registr
 
     doc = Documento(texto_fuente)
     titulares = doc.buscar(titular, min_largo=1)
-    candidatas = [(ini, fin) for ini, fin in doc.buscar(dato.cita, min_largo=1)
-                  if any(ti <= ini <= tf + TRAS_TITULAR and ini + ventana - ti <= ALCANCE_TITULAR
-                         for ti, tf in titulares)]
+    if len(titular.split()) < MIN_PALABRAS_TITULAR:
+        return [*fallos, f"titular demasiado corto (menos de {MIN_PALABRAS_TITULAR} palabras): "
+                f"«{titular}»"]
+    candidatas = [(ti, ini, fin) for ini, fin in doc.buscar(dato.cita, min_largo=1)
+                  for ti, tf in titulares
+                  if ti <= ini <= tf + TRAS_TITULAR and ini + ventana <= ALCANCE_TITULAR]
     if not candidatas:
         return [*fallos, "la cita no aparece en la fuente empezando dentro del titular o a "
                 f"{TRAS_TITULAR} caracteres de su fin (posición del titular: «{titular}»)"]
 
-    cartera = [c for c in palabras_cartera if normalizar(c)]
+    cartera = [c for c in (tuple(palabras_cartera) or CARTERA_BASE) if normalizar(c)]
     de_cartera = [c for c in cartera if cita.menciona(c, min_largo=1)]
     pendientes: list[str] = []
-    for ini, fin in candidatas:
-        texto = texto_fuente[ini:max(fin, ini + ventana)]
+    for ti, ini, fin in candidatas:  # del inicio del titular al final de la ventana
+        texto = texto_fuente[ti:max(fin, ini + ventana)]
         dv = Documento(texto)
         en_ventana, otros_en_ventana = _nombres_en(dv, proyecto, otros)
         mal = []
