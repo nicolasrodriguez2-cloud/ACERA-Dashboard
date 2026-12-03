@@ -409,7 +409,7 @@
     if (sinId > 0) items.push({ nombre: "Sin identificar", color: "var(--sin-id)", cifra: `${fmt0(sinId)} MWh · ${M.fmtPct(sinId / c.mwhTotal)}` });
     fila.append(leyendaDona(items));
     cont.append(fila);
-    cont.append(el("p", { class: "nota-pie", text: "Las inferencias (≈) no cuentan; los «deducidos» (≈) sí cuentan, y los «sin dato público» tampoco." }));
+    cont.append(el("p", { class: "nota-pie", text: "Cuentan los datos confirmados y los «deducidos» (≈); no cuentan las inferencias (≈) ni los «sin dato público»." }));
     cont.append(tablaDatos("MWh por proveedor de baterías", ["Proveedor", "MWh", "Proyectos"],
       [...lista.map((g) => [g.valor, fmt0(g.mwh), fmt0(g.proyectos)]), ["Sin identificar", fmt0(sinId), SIN]]));
   }

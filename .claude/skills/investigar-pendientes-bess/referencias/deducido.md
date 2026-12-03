@@ -48,21 +48,23 @@ su cita y su URL. Si la dueña rechaza una (te lo dice en el PR o en el chat):
 ## Página propia del proveedor
 
 Muchas fichas de proyecto de un fabricante no nombran al proveedor en la frase porque la página
-entera es suya. `hosts_proveedor` de `config/pais.json` mapea host (sin `www.`) a proveedor
+entera es suya. `hosts_proveedor` de `config/pais.json` mapea host (sin `www.`; vale el host y sus
+subdominios) a proveedor
 (hoy: Sungrow, Fluence, Wärtsilä, Tesla). Una fila `confirmado`, `tipo_fuente` = `empresa`, campo
 `bateria`, con `fuente_url` en uno de esos hosts y `valor` = el proveedor de ese host:
 
 - **No** necesita nombrar al proveedor en la `cita`.
 - Sí debe nombrar el proyecto (nombre del mapa o alias `proyecto`), traer cifras de MW/MWh dentro
-  de ±15 % (obligatorias: no basta con que no contradigan), hablar de baterías o del sistema,
-  tener ≥ 6 palabras y no nombrar otro proyecto conocido.
+  de ±15 % (obligatorias; si UNA cifra de MW o MWh de la cita se aleja, la fila falla), hablar de
+  baterías o del sistema, tener ≥ 6 palabras y no nombrar otro proyecto conocido. Una cita que
+  solo habla de PCS / inversores (sin «battery», «batería», PowerTitan, celdas) no sirve.
 - Tú compruebas que la ubicación de la cita coincide con la región del mapa (`pendientes.json`):
   si difiere, o la cita no trae ubicación, la fila es `sin_dato`. La dueña lo revisa en el PR; el
   código no lo comprueba.
 - Nunca para `epc` ni `bop`.
 - Segundo verificador: no le preguntes quién suministra (la cita no lo dice y no ve la URL). Dale
-  la cita y los datos del proyecto, y pregunta exactamente: «¿El texto describe el sistema de
-  baterías de <proyecto>, de ~X MW / Y MWh?». Responde `no` o `sí`; el proveedor sale del host.
+  la cita y los datos del proyecto, y pregunta exactamente: «¿El texto describe las baterías
+  (no el PCS ni los inversores) de <proyecto>, de ~X MW / Y MWh?». Responde `no` o `sí`; el proveedor sale del host.
   Su `no` manda: `sin_dato`. La región la compruebas tú, como arriba.
 
 ## PDF

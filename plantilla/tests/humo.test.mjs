@@ -98,7 +98,7 @@ test("humo navegador", async (t) => {
     assert.match(ley, /deducido del titular de una nota; cuenta en la cobertura/);
     assert.match(ley, /inferido de otras fuentes; no cuenta en la cobertura/);
     const cuerpo = await texto(pagina);
-    assert.match(cuerpo, /Las inferencias \(≈\) no cuentan; los «deducidos» \(≈\) sí cuentan/);
+    assert.match(cuerpo, /Cuentan los datos confirmados y los «deducidos» \(≈\); no cuentan las inferencias \(≈\) ni los «sin dato público»/);
     assert.deepEqual(errores, []);
     await pagina.close();
   });

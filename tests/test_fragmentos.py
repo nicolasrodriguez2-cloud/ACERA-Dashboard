@@ -715,7 +715,7 @@ def test_apertura_sin_titular_en_el_texto_es_vacia():
 
 
 def test_cli_fragmentos_apertura_imprime_json(tmp_path, capsys):
-    nota = ("<html><head><title>Sitio</title></head><body><nav>menú</nav>"
+    nota = ("<html><head><title>Colbún ampliará su BESS en Atacama | Sitio</title></head><body><nav>menú</nav>"
             "<h1>Colbún ampliará su BESS en Atacama</h1>"
             "<p>La empresa usará baterías Hithium en el proyecto.</p></body></html>")
     with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/nota": html(nota),

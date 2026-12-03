@@ -67,7 +67,7 @@ Una fila `deducido` cuya nota no se pueda bajar da «no verificable», igual que
 
 ### PR y resumen (`docs/resumen-pr.md`, generado)
 
-Sección nueva «Deducidos del titular (revisar)»: id, proyecto, proveedor, URL, cita y ventana. La dueña puede rechazar uno con una línea en el PR; la fila se pasa a `sin_dato`.
+Sección nueva «Deducidos del titular (revisar)»: por fila, id y nombre del proyecto, campo, proveedor, URL y la cita (acortada a una línea). La ventana no se imprime: la dueña abre la URL para ver la bajada. La dueña puede rechazar uno con una línea en el PR; la fila se pasa a `sin_dato` y el par se anota en `datos/rechazos.csv`.
 
 ### Skill (`.claude/skills/investigar-pendientes-bess/`)
 
@@ -97,8 +97,8 @@ Al merge, Claude vuelve a pasar `fragmentos` por las URL ya halladas de los proy
 
 Muchas fichas de proyecto de un fabricante (p. ej. la lista «ongoing project» de Sungrow) no nombran al proveedor en la frase porque la página entera es suya. Regla:
 
-- `config/pais.json` gana `hosts_proveedor`: host (sin `www.`) → proveedor canónico. Valores iniciales: `sungrowpower.com` → Sungrow, `fluenceenergy.com` → Fluence, `wartsila.com` → Wärtsilä, `tesla.com` → Tesla (el constructor puede agregar más con la misma forma).
-- Una fila `confirmado`, `tipo_fuente` = `empresa`, campo `bateria`, cuyo `fuente_url` está en uno de esos hosts y cuyo `valor` es el proveedor de ese host, **no necesita nombrar al proveedor en la cita**. Sí debe: nombrar el proyecto (nombre del mapa o alias `proyecto`) en la cita, traer cifras MW/MWh dentro de ±15 % (obligatorias, no basta con que no contradigan), hablar de baterías o del sistema (vocabulario de `ROLES`), tener ≥ 6 palabras y no nombrar otro proyecto conocido.
+- `config/pais.json` gana `hosts_proveedor`: host (sin `www.`; se comparan el host y sus subdominios, no dominios parecidos) → proveedor canónico. Valores iniciales: `sungrowpower.com` → Sungrow, `fluenceenergy.com` → Fluence, `wartsila.com` → Wärtsilä, `tesla.com` → Tesla (el constructor puede agregar más con la misma forma).
+- Una fila `confirmado`, `tipo_fuente` = `empresa`, campo `bateria`, cuyo `fuente_url` está en uno de esos hosts y cuyo `valor` es el proveedor de ese host, **no necesita nombrar al proveedor en la cita**. Sí debe: nombrar el proyecto (nombre del mapa o alias `proyecto`) en la cita, traer cifras MW/MWh dentro de ±15 % (obligatorias; TODA cifra de MW o MWh de la cita debe caer dentro, no basta con que una coincida), hablar de baterías y no solo de PCS/inversores, hablar de baterías o del sistema (vocabulario de `ROLES`), tener ≥ 6 palabras y no nombrar otro proyecto conocido.
 - Que la ubicación de la cita coincida con la región del mapa lo comprueba Claude (y lo revisa la dueña en el PR): si difiere, la fila es `sin_dato`. No se verifica mecánicamente (mi decisión: no hay lista de regiones en `src/`).
 - No vale para `epc` ni para `bop`.
 

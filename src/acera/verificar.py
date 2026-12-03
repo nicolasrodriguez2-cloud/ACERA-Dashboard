@@ -43,7 +43,7 @@ from acera import capacidades, cruces
 from acera import registro as _registro
 from acera.capacidades import Correccion
 from acera.datos import (AvisoCifras, Dato, cargar_avisos, cargar_proveedores, cargar_rechazos,
-                         guardar_avisos)
+                         guardar_avisos, rechazado)
 from acera.entradas import ErrorDatos, o_error
 from acera.fragmentos import Documento
 from acera.fuentes import CopiaAlterada, leer_copia, ruta_copia
@@ -59,7 +59,7 @@ TRAS_TITULAR = 300  # la cita deducida empieza a lo más tan lejos del fin del t
 ALCANCE_TITULAR = 2500  # la ventana deducida cae dentro de los primeros caracteres del texto
 MIN_PALABRAS_TITULAR = 4
 CARTERA_BASE = ("cartera", "portafolio", "portfolio", "proyectos", "projects", "plantas",
-                "parques")  # si la configuración no las trae, la comprobación sigue activa
+                "parques", "sistemas", "systems", "iniciativas", "sites")  # si la configuración no las trae, la comprobación sigue activa
 MAX_CIFRAS_AVISO = 6  # cifras de la fuente que lista el aviso de cifras distintas
 
 _NUMERO = r"(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
@@ -107,15 +107,22 @@ def _cifras(texto: str) -> list[tuple[str, float]]:
 
 
 def cifras_coinciden(texto: str, mw: float | None, mwh: float | None,
-                     tolerancia: float = TOLERANCIA) -> bool | None:
+                     tolerancia: float = TOLERANCIA, *, todas: bool = False) -> bool | None:
     """None si el texto no trae cifras de MW/MWh; True si alguna cae dentro de ±`tolerancia` de
-    la del CSV (MW con MW, MWh con MWh); False si trae cifras y ninguna coincide."""
+    la del CSV (MW con MW, MWh con MWh); False si trae cifras y ninguna coincide. Con `todas`
+    (la cita misma), además falla si CUALQUIER cifra con referencia en el CSV se aleja más de
+    `tolerancia`: una cita no puede mezclar la cifra del proyecto con otra."""
     cifras = _cifras(texto)
     if not cifras:
         return None
     referencia = {"mw": mw, "mwh": mwh}
-    return any(referencia[u] and abs(v - referencia[u]) <= tolerancia * referencia[u] + 1e-9
-               for u, v in cifras)
+
+    def cerca(u: str, v: float) -> bool:
+        return bool(referencia[u]) and abs(v - referencia[u]) <= tolerancia * referencia[u] + 1e-9
+
+    if todas and any(referencia[u] and not cerca(u, v) for u, v in cifras):
+        return False
+    return any(cerca(u, v) for u, v in cifras)
 
 
 ROLES = {
@@ -189,19 +196,38 @@ def _habla_del_rol(cita: str, campo: str, ocultar: list[tuple[int, int]],
     return any(limpio.menciona(pista, min_largo=2) for pista in ROLES[campo])
 
 
+_PCS = ("pcs", "inversor", "inversores", "inverter", "inverters", "power conversion",
+        "conversion system", "sistema de conversion")
+_BATERIA = ("bateria", "baterias", "battery", "batteries", "powertitan", "celdas", "cells")
+
+
+def _habla_de_pcs(cita: str) -> bool:
+    doc = Documento(cita)
+    return any(doc.menciona(p, min_largo=2) for p in _PCS)
+
+
+def _habla_de_baterias(cita: str) -> bool:
+    doc = Documento(cita)
+    return any(doc.menciona(p, min_largo=2) for p in _BATERIA)
+
+
 def _ventana(texto: str, ini: int, fin: int) -> str:
     return texto[max(0, ini - CONTEXTO_CIFRAS):fin + CONTEXTO_CIFRAS]
 
 
 def proveedor_de_host(url: str, hosts: dict[str, str]) -> str | None:
-    """Proveedor dueño del host de `url` (minúsculas, sin `www.`, igualdad exacta); None si no
-    está en `hosts`. Un subdominio ajeno o un dominio parecido no cuentan."""
+    """Proveedor dueño del host de `url` (minúsculas, sin `www.`): el host es una clave de `hosts`
+    o un subdominio suyo (`es.sungrowpower.com`); None si no. Un dominio parecido no cuenta."""
     try:
         host = (urlsplit(url).hostname or "").lower()
     except ValueError:
         return None
     host = host[4:] if host.startswith("www.") else host
-    return {k.lower(): v for k, v in hosts.items()}.get(host)
+    for k, v in hosts.items():
+        k = k.lower()
+        if host == k or host.endswith("." + k):
+            return v
+    return None
 
 
 def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *,
@@ -258,7 +284,7 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
             fallos.append(f"página del proveedor: la cita debe nombrar al proyecto {reg.nombre}")
         if otros_en_cita and en_cita:
             fallos.append(f"la cita nombra otro proyecto: {otros_en_cita[0][0]}")
-        en_cifras = cifras_coinciden(dato.cita, reg.mw_alm, reg.mwh, tolerancia)
+        en_cifras = cifras_coinciden(dato.cita, reg.mw_alm, reg.mwh, tolerancia, todas=True)
         if en_cifras is None:
             fallos.append("cifras obligatorias: la cita de la página del proveedor debe traer "
                           "cifras de MW/MWh")
@@ -266,6 +292,9 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
             fallos.append(f"las cifras de la cita ({_texto_cifras(dato.cita)}) no coinciden "
                           f"(±{tolerancia:.0%}) con las del proyecto "
                           f"({reg.mw_alm or 'sin dato'} MW, {reg.mwh or 'sin dato'} MWh)")
+    if propia and _habla_de_pcs(dato.cita) and not _habla_de_baterias(dato.cita):
+        fallos.append("página del proveedor: la cita habla de PCS/inversores sin nombrar baterías "
+                      "(batería, PowerTitan, celdas); no confirma al proveedor de baterías")
     if dato.campo in ROLES and not _habla_del_rol(
             dato.cita, dato.campo,
             [*spans_proveedor, *en_cita, *(s for _, s in otros_en_cita)], cita):
@@ -332,7 +361,7 @@ def verificar_deducido(dato: Dato, texto_fuente: str, titular: str, reg: Registr
     `conocidos` ni una de `palabras_cartera` (sin lista, CARTERA_BASE);
     las cifras de MW/MWh de la ventana no contradicen al CSV.
     """
-    if (dato.id_proyecto, dato.fuente_url) in rechazos:
+    if rechazado(dato.id_proyecto, dato.fuente_url, rechazos):
         return ["la dueña rechazó este par (proyecto, fuente) en datos/rechazos.csv"]
     fallos = []
     if len(dato.cita.split()) < MIN_PALABRAS_CITA:
@@ -385,6 +414,11 @@ def verificar_deducido(dato: Dato, texto_fuente: str, titular: str, reg: Registr
         if hay:
             mal.append(f"titular de cartera: la cita o su ventana dicen «{hay[0]}»; una fila "
                        "deducido debe ser de un solo proyecto")
+        if not mal and cifras_coinciden(dato.cita, reg.mw_alm, reg.mwh, tolerancia,
+                                        todas=True) is False:
+            mal.append(f"las cifras de la cita ({_texto_cifras(dato.cita)}) no coinciden "
+                       f"(±{tolerancia:.0%}) con las del proyecto "
+                       f"({reg.mw_alm or 'sin dato'} MW, {reg.mwh or 'sin dato'} MWh)")
         if not mal and cifras_coinciden(texto, reg.mw_alm, reg.mwh, tolerancia) is False:
             mal.append(f"las cifras junto a la cita ({_texto_cifras(texto)}) no coinciden "
                        f"(±{tolerancia:.0%}) con las del proyecto "
@@ -551,10 +585,13 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: Text
     fallos: list[str] = []
     textos: dict[str, tuple[str | None, str, bool, str]] = {}  # url -> (texto, motivo, copia, titular)
     solo_copia = 0
+    finales: dict[str, str] = {}  # url -> URL final tras redirecciones (solo descargas en vivo)
 
     def texto_de(url: str) -> tuple[str | None, str, bool, str]:
         if url not in textos:
             descarga = sesion.descargar(url)
+            if descarga.texto is not None and descarga.url_final:
+                finales[url] = descarga.url_final
             textos[url] = (descarga.texto, descarga.motivo, False, descarga.titular)
             print(f"{'leída' if descarga.texto is not None else 'no se pudo leer'} {url}"
                   + ("" if descarga.texto is not None else f": {descarga.motivo}"), file=err)
@@ -577,7 +614,7 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: Text
             fallos.append(f"no verificable: {_etiqueta(d)}: inferencia (sin cita literal de una "
                           f"sola fuente); revisar a mano ({d.fuente_url})")
             continue
-        if d.tipo_fuente == "deducido" and (d.id_proyecto, d.fuente_url) in rechazos:
+        if d.tipo_fuente == "deducido" and rechazado(d.id_proyecto, d.fuente_url, rechazos):
             fallos.append(f"{_etiqueta(d)}: la dueña rechazó este par (proyecto, fuente) en "
                           f"datos/rechazos.csv ({d.fuente_url})")
             continue  # no se baja una fuente rechazada
@@ -589,7 +626,8 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: Text
         hermanos = titulares[(clave_titular(alias, reg.titular), reg.region)]
         de_cifras: list[str] | None = None if avisos is None else []
         hosts = config.get("hosts_proveedor")
-        del_host = proveedor_de_host(d.fuente_url, hosts) if isinstance(hosts, dict) else None
+        url_juzgada = finales.get(d.fuente_url) or d.fuente_url  # tras redirecciones
+        del_host = proveedor_de_host(url_juzgada, hosts) if isinstance(hosts, dict) else None
         if d.tipo_fuente == "deducido":
             ventana = config.get("ventana_deducido", 700)
             hallados = verificar_deducido(

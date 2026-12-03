@@ -15,6 +15,7 @@ import re
 import socket
 import subprocess
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -154,16 +155,33 @@ class _Titulos(HTMLParser):
             getattr(self, self._en).append(data)
 
 
+def _clave(texto: str) -> str:
+    return re.sub(r"[\W_]+", " ", unicodedata.normalize("NFKD", texto.casefold())
+                  .encode("ascii", "ignore").decode()).strip()
+
+
+def _sin_sitio(titulo: str) -> str:
+    """`titulo` sin un sufijo final " | Sitio" o " - Sitio" (también – y —)."""
+    m = list(re.finditer(r"\s+[|\-–—]\s+", titulo))
+    return titulo[:m[-1].start()].strip() or titulo if m else titulo
+
+
 def titular_de_html(html: str) -> str:
-    """Texto del primer `<h1>`; si no hay, el de `<title>`; espacios colapsados; "" si ninguno."""
+    """Titular de una página HTML, con espacios colapsados; "" si no tiene.
+
+    El primer `<h1>` solo vale si su texto normalizado está dentro de `<title>` (o al revés): un
+    `<h1>` que es el logo del sitio no es el titular. Si no coinciden, se usa `<title>` sin su
+    sufijo " | Sitio" / " - Sitio". Sin `<title>`, el `<h1>`; sin `<h1>`, el `<title>`."""
     p = _Titulos()
     p.feed(html)
     p.close()
-    for trozos in (p.h1, p.title):
-        texto = " ".join("".join(trozos or []).split())
-        if texto:
-            return texto
-    return ""
+    h1, titulo = ((" ".join("".join(t or []).split())) for t in (p.h1, p.title))
+    if h1 and titulo:
+        a, b = _clave(h1), _clave(_sin_sitio(titulo))
+        if a and b and (a in b or b in a):
+            return h1
+        return _sin_sitio(titulo)
+    return h1 or titulo
 
 
 def titular_de_markdown(texto: str) -> str:

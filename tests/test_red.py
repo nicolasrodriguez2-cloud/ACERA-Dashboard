@@ -580,15 +580,25 @@ def test_descarga_buena_no_es_por_robots():
 
 
 def test_titular_de_html_prefiere_h1_y_cae_en_title():
-    con_h1 = ("<html><head><title>Sitio | Nota</title></head><body>"
+    con_h1 = ("<html><head><title>Transelec y Clou firman acuerdo | Sitio</title></head><body>"
               "<h1>Transelec  y <em>Clou</em>\n firman acuerdo</h1></body></html>")
     assert titular_de_html(con_h1) == "Transelec y Clou firman acuerdo"
     assert titular_de_html("<title>Sitio |\n Nota</title><p>x</p>") == "Sitio | Nota"
     assert titular_de_html("<p>sin titular</p>") == ""
 
 
+def test_titular_de_html_ignora_h1_de_logo():
+    html = ("<html><head><title>Clou suministrará baterías a Colbún | Diario Energía</title></head>"
+            "<body><header><h1>Diario Energía</h1></header>"
+            "<h2>Clou suministrará baterías a Colbún</h2></body></html>")
+    assert titular_de_html(html) == "Clou suministrará baterías a Colbún"
+    otro = ("<title>Clou suministrará baterías a Colbún - Diario</title>"
+            "<h1>Clou suministrará baterías a Colbún</h1>")
+    assert titular_de_html(otro) == "Clou suministrará baterías a Colbún"
+
+
 def test_descarga_trae_titular():
-    pagina = ("<html><head><title>Sitio | Nota</title></head><body>"
+    pagina = ("<html><head><title>Transelec y Clou firman acuerdo | Sitio</title></head><body>"
               "<h1>Transelec y Clou firman acuerdo</h1><p>texto</p></body></html>")
     with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/p": html(pagina),
                    "/t": html("# Titular\ncuerpo", "text/plain")}) as srv:

@@ -9,7 +9,7 @@
   "tope_busquedas": 600,
   "tope_copias_mes": 30,
   "ventana_deducido": 700,
-  "palabras_cartera": ["cartera", "portafolio", "portfolio", "proyectos", "projects", "plantas", "parques"],
+  "palabras_cartera": ["cartera", "portafolio", "portfolio", "proyectos", "projects", "plantas", "parques", "sistemas", "systems", "iniciativas", "sites"],
   "duracion_min": 0.5,
   "duracion_max": 12,
   "duracion_sospecha_min": 0.25,

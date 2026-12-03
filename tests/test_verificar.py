@@ -1725,7 +1725,7 @@ CITA_LILE_SIN_CIFRAS = ("BESS Lile The project uses the PowerTitan 2.0 battery s
 URL_SUNGROW = "https://www.sungrowpower.com/ongoing-projects"
 
 
-def _verificar_lile(cita=CITA_LILE, host="Sungrow", conocidos=(), mwh=798.0, mw_alm=140.0, **kw):
+def _verificar_lile(cita=CITA_LILE, host="Sungrow", conocidos=(), mwh=798.0, mw_alm=200.0, **kw):
     reg = registro(nombre="BESS Lile", mwh=mwh, mw_alm=mw_alm, titular="Lile SpA",
                    titular_norm="lile")
     d = dato(valor="Sungrow", tipo_fuente="empresa", fuente_url=URL_SUNGROW, cita=cita)
@@ -1787,6 +1787,11 @@ def test_pagina_del_proveedor_exige_hablar_de_baterias():
     assert any("rol" in f for f in fallos)
 
 
+def test_proveedor_de_host_acepta_subdominios():
+    assert proveedor_de_host("https://es.sungrowpower.com/x", HOSTS) == "Sungrow"
+    assert proveedor_de_host("https://www.latam.fluenceenergy.com/x", HOSTS) == "Fluence"
+
+
 def test_proveedor_de_host_normaliza_www_y_mayusculas():
     assert proveedor_de_host("https://www.SungrowPower.com/x", HOSTS) == "Sungrow"
     assert proveedor_de_host("https://sungrowpower.com/x", HOSTS) == "Sungrow"
@@ -1796,6 +1801,66 @@ def test_proveedor_de_host_normaliza_www_y_mayusculas():
 @pytest.mark.parametrize("url", [
     "https://evilsungrowpower.com/x", "https://sungrowpower.com.evil.org/x",
     "https://evil.org/sungrowpower.com", "https://sungrowpower.com@evil.org/x",
-    "https://es.sungrowpower.com/x", "", "no es url"])
+    "", "no es url"])
 def test_proveedor_de_host_rechaza_parecidos(url):
     assert proveedor_de_host(url, HOSTS) is None
+
+
+# --- ronda de revisión final ----------------------------------------------------------------------
+
+def _sungrow(cita, mw=100.0, mwh=400.0):
+    reg = registro(mw_alm=mw, mwh=mwh)
+    d = dato(valor="Sungrow", tipo_fuente="empresa", fuente_url=URL_SUNGROW, cita=cita)
+    return verificar_fila(d, "Intro. " + cita + " Fin.", reg, Alias({}), proveedor_del_host="Sungrow")
+
+
+def test_pagina_del_proveedor_falla_si_una_cifra_de_la_cita_esta_lejos():
+    cita = "Kimal BESS battery energy storage system, 100MW/800MWh, Antofagasta"
+    fallos = _sungrow(cita)
+    assert any("cifras de la cita" in f for f in fallos), fallos
+
+
+def test_pagina_del_proveedor_con_cifras_todas_cerca_pasa():
+    assert _sungrow("Kimal BESS battery energy storage system, 100MW/400MWh, Antofagasta") == []
+
+
+@pytest.mark.parametrize("cita", [
+    "Sungrow 1500V PCS solution for Kimal BESS, 100MW/400MWh energy storage project",
+    "Sungrow inverter solution for Kimal BESS, 100MW/400MWh energy storage system"])
+def test_pagina_del_proveedor_con_pcs_sin_baterias_falla(cita):
+    fallos = _sungrow(cita)
+    assert any("PCS" in f for f in fallos), fallos
+
+
+def test_pagina_del_proveedor_con_pcs_y_bateria_pasa():
+    assert _sungrow("Kimal BESS PCS and battery energy storage system, 100MW/400MWh") == []
+
+
+def test_deducido_cifra_de_la_cita_lejana_falla_aunque_la_ventana_coincida():
+    cita = "Clou Electronics suministrará baterías de 900 MWh a Colbún"
+    nota = f"Menú {cita}. La planta Kimal BESS de 100 MW, en Antofagasta."
+    d = dato_d(cita=cita)
+    fallos = verificar_deducido(d, nota, cita, registro(), ALIAS, nombres_extra=["Kimal BESS"],
+                                palabras_cartera=CARTERA)
+    assert any("cifras de la cita" in f for f in fallos), fallos
+
+
+def test_deducido_rechazo_compara_urls_normalizadas():
+    fallos = deducido(d=dato_d(fuente_url="https://x.cl/nota/?utm_source=a"),
+                      rechazos={("P0001", "https://X.cl/nota/")})
+    assert fallos and "rechaz" in fallos[0]
+
+
+def test_url_normalizada():
+    from acera.datos import url_normalizada
+    assert (url_normalizada("HTTP://www.X.cl/nota/?utm_source=a&id=2#f")
+            == url_normalizada("https://x.cl/nota?id=2") == "x.cl/nota?id=2")
+
+
+def test_deducido_palabras_nuevas_de_cartera_fallan():
+    cita = ("Clou Electronics suministrará baterías para tres sistemas de almacenamiento de "
+            "Colbún. Entre ellos destaca Kimal BESS.")
+    nota = f"Menú {cita} Antofagasta."
+    fallos = verificar_deducido(dato_d(cita=cita), nota, cita, registro(), ALIAS,
+                                nombres_extra=["Kimal BESS"], palabras_cartera=())
+    assert any("cartera" in f for f in fallos), fallos

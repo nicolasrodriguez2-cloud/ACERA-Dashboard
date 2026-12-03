@@ -541,7 +541,7 @@ def test_correcciones_de_la_revision_del_deducido():
                  "Me paso un poco del tope", "Lo dejo para revisión humana"):
         assert fila in ctx, fila
     ref = " ".join(REF_DEDUCIDO.read_text(encoding="utf-8").split())
-    assert "¿El texto describe el sistema de baterías de <proyecto>" in ref
+    assert "¿El texto describe las baterías (no el PCS ni los inversores) de <proyecto>" in ref
     assert "≤ 400 caracteres" in ref and "700 caracteres" in ref
     assert "copia archivada" in ref and "`# `" in ref
     readme = (REPO / "README.md").read_text(encoding="utf-8")

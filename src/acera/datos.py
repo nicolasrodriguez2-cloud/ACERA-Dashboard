@@ -6,6 +6,7 @@ import tempfile
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from acera.identidad import Registro, leer_estado
 from acera.normalizar import Alias, normalizar
@@ -96,8 +97,38 @@ def cargar_proveedores(ruta: Path) -> list[Dato]:
     return datos
 
 
+_PARAMETROS_SEGUIMIENTO = ("utm_", "mc_", "pk_", "hsa_")
+_SEGUIMIENTO = {"fbclid", "gclid", "dclid", "msclkid", "igshid", "yclid", "_ga", "ref_src"}
+
+
+def url_normalizada(url: str) -> str:
+    """URL para comparar: sin esquema, host en minúsculas y sin `www.`, sin fragmento, sin
+    parámetros de seguimiento (utm_*, fbclid...) y sin barra final."""
+    url = (url or "").strip()
+    try:
+        partes = urlsplit(url if "//" in url else "//" + url)
+        host = (partes.hostname or "").lower()
+        puerto = f":{partes.port}" if partes.port else ""
+    except ValueError:
+        return url.lower()
+    host = host[4:] if host.startswith("www.") else host
+    consulta = "&".join(
+        p for p in partes.query.split("&")
+        if p and not p.split("=")[0].lower().startswith(_PARAMETROS_SEGUIMIENTO)
+        and p.split("=")[0].lower() not in _SEGUIMIENTO)
+    ruta = partes.path.rstrip("/")
+    return host + puerto + ruta + ("?" + consulta if consulta else "")
+
+
+def rechazado(id_proyecto: str, url: str, rechazos) -> bool:
+    """¿El par (id_proyecto, url) está en `rechazos`, comparando las URL normalizadas?"""
+    clave = (id_proyecto, url_normalizada(url))
+    return any((i, url_normalizada(u)) == clave for i, u in rechazos)
+
+
 def cargar_rechazos(raiz: Path) -> set[tuple[str, str]]:
-    """Pares (id_proyecto, fuente_url) rechazados por la persona dueña; archivo ausente = vacío."""
+    """Pares (id_proyecto, fuente_url) rechazados por la persona dueña; archivo ausente = vacío.
+    Se comparan con `rechazado` (URL normalizadas)."""
     ruta = Path(raiz) / ARCHIVO_RECHAZOS
     if not ruta.is_file():
         return set()
@@ -178,8 +209,8 @@ def resolver(datos: list[Dato],
              con_interno: bool) -> tuple[dict[tuple[str, str], Dato], list[dict]]:
     """Un dato vigente por (id_proyecto, campo) y las discrepancias entre fuentes.
 
-    Gana la mayor clase (interno solo con con_interno=True, luego oficial > empresa > prensa
-    > inferencia); a igual clase, la fuente más reciente (fecha_fuente, luego fecha, luego la
+    Gana la mayor clase (interno solo con con_interno=True, luego oficial > empresa > prensa >
+    deducido > inferencia); a igual clase, la fuente más reciente (fecha_fuente, luego fecha, luego la
     última fila). Un confirmado siempre gana a un sin_dato; si solo hay sin_dato, queda el más
     reciente. Sin con_interno las filas internas se ignoran por completo. Cada discrepancia es
     {id_proyecto, campo, ganador: Dato, otros: [Dato con otro valor], urls: [ganador primero]}.
