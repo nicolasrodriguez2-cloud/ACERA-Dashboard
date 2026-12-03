@@ -54,7 +54,7 @@
   // pero no MWh se cuentan en `sinMwh` y no suman MWh. Los sin almacenamiento no participan.
   function cobertura(sel, campo) {
     const c = { mwhConProveedor: 0, mwhTotal: 0, pctMwh: null, proyectosConDato: 0,
-      proyectosTotal: 0, sinMwh: 0 };
+      proyectosTotal: 0, sinMwh: 0, mwhDeducido: 0 };
     for (const p of sel) {
       if (!tieneAlmacenamiento(p)) continue;
       c.proyectosTotal += 1;
@@ -63,6 +63,7 @@
       if (positivo(p.mwh)) {
         c.mwhTotal += p.mwh;
         if (ok) c.mwhConProveedor += p.mwh;
+        if (ok && p[campo].tipo === "deducido") c.mwhDeducido += p.mwh; // ya incluido en mwhConProveedor
       } else {
         c.sinMwh += 1;
       }

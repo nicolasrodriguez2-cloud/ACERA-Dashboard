@@ -376,6 +376,9 @@
       el("span", { class: "pct", text: M.fmtPct(c.pctMwh) }),
       el("span", { class: "texto", text: "del MWh con proveedor identificado (cobertura)" })));
     cont.append(el("p", { class: "nota", text: textoCobertura(c, "proveedor") }));
+    if (c.mwhDeducido > 0) {
+      cont.append(el("p", { class: "nota", text: `de los cuales ${fmt0(c.mwhDeducido)} MWh deducidos del titular (≈)` }));
+    }
     if (datos.con_interno) {
       const mwhInterno = M.cobertura(sel.filter((p) => p.bateria && p.bateria.interno), "bateria").mwhConProveedor;
       if (mwhInterno > 0) {
@@ -405,7 +408,7 @@
     if (sinId > 0) items.push({ nombre: "Sin identificar", color: "var(--sin-id)", cifra: `${fmt0(sinId)} MWh · ${M.fmtPct(sinId / c.mwhTotal)}` });
     fila.append(leyendaDona(items));
     cont.append(fila);
-    cont.append(el("p", { class: "nota-pie", text: "Las inferencias (≈) y los «sin dato público» no cuentan como identificados." }));
+    cont.append(el("p", { class: "nota-pie", text: "Las inferencias (≈) no cuentan; los «deducidos» (≈) sí cuentan, y los «sin dato público» tampoco." }));
     cont.append(tablaDatos("MWh por proveedor de baterías", ["Proveedor", "MWh", "Proyectos"],
       [...lista.map((g) => [g.valor, fmt0(g.mwh), fmt0(g.proyectos)]), ["Sin identificar", fmt0(sinId), SIN]]));
   }
@@ -594,6 +597,7 @@
     if (datos.matriz) fuentes.push("boletín mensual de ACERA");
     $("pie-fuente").textContent = `Datos generados el ${String(datos.generado).split("-").reverse().join("-")} · Fuente: ${fuentes.join("; ")}.`;
     const clases = [["oficial", "documento oficial"], ["empresa", "sitio o comunicado de la empresa"], ["prensa", "prensa"],
+      ["deducido", "deducido del titular de una nota; cuenta en la cobertura"],
       ["inferencia", "deducido de fuentes; no cuenta en la cobertura"]];
     if (datos.con_interno) clases.push(["interno", "dato interno de BYD, no público"]);
     const cont = vaciar($("leyenda-fuentes"));
