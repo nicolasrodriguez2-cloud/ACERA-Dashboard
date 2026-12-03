@@ -9,7 +9,8 @@ import pytest
 from servidor_local import Servidor, html
 
 from acera import red
-from acera.red import AGENTE, Descarga, Sesion, descargar, permitido
+from acera.red import (AGENTE, Descarga, Sesion, descargar, permitido, titular_de_html,
+                       titular_de_markdown)
 
 ROBOTS_ABIERTO = (404, {}, b"")
 
@@ -571,3 +572,29 @@ def test_redireccion_a_una_url_que_robots_prohibe_es_por_robots():
 def test_descarga_buena_no_es_por_robots():
     d, _, _ = por_robots({"/robots.txt": ROBOTS_ABIERTO, "/n": html("<p>hola</p>")})
     assert d.texto == "hola" and d.por_robots is False
+
+
+# --- titular de la página ----------------------------------------------------------
+
+
+def test_titular_de_html_prefiere_h1_y_cae_en_title():
+    con_h1 = ("<html><head><title>Sitio | Nota</title></head><body>"
+              "<h1>Transelec  y <em>Clou</em>\n firman acuerdo</h1></body></html>")
+    assert titular_de_html(con_h1) == "Transelec y Clou firman acuerdo"
+    assert titular_de_html("<title>Sitio |\n Nota</title><p>x</p>") == "Sitio | Nota"
+    assert titular_de_html("<p>sin titular</p>") == ""
+
+
+def test_descarga_trae_titular():
+    pagina = ("<html><head><title>Sitio | Nota</title></head><body>"
+              "<h1>Transelec y Clou firman acuerdo</h1><p>texto</p></body></html>")
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/p": html(pagina),
+                   "/t": html("# Titular\ncuerpo", "text/plain")}) as srv:
+        s = sesion()
+        assert s.descargar(srv.url("/p")).titular == "Transelec y Clou firman acuerdo"
+        assert s.descargar(srv.url("/t")).titular == ""
+
+
+def test_titular_de_markdown():
+    assert titular_de_markdown("intro\n# Titular\ncuerpo") == "Titular"
+    assert titular_de_markdown("intro\n## Sub\n#sin espacio") == ""

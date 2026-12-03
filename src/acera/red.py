@@ -48,6 +48,7 @@ class Descarga:
     # del host. Es la única causa que habilita una copia archivada (`fuentes.py`): un 401/403/429
     # de la página, un error de red, un 404 o 5xx, o un tipo no soportado nunca la activan.
     por_robots: bool = False
+    titular: str = ""  # <h1> (o <title>) de una página HTML; "" si no es HTML o no lo tiene
 
 
 def permitido(url: str, agente: str, robots_txt: str) -> bool:
@@ -122,6 +123,52 @@ def html_a_texto(html: str) -> str:
     extractor.feed(html)
     extractor.close()
     return " ".join("".join(extractor.trozos).split())
+
+
+class _Titulos(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.h1: list[str] | None = None
+        self.title: list[str] | None = None
+        self._en: str | None = None
+        self._ocultos = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "noscript"):
+            self._ocultos += 1
+        elif tag in ("h1", "title") and self._en is None and getattr(self, tag) is None:
+            self._en = tag
+            setattr(self, tag, [])
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "noscript"):
+            self._ocultos = max(0, self._ocultos - 1)
+        elif tag == self._en:
+            self._en = None
+
+    def handle_data(self, data):
+        if self._en and not self._ocultos:
+            getattr(self, self._en).append(data)
+
+
+def titular_de_html(html: str) -> str:
+    """Texto del primer `<h1>`; si no hay, el de `<title>`; espacios colapsados; "" si ninguno."""
+    p = _Titulos()
+    p.feed(html)
+    p.close()
+    for trozos in (p.h1, p.title):
+        texto = " ".join("".join(trozos or []).split())
+        if texto:
+            return texto
+    return ""
+
+
+def titular_de_markdown(texto: str) -> str:
+    """Primera línea que empieza con `# `, sin el prefijo; "" si no hay."""
+    for linea in texto.splitlines():
+        if linea.startswith("# "):
+            return linea[2:].strip()
+    return ""
 
 
 def _decodificar(cuerpo: bytes, content_type: str) -> str:
@@ -337,8 +384,10 @@ def _contenido(estado: int, cab: dict[str, str], cuerpo: bytes, url: str) -> Des
                         f"tipo no soportado: {tipo or 'sin Content-Type'}", url)
     truncado = len(cuerpo) > MAX_BYTES
     texto = _decodificar(cuerpo[:MAX_BYTES], content_type)
+    titular = "" if tipo == "text/plain" else titular_de_html(texto)
     texto = " ".join(texto.split()) if tipo == "text/plain" else html_a_texto(texto)
-    return Descarga(estado, texto, False, "truncado a 2 MB" if truncado else "", url)
+    return Descarga(estado, texto, False, "truncado a 2 MB" if truncado else "", url,
+                    titular=titular)
 
 
 def descargar(url: str, sesion: Sesion | None = None, *, permitir_local: bool = False,
