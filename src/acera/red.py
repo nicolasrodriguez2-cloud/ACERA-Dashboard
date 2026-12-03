@@ -5,7 +5,7 @@ nunca hacia direcciones locales, privadas o reservadas; se lee `robots.txt` una 
 (si no se puede leer, no se baja nada de ese host); ante 401/403/429 se para sin reintentar y no
 se vuelve a pedir nada a ese host; un intento por URL; al menos 1 s entre peticiones al mismo
 host (o el `Crawl-delay` de su robots.txt si es mayor, con tope de 30 s); timeout de 15 s;
-máximo 2 MB; solo texto. Nunca se evade un bloqueo. La pausa y la parada se llevan por
+máximo 2 MB (10 MB para PDF, leído con pdftotext); solo texto. Nunca se evade un bloqueo. La pausa y la parada se llevan por
 (host sin punto final, puerto efectivo), no por el texto de la URL.
 """
 import codecs
@@ -13,6 +13,7 @@ import http.client
 import ipaddress
 import re
 import socket
+import subprocess
 import time
 import urllib.error
 import urllib.request
@@ -25,9 +26,11 @@ from urllib.parse import urljoin, urlsplit
 AGENTE = "ACERA-Dashboard/1.0 (investigación de mercado BESS)"
 TIMEOUT = 15
 MAX_BYTES = 2 * 1024 * 1024
+MAX_BYTES_PDF = 10 * 1024 * 1024  # solo para application/pdf
 MAX_REDIRECCIONES = 3
 PAUSA_MIN = 1.0
 PAUSA_MAX = 30.0  # tope del Crawl-delay de robots.txt: no bloquea la corrida
+TIPO_PDF = "application/pdf"
 TIPOS_ACEPTADOS = ("text/html", "text/plain", "application/xhtml+xml")
 BLOQUEOS = (401, 403, 429)
 REDIRECCIONES = (301, 302, 303, 307, 308)
@@ -269,7 +272,9 @@ class Sesion:
         req = urllib.request.Request(url, headers={"User-Agent": AGENTE}, method="GET")
         try:
             with self._opener.open(req, timeout=TIMEOUT) as r:
-                return r.status, _minusculas(r.headers), r.read(MAX_BYTES + 1)
+                cab = _minusculas(r.headers)
+                limite = MAX_BYTES_PDF if _tipo(cab) == TIPO_PDF else MAX_BYTES
+                return r.status, cab, r.read(limite + 1)
         except urllib.error.HTTPError as e:  # incluye 3xx, porque no se siguen solas
             try:
                 return e.code, _minusculas(e.headers), b""
@@ -376,9 +381,32 @@ def _minusculas(cabeceras) -> dict[str, str]:
     return {k.lower(): v for k, v in cabeceras.items()}
 
 
+def _tipo(cab: dict[str, str]) -> str:
+    return cab.get("content-type", "").split(";")[0].strip().lower()
+
+
+def _pdf_a_texto(cuerpo: bytes) -> tuple[str | None, str]:
+    """(texto, motivo) de un PDF con `pdftotext -layout`, espacios colapsados."""
+    try:
+        r = subprocess.run(["pdftotext", "-layout", "-", "-"], input=cuerpo,
+                           capture_output=True, timeout=60)
+    except FileNotFoundError:
+        return None, "pdftotext no disponible"
+    except (OSError, subprocess.SubprocessError):
+        return None, "PDF ilegible"
+    if r.returncode != 0:
+        return None, "PDF ilegible"
+    return " ".join(r.stdout.decode("utf-8", errors="replace").split()), ""
+
+
 def _contenido(estado: int, cab: dict[str, str], cuerpo: bytes, url: str) -> Descarga:
     content_type = cab.get("content-type", "")
-    tipo = content_type.split(";")[0].strip().lower()
+    tipo = _tipo(cab)
+    if tipo == TIPO_PDF:
+        if len(cuerpo) > MAX_BYTES_PDF:
+            return Descarga(estado, None, False, "PDF de más de 10 MB", url)
+        texto, motivo = _pdf_a_texto(cuerpo)
+        return Descarga(estado, texto, False, motivo, url, titular="")
     if tipo not in TIPOS_ACEPTADOS:
         return Descarga(estado, None, False,
                         f"tipo no soportado: {tipo or 'sin Content-Type'}", url)

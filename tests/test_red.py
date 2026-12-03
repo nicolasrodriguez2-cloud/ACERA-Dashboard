@@ -3,7 +3,9 @@
 Todo corre contra un servidor local (`servidor_local`) o contra respuestas simuladas; ninguna
 prueba sale a internet ni espera de verdad (`pausa` se inyecta).
 """
+import shutil
 import socket
+import subprocess
 
 import pytest
 from servidor_local import Servidor, html
@@ -173,7 +175,7 @@ def test_redireccion_a_esquema_o_host_prohibido_se_rechaza():
 # --- límites y contenido -----------------------------------------------------------
 
 
-@pytest.mark.parametrize("tipo", ["application/pdf", "image/png", "application/octet-stream"])
+@pytest.mark.parametrize("tipo", ["image/png", "application/octet-stream", "application/zip"])
 def test_tipo_no_soportado_devuelve_texto_none(tipo):
     with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/f": (200, {"Content-Type": tipo}, b"%PDF-")}) as srv:
         d = sesion().descargar(srv.url("/f"))
@@ -528,7 +530,7 @@ def test_robots_ilegible_por_http_4xx_es_por_robots_tambien_para_el_resto_del_ho
     {"/robots.txt": ROBOTS_ABIERTO, "/n": (429, {}, b"no")},
     {"/robots.txt": ROBOTS_ABIERTO},  # 404 de la página
     {"/robots.txt": ROBOTS_ABIERTO, "/n": (500, {}, b"x")},
-    {"/robots.txt": ROBOTS_ABIERTO, "/n": (200, {"Content-Type": "application/pdf"}, b"%PDF")},
+    {"/robots.txt": ROBOTS_ABIERTO, "/n": (200, {"Content-Type": "image/png"}, b"x")},
     {"/robots.txt": ROBOTS_ABIERTO, "/n": (302, {"Location": "{base}/n"}, b"")},  # bucle
     {"/robots.txt": ROBOTS_ABIERTO, "/n": (302, {}, b"")},  # redirección sin destino
 ])
@@ -598,3 +600,69 @@ def test_descarga_trae_titular():
 def test_titular_de_markdown():
     assert titular_de_markdown("intro\n# Titular\ncuerpo") == "Titular"
     assert titular_de_markdown("intro\n## Sub\n#sin espacio") == ""
+
+
+# --- PDF con pdftotext --------------------------------------------------------------
+
+requiere_pdftotext = pytest.mark.skipif(shutil.which("pdftotext") is None,
+                                        reason="pdftotext no instalado")
+
+
+def pdf_minimo(texto: str) -> bytes:
+    """PDF de una página con `texto`, hecho a mano (xref con desplazamientos reales)."""
+    flujo = f"BT /F1 12 Tf 72 720 Td ({texto}) Tj ET".encode()
+    objs = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+        b"/Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n" % len(flujo) + flujo + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out = b"%PDF-1.4\n"
+    offs = []
+    for i, o in enumerate(objs, 1):
+        offs.append(len(out))
+        out += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+    for o in offs:
+        out += b"%010d 00000 n \n" % o
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+    return out
+
+
+@requiere_pdftotext
+def test_pdf_se_descarga_como_texto():
+    pdf = pdf_minimo("Tabla de equipos BESS Sungrow PowerTitan")
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO,
+                   "/f": (200, {"Content-Type": "application/pdf"}, pdf)}) as srv:
+        d = sesion().descargar(srv.url("/f"))
+    assert d.texto is not None and "Sungrow PowerTitan" in d.texto
+    assert d.titular == ""
+
+
+@requiere_pdftotext
+def test_pdf_ilegible_da_motivo():
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO,
+                   "/f": (200, {"Content-Type": "application/pdf"}, b"no es un pdf")}) as srv:
+        d = sesion().descargar(srv.url("/f"))
+    assert d.texto is None and "PDF ilegible" in d.motivo
+
+
+def test_pdf_sin_pdftotext_da_motivo(monkeypatch):
+    def sin_binario(*a, **k):
+        raise FileNotFoundError("pdftotext")
+    monkeypatch.setattr(subprocess, "run", sin_binario)
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO,
+                   "/f": (200, {"Content-Type": "application/pdf"}, b"%PDF-1.4")}) as srv:
+        d = sesion().descargar(srv.url("/f"))
+    assert d.texto is None and "pdftotext no disponible" in d.motivo
+
+
+def test_html_sigue_con_tope_de_2_mb():
+    cuerpo = b"<p>" + b"a" * (red.MAX_BYTES + 100) + b"</p>"
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/f": html(cuerpo.decode())}) as srv:
+        d = sesion().descargar(srv.url("/f"))
+    assert d.texto is not None and "truncado a 2 MB" in d.motivo
+    assert len(d.texto) <= red.MAX_BYTES

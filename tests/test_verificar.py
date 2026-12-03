@@ -635,7 +635,7 @@ def test_cli_verificar_datos_robots_prohibe_es_no_verificable(raiz, capsys):
 
 def test_cli_verificar_datos_tipo_no_soportado_es_no_verificable(raiz, capsys):
     with Servidor({"/robots.txt": ROBOTS_ABIERTO,
-                   "/n": (200, {"Content-Type": "application/pdf"}, b"%PDF")}) as srv:
+                   "/n": (200, {"Content-Type": "image/png"}, b"%PDF")}) as srv:
         escribir_proveedores(raiz, [fila(srv.url("/n"))])
         codigo, out, _ = verificar(capsys, raiz)
     assert codigo == 1 and "no verificable" in out and "tipo no soportado" in out
@@ -873,7 +873,7 @@ CASOS_SIN_COPIA = {
     "500": ({"/robots.txt": ROBOTS_ABIERTO, "/n": (500, {}, b"x")}, "500"),
     "robots.txt con 5xx": ({"/robots.txt": (503, {}, b"x"), "/n": html(f"<p>{NOTA}</p>")}, "503"),
     "tipo no soportado": ({"/robots.txt": ROBOTS_ABIERTO,
-                           "/n": (200, {"Content-Type": "application/pdf"}, b"%PDF")},
+                           "/n": (200, {"Content-Type": "image/png"}, b"%PDF")},
                           "tipo no soportado"),
     "bucle de redirecciones": ({"/robots.txt": ROBOTS_ABIERTO,
                                 "/n": (302, {"Location": "{base}/n"}, b"")},
