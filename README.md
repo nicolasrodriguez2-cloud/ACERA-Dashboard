@@ -102,15 +102,15 @@ corre las pruebas en tu computador (abajo).
 ## Comandos de la investigación
 
 Los usa Claude (sin red; ver `.claude/skills/investigar-pendientes-bess/referencias/`):
-
 ```
 PYTHONPATH=src python3 -m acera.cli cruzar-nombres --nombre "Nombre de la prensa" [--mwh N] [--region R]
 PYTHONPATH=src python3 -m acera.cli corregir-capacidad --id P0098 --mwh N --fuente-url URL \
   --tipo-fuente oficial|empresa|prensa --cita "..." --fecha-fuente AAAA-MM-DD
 ```
 
-- `fragmentos --apertura`: titular y apertura de una nota; permite filas `deducido` (con «≈»). Si
-  rechazas una en «Deducidos del titular (revisar)», pasa a `sin_dato` y a `datos/rechazos.csv`.
+- `fragmentos --apertura`: titular y apertura de una nota, base de las filas `deducido` («≈»). Si
+  rechazas una, pasa a `sin_dato` y a `datos/rechazos.csv`; `hosts_proveedor` vale para fichas de fabricante.
+
 En el PR, revisa las secciones "Cruces nuevos (revisar)", "Cruces que ya no se sostienen",
 "Capacidades corregidas (revisar)" y "Sospechas sin confirmar".
 

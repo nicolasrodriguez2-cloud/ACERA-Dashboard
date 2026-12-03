@@ -521,3 +521,28 @@ def test_la_skill_ya_no_dice_que_el_pdf_no_se_lee():
     assert "omitidos (robots, bloqueo, PDF)" not in texto
     assert "un PDF u otro tipo no soportado" not in texto
     assert "tipo no soportado" in texto  # sigue sin activar la excepción
+
+
+def test_correcciones_de_la_revision_del_deducido():
+    texto = SKILL.read_text(encoding="utf-8")
+    plano_skill = " ".join(texto.split())
+    orden = plano_skill[plano_skill.index("## Orden de trabajo por fila"):]
+    assert "titular y apertura" in orden and "nunca la `cita` ni la URL" in orden
+    assert "`fragmentos --apertura`" in plano_skill
+    assert plano_skill.count("excepción: `referencias/deducido.md`") >= 2
+    # filas de tope y revisión humana siguen en la skill; el resto vive en red-flags-extra
+    flags = texto[texto.index("## Red flags"):texto.index("## Cierre")]
+    assert "Me paso un poco del tope" in flags and "Lo dejo para revisión humana" in flags
+    assert "referencias/red-flags-extra.md" in flags
+    extra = CARPETA / "referencias" / "red-flags-extra.md"
+    assert extra.is_file() and len(extra.read_text(encoding="utf-8").splitlines()) <= 60
+    ctx = extra.read_text(encoding="utf-8")
+    for fila in ("Las cifras difieren", "El proveedor sale en otra parte", "Leo el CSV o el HTML",
+                 "Me paso un poco del tope", "Lo dejo para revisión humana"):
+        assert fila in ctx, fila
+    ref = " ".join(REF_DEDUCIDO.read_text(encoding="utf-8").split())
+    assert "¿El texto describe el sistema de baterías de <proyecto>" in ref
+    assert "≤ 400 caracteres" in ref and "700 caracteres" in ref
+    assert "copia archivada" in ref and "`# `" in ref
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    assert "datos/rechazos.csv" in readme and "hosts_proveedor" in readme

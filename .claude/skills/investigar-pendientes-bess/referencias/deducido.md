@@ -12,7 +12,8 @@ dashboard, que lo muestra con «≈». Se escribe solo si se cumple **todo** est
 
 1. Pasaste la URL por `fragmentos --apertura`: imprime `[{url, titular, apertura}]` (titular de
    la nota y ~900 caracteres que le siguen). Es el único texto extra que lees. Si no hay titular
-   (PDF, página sin `<title>` ni `<h1>`), no hay `deducido`.
+   (PDF, página sin `<title>` ni `<h1>`), no hay `deducido`. Una copia archivada sirve si su
+   primera línea `# ` es el titular; sin ese encabezado, no.
 2. El proveedor y el verbo de suministro están en el titular o primera frase («Transelec y Clou
    Electronics firman acuerdo para suministrar…»), y el proyecto está en la bajada o el primer
    párrafo de la apertura.
@@ -28,9 +29,9 @@ dashboard, que lo muestra con «≈». Se escribe solo si se cumple **todo** est
    proveedor u otro rol distinto del `campo`, la fila es `sin_dato`.
 
 La fila: `tipo_fuente` = `deducido`, una sola URL, `cita` = el titular tal cual (≥ 6 palabras,
-literal), `estado` = `confirmado`, `valor` = proveedor canónico. `verificar-datos` exige que la cita
-empiece dentro del titular (o a ≤ 300 caracteres de él), que toda la ventana caiga en los primeros
-2.500 caracteres, y que no haya palabras de cartera. Si falla, la fila se arregla o pasa a `sin_dato`.
+literal, ≤ 400 caracteres), `estado` = `confirmado`, `valor` = proveedor canónico. `verificar-datos` exige que la cita
+empiece dentro del titular (o a ≤ 300 caracteres de él), que la ventana (700 caracteres) caiga en
+los primeros 2.500 caracteres, y que no haya palabras de cartera. Si falla, la fila se arregla o pasa a `sin_dato`.
 
 Combinar dos notas (proveedor en una, proyecto en otra) o heredar el proveedor de otro proyecto del
 mismo titular no es `deducido`: es `sin_dato`.
@@ -58,8 +59,11 @@ entera es suya. `hosts_proveedor` de `config/pais.json` mapea host (sin `www.`) 
 - Tú compruebas que la ubicación de la cita coincide con la región del mapa (`pendientes.json`):
   si difiere, o la cita no trae ubicación, la fila es `sin_dato`. La dueña lo revisa en el PR; el
   código no lo comprueba.
-- Nunca para `epc` ni `bop`. El segundo verificador sigue recibiendo la cita y responde por el
-  proveedor del host (el verificador no ve la URL: dale el proveedor como pregunta).
+- Nunca para `epc` ni `bop`.
+- Segundo verificador: no le preguntes quién suministra (la cita no lo dice y no ve la URL). Dale
+  la cita y los datos del proyecto, y pregunta exactamente: «¿El texto describe el sistema de
+  baterías de <proyecto>, de ~X MW / Y MWh?». Responde `no` o `sí`; el proveedor sale del host.
+  Su `no` manda: `sin_dato`. La región la compruebas tú, como arriba.
 
 ## PDF
 
