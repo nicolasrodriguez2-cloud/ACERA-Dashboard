@@ -91,6 +91,21 @@ Al merge, Claude vuelve a pasar `fragmentos` por las URL ya halladas de los proy
 7. **Retoma de lo ya buscado.** No es parte del código de este plan. Después del merge Claude vuelve a pasar `fragmentos --apertura` por las URL que tenga a mano de las búsquedas de esta sesión (no cuenta como búsqueda). No se guardan URL de filas `sin_dato`.
 8. **Alcance de la cobertura.** Un `deducido` cuenta en todo lo que hoy cuenta un dato identificado: cobertura, MWh por proveedor, participación de BYD y matrices, siempre con «≈», y el panel de cobertura muestra aparte cuánto es deducido.
 
+## Ampliaciones aprobadas el 2026-12-03 (después del diseño original)
+
+### Página propia del proveedor (clase `empresa`, verificación relajada)
+
+Muchas fichas de proyecto de un fabricante (p. ej. la lista «ongoing project» de Sungrow) no nombran al proveedor en la frase porque la página entera es suya. Regla:
+
+- `config/pais.json` gana `hosts_proveedor`: host (sin `www.`) → proveedor canónico. Valores iniciales: `sungrowpower.com` → Sungrow, `fluenceenergy.com` → Fluence, `wartsila.com` → Wärtsilä, `tesla.com` → Tesla (el constructor puede agregar más con la misma forma).
+- Una fila `confirmado`, `tipo_fuente` = `empresa`, campo `bateria`, cuyo `fuente_url` está en uno de esos hosts y cuyo `valor` es el proveedor de ese host, **no necesita nombrar al proveedor en la cita**. Sí debe: nombrar el proyecto (nombre del mapa o alias `proyecto`) en la cita, traer cifras MW/MWh dentro de ±15 % (obligatorias, no basta con que no contradigan), hablar de baterías o del sistema (vocabulario de `ROLES`), tener ≥ 6 palabras y no nombrar otro proyecto conocido.
+- Que la ubicación de la cita coincida con la región del mapa lo comprueba Claude (y lo revisa la dueña en el PR): si difiere, la fila es `sin_dato`. No se verifica mecánicamente (mi decisión: no hay lista de regiones en `src/`).
+- No vale para `epc` ni para `bop`.
+
+### Lectura de PDF
+
+`red.py` acepta `application/pdf`: el texto sale de `pdftotext -layout` (subproceso, como ya hace `boletin.py`; si `pdftotext` no existe la descarga da el motivo «pdftotext no disponible» y la fila es «no verificable»). Tope de tamaño 10 MB para PDF (2 MB para HTML, como hoy). Un PDF no tiene titular, por lo que no sirve para filas `deducido`; sí para `confirmado` normal. Es la vía para informes del Coordinador, SEIA y otros documentos `oficial` con tablas de equipos.
+
 ## Queda al constructor
 
 Nombres de funciones, dónde vive N (ventana) en la configuración, textos exactos de las leyendas, y la forma de partir el trabajo en pruebas.

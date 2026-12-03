@@ -176,13 +176,13 @@ Reglas, en este orden (cada una un mensaje de fallo distinto):
 
 **Files:**
 - Modify: `.claude/skills/investigar-pendientes-bess/SKILL.md` (≤ 270 líneas; una sección corta que remite a la referencia, y la línea «Solo existen esas tres clases para ti» se reescribe para incluir `deducido`)
-- Create: `.claude/skills/investigar-pendientes-bess/referencias/deducido.md` (≤ 80 líneas)
+- Create: `.claude/skills/investigar-pendientes-bess/referencias/deducido.md` (≤ 100 líneas)
 - Modify: `README.md` (una viñeta)
 - Test: `tests/test_skill.py`
 
 **Interfaces:** `referencias/deducido.md` debe contener las frases: «`fragmentos --apertura`», «un solo proyecto con ese nombre», «titular o primera frase», «`palabras_cartera`», «`datos/rechazos.csv`», «verificador independiente», «nunca para documentos oficiales».
 
-- [ ] **Step 1: Write the failing tests** en `test_skill.py`: `test_skill_autoriza_deducido_con_regla_estricta` (SKILL.md menciona `deducido` y `referencias/deducido.md`; no contiene «Solo existen esas tres clases»), `test_referencia_deducido_tiene_las_reglas` (las frases de arriba, el archivo ≤ 80 líneas), y que `SKILL.md` siga ≤ 270 líneas.
+- [ ] **Step 1: Write the failing tests** en `test_skill.py`: `test_skill_autoriza_deducido_con_regla_estricta` (SKILL.md menciona `deducido` y `referencias/deducido.md`; no contiene «Solo existen esas tres clases»), `test_referencia_deducido_tiene_las_reglas` (las frases de arriba, el archivo ≤ 100 líneas), y que `SKILL.md` siga ≤ 270 líneas.
 - [ ] **Step 2: Run** `python3 -m pytest tests/test_skill.py -q` → fallan.
 - [ ] **Step 3: Implement** el texto: la skill puede escribir `deducido` solo si (a) `fragmentos --apertura` muestra proveedor y verbo en el titular o primera frase y el proyecto en la bajada; (b) la nota nombra un solo proyecto con ese nombre, sin cartera ni plurales; (c) el verificador independiente (subagente barato) recibe solo titular y apertura y responde `sí: <proveedor>, <rol>`; (d) nunca para documentos oficiales; (e) la fila se escribe con `tipo_fuente` = `deducido`, una URL, `cita` = el titular; (f) si la dueña rechaza una, la pasa a `sin_dato` y agrega el par a `datos/rechazos.csv`. Compensar líneas en SKILL.md para no pasar de 270 (mover detalle a la referencia).
 - [ ] **Step 4: Run** `python3 -m pytest -q`.
@@ -198,8 +198,50 @@ Reglas, en este orden (cada una un mensaje de fallo distinto):
 - [ ] **Step 3: Run completo** `python3 -m pytest -q` y `node --test plantilla/tests/*.test.*` → todo en verde.
 - [ ] **Step 4: Commit y push** `git add tests/test_cli.py && git commit -m "tests: deducido de punta a punta" && git push -u origin claude/dashboard-bess-chile-design`
 
+### Task 9: Lectura de PDF (se hace después de la Task 2)
+
+**Files:**
+- Modify: `src/acera/red.py` (`TIPOS_ACEPTADOS`, `_contenido`, `MAX_BYTES_PDF`)
+- Test: `tests/test_red.py`
+
+**Interfaces:**
+- Consumes: `Descarga`, `_contenido(estado, cab, cuerpo, url)` (Task 2 ya le agregó `titular`).
+- Produces: con `Content-Type: application/pdf`, `Descarga.texto` es la salida de `pdftotext -layout - -` con espacios colapsados (`" ".join(texto.split())`), `titular == ""`; sin `pdftotext` o con PDF ilegible, `texto=None` y `motivo="pdftotext no disponible"` o `"PDF ilegible"`. `MAX_BYTES_PDF = 10 * 1024 * 1024` (el cuerpo se descarga hasta ese límite solo para PDF).
+
+- [ ] **Step 1: Write the failing tests** (todas con `@pytest.mark.skipif(shutil.which("pdftotext") is None, ...)` salvo la última)
+  - `test_pdf_se_descarga_como_texto`: servidor local que sirve un PDF mínimo hecho a mano (una página con el texto «Tabla de equipos BESS Sungrow PowerTitan») con `Content-Type: application/pdf`; `descargar(url).texto` contiene «Sungrow PowerTitan».
+  - `test_pdf_ilegible_da_motivo`: cuerpo `b"no es un pdf"` → `texto is None` y motivo «PDF ilegible».
+  - `test_pdf_sin_pdftotext_da_motivo` (monkeypatch de `subprocess.run` para lanzar `FileNotFoundError`) → motivo «pdftotext no disponible».
+  - `test_html_sigue_con_tope_de_2_mb` (regresión).
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_red.py -q` → fallan.
+- [ ] **Step 3: Implement** el manejo del PDF en `_contenido` con `subprocess.run([...], input=cuerpo, capture_output=True, timeout=60)`; subir el límite de lectura solo si el `Content-Type` es PDF (donde hoy se lee `MAX_BYTES`).
+- [ ] **Step 4: Run** `python3 -m pytest -q`.
+- [ ] **Step 5: Commit** `git commit -am "red: lectura de PDF con pdftotext"`
+
+### Task 10: Página propia del proveedor (se hace después de la Task 4)
+
+**Files:**
+- Modify: `config/pais.json` (`hosts_proveedor`)
+- Modify: `src/acera/verificar.py` (`verificar_fila` y su llamada en `verificar_publicos`)
+- Test: `tests/test_verificar.py`
+
+**Interfaces:**
+- Produces: `verificar_fila(..., proveedor_del_host: str | None = None)`; `verificar_publicos` calcula `proveedor_del_host` con una función nueva `proveedor_de_host(url: str, hosts: dict[str, str]) -> str | None` (host en minúsculas sin `www.`; `None` si no está). La excepción aplica solo si `dato.tipo_fuente == "empresa"`, `dato.campo == "bateria"` y `normalizar(dato.valor) == normalizar(proveedor_del_host)`: entonces no se exige que la cita nombre al proveedor, y `cifras_coinciden(...)` debe dar `True` (no `None`).
+
+- [ ] **Step 1: Write the failing tests** (cita de Lile: `"BESS Lile The project has a total PCS capacity of 201 MW, a total battery capacity of 802 MWh, uses the PowerTitan 2.0 system, has an expected PO on December 31, and is located in Mejillones, Antofagasta, Chile."`, registro `nombre="BESS Lile"`, `mwh=798.0`, `mw_alm=140.0`, host `www.sungrowpower.com`)
+  - `test_pagina_del_proveedor_confirma_sin_nombrarlo_en_la_cita`: sin fallos.
+  - `test_pagina_del_proveedor_exige_cifras`: la misma cita sin cifras de MW/MWh → fallo «cifras obligatorias».
+  - `test_pagina_del_proveedor_con_cifras_lejanas_falla`: 802 MWh frente a un registro de 400 MWh.
+  - `test_host_ajeno_sigue_exigiendo_proveedor_en_la_cita`: mismo texto desde otro host → «la cita no nombra al proveedor».
+  - `test_pagina_del_proveedor_no_vale_para_epc`.
+  - `test_proveedor_de_host_normaliza_www_y_mayusculas`.
+- [ ] **Step 2: Run** `python3 -m pytest tests/test_verificar.py -q` → fallan.
+- [ ] **Step 3: Implement** con los hosts de la Global Constraints ampliados: `config["hosts_proveedor"] = {"sungrowpower.com": "Sungrow", "fluenceenergy.com": "Fluence", "wartsila.com": "Wärtsilä", "tesla.com": "Tesla"}`.
+- [ ] **Step 4: Run** `python3 -m pytest -q`.
+- [ ] **Step 5: Commit** `git commit -am "verificar: página propia del proveedor como evidencia"`
+
 ## Self-Review
 
-- **Cobertura del spec:** datos y rango (Task 1), titular y posición mecánica (Tasks 2 y 4), `--apertura` (Task 3), cartera, ventana, titular+región apagado, rechazos (Task 4), PR (Task 5), dashboard (Task 6), skill (Task 7), alcance de la cobertura en BYD y proveedor (Task 6), retoma (fuera del código, queda en la skill). Sin huecos.
+- **Cobertura del spec:** PDF (Task 9), página propia del proveedor (Task 10), datos y rango (Task 1), titular y posición mecánica (Tasks 2 y 4), `--apertura` (Task 3), cartera, ventana, titular+región apagado, rechazos (Task 4), PR (Task 5), dashboard (Task 6), skill (Task 7), alcance de la cobertura en BYD y proveedor (Task 6), retoma (fuera del código, queda en la skill). Sin huecos.
 - **Consistencia de tipos:** `Descarga.titular`, `titular_de_html`, `titular_de_markdown` (Task 2) se usan en Tasks 3 y 4; `verificar_deducido` recibe `titular: str`; `cargar_rechazos` devuelve un conjunto de pares usado en Task 4.
 - **Proporción:** el plan es más corto que el spec más el código que describe; los cuerpos quedan al implementador.
