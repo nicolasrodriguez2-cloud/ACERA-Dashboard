@@ -35,6 +35,7 @@ TITULO_CRUCES_NUEVOS = "Cruces nuevos (revisar)"  # solo si hay cruces nuevos: n
 TITULO_CRUCES_PERDIDOS = "Cruces que ya no se sostienen"  # solo si los hay: no está en TITULOS
 TITULO_DISTINTAS = "Capacidades distintas (mapa frente a registro)"  # solo si las hay: no está en TITULOS
 TITULO_CIFRAS = "Filas con cifras distintas a las del mapa (revisar)"  # solo si las hay: no está en TITULOS
+TITULO_DEDUCIDOS = "Deducidos del titular (revisar)"  # solo si hay filas deducido: no está en TITULOS
 TITULOS_ALERTA = ("Errores", "Qué hacer")
 TAMANO_MUESTRA = 10
 MAX_GRANDES = 20
@@ -250,6 +251,11 @@ def _cifras_distintas(a: AvisoCifras, por_id: dict[str, Registro]) -> str:
             f"{_url(a.fuente_url)} · {md(_corto(a.aviso))}")
 
 
+def _deducido(d: Dato, por_id: dict[str, Registro]) -> str:
+    return (f"{_proyecto(d.id_proyecto, por_id)} · {md(d.campo)} {md(d.valor)} · {_url(d.fuente_url)}"
+            f" · «{md(_corto(d.cita))}»")
+
+
 def _cruce_cambiado(c: Cruce, motivo: str, por_id: dict[str, Registro]) -> str:
     return (f"«{md(c.nombre_comercial)}» → {_proyecto(c.id_proyecto, por_id)} (cruzado el "
             f"{md(c.fecha)} con «{md(c.nombre_registro)}» del registro de {md(c.mes_registro)}): "
@@ -287,7 +293,8 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
                capacidades_confirmadas: list[tuple[str, str, float, float]] | None = None,
                capacidades_por_corregir: list[tuple[str, str, float, float, float]] | None = None,
                capacidades_dos_filas: list | None = None,
-               cifras_distintas: list[AvisoCifras] | None = None) -> str:
+               cifras_distintas: list[AvisoCifras] | None = None,
+               deducidos: list[Dato] | None = None) -> str:
     """Texto del PR. `cmp` y `revividos` ya vienen con los ids definitivos de `regs`.
 
     "Proyectos grandes sin proveedor": los pendientes de al menos `umbral_mwh` sea cual sea su
@@ -319,7 +326,11 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
     `cifras_distintas` (los `AvisoCifras` de `datos/avisos_verificacion.csv`: filas de proveedor
     cuya cita nombra al proyecto pero cuya fuente trae cifras distintas de las del mapa) arma "Filas
     con cifras distintas a las del mapa (revisar)" tras las capacidades distintas; con límite propio
-    (no baja de MIN_REVISION) y sin imprimirse vacía."""
+    (no baja de MIN_REVISION) y sin imprimirse vacía.
+
+    `deducidos` (filas públicas confirmadas con tipo_fuente `deducido`: el proveedor sale del
+    titular de la nota) arma "Deducidos del titular (revisar)" justo antes de la muestra, con
+    límite propio (no baja de MIN_REVISION) y sin imprimirse vacía."""
     for tope in (MAX_LISTA, 100, 50, 25, 10, 5, 2, 1, 0):
         texto = _resumen(hoy, regs, cmp, revividos, sin_asociar, discrepancias, pendientes,
                          avisos, publicos, totales, umbral_mwh, avisos_datos or [], tope,
@@ -328,7 +339,7 @@ def resumen_pr(hoy: date, *, regs: list[Registro], cmp: dict, revividos: list[st
                          cruces_perdidos or [], cruces_cambiados or [],
                          capacidades_distintas or [],
                          capacidades_confirmadas or [], capacidades_por_corregir or [],
-                         capacidades_dos_filas or [], cifras_distintas or [])
+                         capacidades_dos_filas or [], cifras_distintas or [], deducidos or [])
         if len(texto) < MAX_CARACTERES:
             return texto
     corte = texto[:MAX_CARACTERES - 200].rsplit("\n", 1)[0]
@@ -344,7 +355,8 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
              cruces_nuevos: list[Cruce], cruces_perdidos: list[Cruce],
              cruces_cambiados: list[tuple[Cruce, str]],
              distintas: list, confirmadas_ok: list, por_corregir: list,
-             dos_filas: list, cifras_distintas: list[AvisoCifras]) -> str:
+             dos_filas: list, cifras_distintas: list[AvisoCifras],
+             deducidos: list[Dato]) -> str:
     por_id = {r.id: r for r in regs}
     nuevos = [f"{_proyecto(i, por_id)} · {md(por_id[i].titular)} · {md(por_id[i].region)} · "
               f"{_num(por_id[i].mwh)}" for i in cmp["nuevos"] if i in por_id]
@@ -420,6 +432,13 @@ def _resumen(hoy: date, regs: list[Registro], cmp: dict, revividos: list[str],
     secciones[TITULOS.index("Avisos de los datos"):TITULOS.index("Avisos de los datos")] = nuevas
     if copiadas or alteradas:  # entre "Avisos del boletín" y "Muestra para auditar"
         secciones.insert(-1, _seccion(TITULO_COPIAS, _seccion_copias(copiadas, alteradas, por_id)))
+    if deducidos:  # justo antes de "Muestra para auditar"
+        secciones.insert(-1, _seccion(
+            TITULO_DEDUCIDOS,
+            "El proveedor sale del titular o la apertura de la nota (`tipo_fuente` deducido), no "
+            "de una frase que lo diga. Abre cada URL; para rechazar uno, dilo en el PR.\n\n"
+            + _lista([_deducido(d, por_id) for d in deducidos], tope_revision, ""),
+            len(deducidos)))
     return (f"# Resumen de la corrida {hoy.isoformat()}\n\n" + "\n".join(secciones)
             + f"\n{len(pendientes)} pendientes por investigar\n")
 

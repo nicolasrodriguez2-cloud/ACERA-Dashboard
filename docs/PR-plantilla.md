@@ -142,6 +142,15 @@ dueña: abrir cada URL y comparar la cita a mano. Se listan todas las URL, sin "
 - URL · Pxxxx Nombre (campo), Pyyyy Nombre (campo)
 - URL · Pxxxx Nombre (campo) · **copia alterada: no verificable** (motivo)
 
+## Deducidos del titular (revisar) (N)
+
+Solo aparece si hay filas públicas confirmadas con `tipo_fuente` `deducido`: el proveedor sale del
+titular o la apertura de la nota, no de una frase que lo diga. Va justo antes de «Muestra para
+auditar». La persona dueña abre cada URL; para rechazar una, lo dice en el PR y la fila pasa a
+`sin_dato` (y el par se anota en `datos/rechazos.csv`).
+
+- Pxxxx Nombre · campo proveedor · URL · «cita acortada»
+
 ## Muestra para auditar
 
 10 filas públicas confirmadas elegidas al azar (semilla = la fecha de la corrida).
@@ -171,6 +180,8 @@ Notas:
   distintas a las del mapa (revisar)" son condicionales como "Fuentes archivadas": no están en
   `TITULOS`, llevan número de elementos y, si no hay ninguno, no se imprimen. Van entre
   "Proyectos grandes sin proveedor" y "Avisos de los datos".
+- "Deducidos del titular (revisar)" es condicional (no está en `TITULOS`, lleva número) y va justo
+  antes de "Muestra para auditar".
 - La última línea es siempre `N pendientes por investigar`; la Action la repite en un
   comentario del PR.
 

@@ -5,7 +5,7 @@ nunca hacia direcciones locales, privadas o reservadas; se lee `robots.txt` una 
 (si no se puede leer, no se baja nada de ese host); ante 401/403/429 se para sin reintentar y no
 se vuelve a pedir nada a ese host; un intento por URL; al menos 1 s entre peticiones al mismo
 host (o el `Crawl-delay` de su robots.txt si es mayor, con tope de 30 s); timeout de 15 s;
-máximo 2 MB; solo texto. Nunca se evade un bloqueo. La pausa y la parada se llevan por
+máximo 2 MB (10 MB para PDF, leído con pdftotext); solo texto. Nunca se evade un bloqueo. La pausa y la parada se llevan por
 (host sin punto final, puerto efectivo), no por el texto de la URL.
 """
 import codecs
@@ -13,7 +13,9 @@ import http.client
 import ipaddress
 import re
 import socket
+import subprocess
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -25,9 +27,11 @@ from urllib.parse import urljoin, urlsplit
 AGENTE = "ACERA-Dashboard/1.0 (investigación de mercado BESS)"
 TIMEOUT = 15
 MAX_BYTES = 2 * 1024 * 1024
+MAX_BYTES_PDF = 10 * 1024 * 1024  # solo para application/pdf
 MAX_REDIRECCIONES = 3
 PAUSA_MIN = 1.0
 PAUSA_MAX = 30.0  # tope del Crawl-delay de robots.txt: no bloquea la corrida
+TIPO_PDF = "application/pdf"
 TIPOS_ACEPTADOS = ("text/html", "text/plain", "application/xhtml+xml")
 BLOQUEOS = (401, 403, 429)
 REDIRECCIONES = (301, 302, 303, 307, 308)
@@ -48,6 +52,7 @@ class Descarga:
     # del host. Es la única causa que habilita una copia archivada (`fuentes.py`): un 401/403/429
     # de la página, un error de red, un 404 o 5xx, o un tipo no soportado nunca la activan.
     por_robots: bool = False
+    titular: str = ""  # <h1> (o <title>) de una página HTML; "" si no es HTML o no lo tiene
 
 
 def permitido(url: str, agente: str, robots_txt: str) -> bool:
@@ -122,6 +127,74 @@ def html_a_texto(html: str) -> str:
     extractor.feed(html)
     extractor.close()
     return " ".join("".join(extractor.trozos).split())
+
+
+class _Titulos(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.h1: list[str] | None = None
+        self.title: list[str] | None = None
+        self._en: str | None = None
+        self._ocultos = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "noscript"):
+            self._ocultos += 1
+        elif tag in ("h1", "title") and self._en is None and getattr(self, tag) is None:
+            self._en = tag
+            setattr(self, tag, [])
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "noscript"):
+            self._ocultos = max(0, self._ocultos - 1)
+        elif tag == self._en:
+            self._en = None
+
+    def handle_data(self, data):
+        if self._en and not self._ocultos:
+            getattr(self, self._en).append(data)
+
+
+def _clave(texto: str) -> str:
+    return re.sub(r"[\W_]+", " ", unicodedata.normalize("NFKD", texto.casefold())
+                  .encode("ascii", "ignore").decode()).strip()
+
+
+MIN_PALABRAS_H1 = 4
+_SEPARADOR_TITULO = re.compile(r"\s+(?:\||-|–|—|::)\s+")
+
+
+def titular_de_html(html: str) -> str:
+    """Titular de una página HTML, con espacios colapsados; "" si no tiene.
+
+    Candidatos: el `<h1>` y cada segmento de `<title>` (separado por " | ", " - ", " – ", " — ",
+    " :: "). El `<h1>` vale si tiene al menos 4 palabras y coincide (uno contiene al otro) con el
+    `<title>` o con un segmento, o si ningún segmento es más largo que él; si no coincide con nada
+    y el `<title>` trae un segmento más largo y de al menos 4 palabras, el `<h1>` es el logo y
+    gana el segmento más largo (los nombres de sitio son cortos). Un `<h1>` de menos de 4
+    palabras cede al segmento más largo; sin `<h1>`, el `<title>` entero; sin `<title>`, el `<h1>`."""
+    p = _Titulos()
+    p.feed(html)
+    p.close()
+    h1, titulo = ((" ".join("".join(t or []).split())) for t in (p.h1, p.title))
+    if not (h1 and titulo):
+        return h1 or titulo
+    segmentos = [x.strip() for x in _SEPARADOR_TITULO.split(titulo) if x.strip()] or [titulo]
+    mayor = max(segmentos, key=lambda x: len(x.split()))
+    if len(h1.split()) >= MIN_PALABRAS_H1:
+        a = _clave(h1)
+        coincide = any(b and a and (a in b or b in a) for b in map(_clave, [titulo, *segmentos]))
+        if coincide or len(mayor.split()) < MIN_PALABRAS_H1 or len(mayor.split()) <= len(h1.split()):
+            return h1
+    return mayor
+
+
+def titular_de_markdown(texto: str) -> str:
+    """Primera línea que empieza con `# `, sin el prefijo; "" si no hay."""
+    for linea in texto.splitlines():
+        if linea.startswith("# "):
+            return linea[2:].strip()
+    return ""
 
 
 def _decodificar(cuerpo: bytes, content_type: str) -> str:
@@ -222,7 +295,9 @@ class Sesion:
         req = urllib.request.Request(url, headers={"User-Agent": AGENTE}, method="GET")
         try:
             with self._opener.open(req, timeout=TIMEOUT) as r:
-                return r.status, _minusculas(r.headers), r.read(MAX_BYTES + 1)
+                cab = _minusculas(r.headers)
+                limite = MAX_BYTES_PDF if _tipo(cab) == TIPO_PDF else MAX_BYTES
+                return r.status, cab, r.read(limite + 1)
         except urllib.error.HTTPError as e:  # incluye 3xx, porque no se siguen solas
             try:
                 return e.code, _minusculas(e.headers), b""
@@ -329,16 +404,41 @@ def _minusculas(cabeceras) -> dict[str, str]:
     return {k.lower(): v for k, v in cabeceras.items()}
 
 
+def _tipo(cab: dict[str, str]) -> str:
+    return cab.get("content-type", "").split(";")[0].strip().lower()
+
+
+def _pdf_a_texto(cuerpo: bytes) -> tuple[str | None, str]:
+    """(texto, motivo) de un PDF con `pdftotext -layout`, espacios colapsados."""
+    try:
+        r = subprocess.run(["pdftotext", "-layout", "-", "-"], input=cuerpo,
+                           capture_output=True, timeout=60)
+    except FileNotFoundError:
+        return None, "pdftotext no disponible"
+    except (OSError, subprocess.SubprocessError):
+        return None, "PDF ilegible"
+    if r.returncode != 0:
+        return None, "PDF ilegible"
+    return " ".join(r.stdout.decode("utf-8", errors="replace").split()), ""
+
+
 def _contenido(estado: int, cab: dict[str, str], cuerpo: bytes, url: str) -> Descarga:
     content_type = cab.get("content-type", "")
-    tipo = content_type.split(";")[0].strip().lower()
+    tipo = _tipo(cab)
+    if tipo == TIPO_PDF:
+        if len(cuerpo) > MAX_BYTES_PDF:
+            return Descarga(estado, None, False, "PDF de más de 10 MB", url)
+        texto, motivo = _pdf_a_texto(cuerpo)
+        return Descarga(estado, texto, False, motivo, url, titular="")
     if tipo not in TIPOS_ACEPTADOS:
         return Descarga(estado, None, False,
                         f"tipo no soportado: {tipo or 'sin Content-Type'}", url)
     truncado = len(cuerpo) > MAX_BYTES
     texto = _decodificar(cuerpo[:MAX_BYTES], content_type)
+    titular = "" if tipo == "text/plain" else titular_de_html(texto)
     texto = " ".join(texto.split()) if tipo == "text/plain" else html_a_texto(texto)
-    return Descarga(estado, texto, False, "truncado a 2 MB" if truncado else "", url)
+    return Descarga(estado, texto, False, "truncado a 2 MB" if truncado else "", url,
+                    titular=titular)
 
 
 def descargar(url: str, sesion: Sesion | None = None, *, permitir_local: bool = False,
