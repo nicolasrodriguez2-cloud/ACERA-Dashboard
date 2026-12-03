@@ -285,6 +285,36 @@ def fragmentos_de_proyecto(doc: Documento, pendiente: dict, alias: Alias, ancho:
     return salida
 
 
+LARGO_APERTURA = 900
+
+
+def apertura(texto: str, titular: str, largo: int = LARGO_APERTURA) -> str:
+    """El texto desde el inicio del titular (incluido) hasta `largo` caracteres; "" si no está."""
+    if not titular:
+        return ""
+    spans = Documento(texto).buscar(titular, min_largo=1)
+    if not spans:
+        return ""
+    return " ".join(texto[spans[0][0]:].split())[:largo]
+
+
+def apertura_de_urls(urls: list[str], sesion: Sesion, err: TextIO = sys.stderr
+                     ) -> tuple[list[dict], list[tuple[str, str]]]:
+    """[{url, titular, apertura}] de cada URL legible y la lista de (url, motivo) omitidas."""
+    resultados: list[dict] = []
+    omitidas: list[tuple[str, str]] = []
+    for url in urls:
+        d = sesion.descargar(url)
+        if d.texto is None:
+            print(f"omitida {url}: {d.motivo}", file=err)
+            omitidas.append((url, d.motivo))
+            continue
+        resultados.append({"url": d.url_final, "titular": d.titular,
+                           "apertura": apertura(d.texto, d.titular)})
+        print(f"leída {url}: apertura", file=err)
+    return resultados, omitidas
+
+
 def leer_urls(texto: str) -> list[str]:
     """Una URL por línea; se ignoran líneas vacías, comentarios (#) y repetidas."""
     vistas: dict[str, None] = {}
@@ -375,10 +405,31 @@ def _leer_pendientes(ruta: Path) -> list[dict]:
     return pendientes
 
 
+def _resumen(total: int, omitidas: list[tuple[str, str]]) -> str:
+    motivos: dict[str, list[str]] = {}
+    for url, motivo in omitidas:
+        motivos.setdefault(urlsplit(url).netloc or url, []).append(motivo)
+    resumen = f"Resumen: {total - len(omitidas)} URL leída(s), {len(omitidas)} omitida(s)"
+    if motivos:
+        detalle = "; ".join(f"{host} ({', '.join(dict.fromkeys(ms))})"
+                            for host, ms in motivos.items())
+        resumen += f". Hosts con URL omitidas: {detalle}"
+    return resumen
+
+
+def _ejecutar_apertura(texto_urls: str, sesion: Sesion, out: TextIO, err: TextIO) -> int:
+    urls_unicas = leer_urls(texto_urls)
+    resultados, omitidas = apertura_de_urls(urls_unicas, sesion, err)
+    print(json.dumps(resultados, ensure_ascii=False, indent=2), file=out)
+    print(_resumen(len(urls_unicas), omitidas), file=err)
+    return 0
+
+
 def ejecutar(raiz: Path, urls: str, pendientes: Path, alias: Path | None, sesion: Sesion,
-             entrada: TextIO, out: TextIO, err: TextIO) -> int:
+             entrada: TextIO, out: TextIO, err: TextIO, solo_apertura: bool = False) -> int:
     """`fragmentos`: imprime en `out` el JSON [{url, id, por, fragmento}]; avance en `err`.
 
+    Con `solo_apertura` imprime en cambio [{url, titular, apertura}] (sin pendientes ni búsqueda).
     `urls` es un archivo con una URL por línea o "-" para leer `entrada`. Que algunos hosts se
     omitan (robots, bloqueos, tipos no soportados) no es un error: se listan al final en `err`.
     """
@@ -390,6 +441,8 @@ def ejecutar(raiz: Path, urls: str, pendientes: Path, alias: Path | None, sesion
                 texto_urls = (raiz / urls).read_text(encoding="utf-8")
             except OSError as e:
                 raise ValueError(f"No se pudo leer {urls}: {e.strerror or e}") from None
+        if solo_apertura:
+            return _ejecutar_apertura(texto_urls, sesion, out, err)
         lista = _leer_pendientes(raiz / pendientes)
         ruta_alias = raiz / (alias or Path("datos") / "alias.csv")
         try:
@@ -411,15 +464,7 @@ def ejecutar(raiz: Path, urls: str, pendientes: Path, alias: Path | None, sesion
     resultados, omitidas = buscar_en_urls(urls_unicas, lista, tabla, sesion, err, extra,
                                           config.get("palabras_etapa", PALABRAS_ETAPA))
     print(json.dumps(resultados, ensure_ascii=False, indent=2), file=out)
-    motivos: dict[str, list[str]] = {}
-    for url, motivo in omitidas:
-        motivos.setdefault(urlsplit(url).netloc or url, []).append(motivo)
-    resumen = (f"Resumen: {len(urls_unicas) - len(omitidas)} URL leída(s), "
-               f"{len(omitidas)} omitida(s)")
-    if motivos:
-        detalle = "; ".join(f"{host} ({', '.join(dict.fromkeys(ms))})"
-                            for host, ms in motivos.items())
-        resumen += f". Hosts con URL omitidas: {detalle}"
+    resumen = _resumen(len(urls_unicas), omitidas)
     if avisos:
         resumen += ". Nombres ambiguos: " + "; ".join(avisos)
     print(resumen, file=err)
