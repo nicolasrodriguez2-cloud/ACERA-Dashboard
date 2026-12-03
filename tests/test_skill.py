@@ -250,7 +250,8 @@ def test_listas_tablas_y_nombres_permutados():
     alias = ref[ref.index("## Alias de proyecto"):ref.index("## En el PR")]
     for frase in ("±15 %", "nombre paraguas", "nunca edites `datos/byd_interno.csv`",
                   "ni agregues alias `titular` o `region`", "la persona dueña lo revise en el PR",
-                  "`verificar-datos`"):
+                  "`verificar-datos`", "proyecto de **almacenamiento** del mapa",
+                  "«Granja Solar PV project» → «BESS Granja Solar»", "MW/MWh de baterías"):
         assert frase in alias, frase
 
 
