@@ -1,21 +1,5 @@
 [
   {
-    "id": "P0083",
-    "nombre": "BESS Bolero",
-    "titular": "Bolero SpA",
-    "mwh": 446.57,
-    "region": "Antofagasta",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0131",
-    "nombre": "BESS - Tamaya",
-    "titular": "ENGIE Energía Chile S.A.",
-    "mwh": 418.0,
-    "region": "Antofagasta",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
     "id": "P0054",
     "nombre": "Andes Solar IIA Baterías",
     "titular": "Andes Solar II SpA",
@@ -28,14 +12,6 @@
     "nombre": "PV Salvador BESS",
     "titular": "PV Salvador S.A.",
     "mwh": 250.0,
-    "region": "Atacama",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0113",
-    "nombre": "BESS Los Loros",
-    "titular": "ENGIE Energía Chile S.A.",
-    "mwh": 230.0,
     "region": "Atacama",
     "motivo": "sin_proveedor_grande"
   },
@@ -93,38 +69,6 @@
     "titular": "Enel Green Power Chile S.A.",
     "mwh": 120.45,
     "region": "Metropolitana",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0086",
-    "nombre": "BESS Chaca",
-    "titular": "Colbún S.A.",
-    "mwh": 912.0,
-    "region": "Arica y Parinacota",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0078",
-    "nombre": "BESS Arenales",
-    "titular": "Punta del Sol SpA",
-    "mwh": 900.0,
-    "region": "Antofagasta",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0110",
-    "nombre": "BESS Lile",
-    "titular": "ENGIE Energía Chile S.A.",
-    "mwh": 798.0,
-    "region": "Antofagasta",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0128",
-    "nombre": "BESS Taira",
-    "titular": "PS Tocopilla SpA",
-    "mwh": 618.8,
-    "region": "Antofagasta",
     "motivo": "sin_proveedor_grande"
   },
   {
@@ -200,54 +144,6 @@
     "motivo": "sin_proveedor_grande"
   },
   {
-    "id": "P1671",
-    "nombre": "Sandstone BESS IV",
-    "titular": "Río Seco SpA",
-    "mwh": 1500.0,
-    "region": "Tarapacá",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0932",
-    "nombre": "Parque Híbrido Pampas",
-    "titular": "Energía Eólica Pampas SpA",
-    "mwh": 1360.0,
-    "region": "Antofagasta",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0096",
-    "nombre": "BESS DUNE",
-    "titular": "GM Energy SpA",
-    "mwh": 1334.0,
-    "region": "Antofagasta",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P1539",
-    "nombre": "Proyecto Algarrobal 200 MW",
-    "titular": "GR Pacama SpA",
-    "mwh": 1300.0,
-    "region": "Atacama",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0124",
-    "nombre": "BESS Parque Fotovoltaico Malgarida II",
-    "titular": "Malgarida II SpA",
-    "mwh": 1000.0,
-    "region": "Atacama",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0123",
-    "nombre": "BESS Parque Fotovoltaico El Romero",
-    "titular": "EL Romero SpA",
-    "mwh": 980.0,
-    "region": "Atacama",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
     "id": "P0240",
     "nombre": "Copiapó Solar",
     "titular": "Copiapó Solar SpA",
@@ -256,66 +152,10 @@
     "motivo": "sin_proveedor_grande"
   },
   {
-    "id": "P0825",
-    "nombre": "Parque Fotovoltaico Los Rastrojos",
-    "titular": "La Serena Ocho SpA",
-    "mwh": 840.0,
-    "region": "Coquimbo",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
     "id": "P0109",
     "nombre": "BESS Las Salinas",
     "titular": "Enel Green Power Chile S.A.",
     "mwh": 800.0,
-    "region": "Antofagasta",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0114",
-    "nombre": "BESS Luz del Norte",
-    "titular": "Parque Solar Fotovoltaico Luz del Norte SpA",
-    "mwh": 677.41,
-    "region": "Atacama",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0246",
-    "nombre": "CRCA La Pampina",
-    "titular": "GM Energy SpA",
-    "mwh": 636.0,
-    "region": "Antofagasta",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0604",
-    "nombre": "Pampa Solar del Tamarugal",
-    "titular": "Electra SpA",
-    "mwh": 616.0,
-    "region": "Tarapacá",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0247",
-    "nombre": "CRCA Luna de Verano",
-    "titular": "PFV Domeyko SpA",
-    "mwh": 600.1,
-    "region": "Atacama",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0081",
-    "nombre": "BESS Atacama II",
-    "titular": "Atacama Solar SpA",
-    "mwh": 600.0,
-    "region": "Tarapacá",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0135",
-    "nombre": "BESS Valle del Sol",
-    "titular": "Enel Green Power Chile",
-    "mwh": 600.0,
     "region": "Antofagasta",
     "motivo": "sin_proveedor_grande"
   },
