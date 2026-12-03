@@ -54,6 +54,9 @@ def _parser() -> argparse.ArgumentParser:
                    help="archivo con una URL por línea (# comenta), o - para leerlas de stdin")
     p.add_argument("--pendientes", type=Path, default=Path("pendientes.json"))
     p.add_argument("--alias", type=Path, help="alias.csv (default: datos/alias.csv)")
+    p.add_argument("--apertura", action="store_true",
+                   help="en vez de fragmentos, imprime el titular y la apertura de cada nota "
+                        "(no usa --pendientes)")
     p = sub.add_parser("verificar-datos", parents=[solo_raiz],
                        help="comprueba cada fila pública confirmada y cada corrección de capacidad "
                             "contra el texto de su fuente")
@@ -93,7 +96,8 @@ def main(argv: list[str] | None = None, sesion: Sesion | None = None) -> int:
     raiz = args.raiz
     if args.cmd == "fragmentos":
         return fragmentos.ejecutar(raiz, args.urls, args.pendientes, args.alias,
-                                   sesion or Sesion(), sys.stdin, sys.stdout, sys.stderr)
+                                   sesion or Sesion(), sys.stdin, sys.stdout, sys.stderr,
+                                   args.apertura)
     if args.cmd == "verificar-datos":
         return verificar.ejecutar(raiz, args.desde, sesion or Sesion(), sys.stdout, sys.stderr)
     if args.cmd == "archivar-fuente":

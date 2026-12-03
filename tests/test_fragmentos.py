@@ -8,7 +8,7 @@ import pytest
 from servidor_local import Servidor, html
 
 from acera.cli import main
-from acera.fragmentos import (ANCHO, ANCHO_MAX, Documento, fragmentos,
+from acera.fragmentos import (ANCHO, ANCHO_MAX, Documento, apertura, fragmentos,
                               fragmentos_de_proyecto)
 from acera.normalizar import Alias
 from acera.red import Sesion
@@ -698,3 +698,35 @@ def test_documento_indexa_igual_que_normalizar_con_posesivos():
     assert doc.buscar("BYD MC Cube T")
     assert doc.buscar("BYD’s MC Cube T")  # la cita con el apóstrofo se normaliza igual
     assert not doc.buscar("BYDs", min_largo=2)
+
+
+# --- apertura de la nota (`--apertura`) --------------------------------------------------------------
+
+
+def test_apertura_incluye_titular_y_corta_en_largo():
+    titular = "Colbún ampliará su BESS en Atacama"
+    res = apertura("menú " + titular + " " + "x" * 2000, titular)
+    assert res.startswith(titular) and len(res) <= 900
+
+
+def test_apertura_sin_titular_en_el_texto_es_vacia():
+    assert apertura("una nota sin el titular buscado", "Otro titular distinto") == ""
+    assert apertura("texto cualquiera", "") == ""
+
+
+def test_cli_fragmentos_apertura_imprime_json(tmp_path, capsys):
+    nota = ("<html><head><title>Colbún ampliará su BESS en Atacama | Sitio</title></head><body><nav>menú</nav>"
+            "<h1>Colbún ampliará su BESS en Atacama</h1>"
+            "<p>La empresa usará baterías Hithium en el proyecto.</p></body></html>")
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/nota": html(nota),
+                   "/mala": (403, {}, b"no")}) as srv:
+        (tmp_path / "links.txt").write_text(f"{srv.url('/nota')}\n{srv.url('/mala')}\n",
+                                            encoding="utf-8")
+        codigo, out, err = correr(capsys, tmp_path, "--urls", "links.txt", "--apertura")
+    assert codigo == 0, err  # no hay pendientes.json
+    datos = json.loads(out)
+    assert len(datos) == 1 and set(datos[0]) == {"url", "titular", "apertura"}
+    assert datos[0]["url"] == srv.url("/nota")
+    assert datos[0]["titular"] == "Colbún ampliará su BESS en Atacama"
+    assert datos[0]["apertura"].startswith(datos[0]["titular"]) and "Hithium" in datos[0]["apertura"]
+    assert srv.url("/mala") in err

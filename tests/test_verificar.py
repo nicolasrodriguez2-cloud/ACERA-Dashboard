@@ -13,7 +13,8 @@ from acera.datos import COLUMNAS_PROVEEDORES, Dato
 from acera.identidad import Registro, escribir_estado
 from acera.normalizar import Alias
 from acera.red import Sesion
-from acera.verificar import cifras_coinciden, cita_en_texto, verificar_fila
+from acera.verificar import (cifras_coinciden, cita_en_texto, proveedor_de_host, verificar_deducido,
+                             verificar_fila)
 
 ROBOTS_ABIERTO = (404, {}, b"")
 
@@ -635,7 +636,7 @@ def test_cli_verificar_datos_robots_prohibe_es_no_verificable(raiz, capsys):
 
 def test_cli_verificar_datos_tipo_no_soportado_es_no_verificable(raiz, capsys):
     with Servidor({"/robots.txt": ROBOTS_ABIERTO,
-                   "/n": (200, {"Content-Type": "application/pdf"}, b"%PDF")}) as srv:
+                   "/n": (200, {"Content-Type": "image/png"}, b"%PDF")}) as srv:
         escribir_proveedores(raiz, [fila(srv.url("/n"))])
         codigo, out, _ = verificar(capsys, raiz)
     assert codigo == 1 and "no verificable" in out and "tipo no soportado" in out
@@ -873,7 +874,7 @@ CASOS_SIN_COPIA = {
     "500": ({"/robots.txt": ROBOTS_ABIERTO, "/n": (500, {}, b"x")}, "500"),
     "robots.txt con 5xx": ({"/robots.txt": (503, {}, b"x"), "/n": html(f"<p>{NOTA}</p>")}, "503"),
     "tipo no soportado": ({"/robots.txt": ROBOTS_ABIERTO,
-                           "/n": (200, {"Content-Type": "application/pdf"}, b"%PDF")},
+                           "/n": (200, {"Content-Type": "image/png"}, b"%PDF")},
                           "tipo no soportado"),
     "bucle de redirecciones": ({"/robots.txt": ROBOTS_ABIERTO,
                                 "/n": (302, {"Location": "{base}/n"}, b"")},
@@ -1548,3 +1549,378 @@ def test_cifras_distintas_con_el_proyecto_solo_en_la_ventana_siguen_fallando_en_
         codigo, out, _ = verificar(capsys, raiz)
     assert codigo == 1 and "las cifras junto a la cita" in out and "aviso:" not in out
     assert not (raiz / "datos" / "avisos_verificacion.csv").exists()
+
+
+# --- filas deducido: titular + apertura de la nota ------------------------------------------------
+
+TITULAR = "Transelec y Clou Electronics firman acuerdo estratégico por sistema de almacenamiento"
+APERTURA = ("La empresa chilena cerró la compra de las baterías del sistema BESS que desarrolla "
+            "junto a Copec en el parque Granja Solar, de 105 MW y 420 MWh.")
+NOTA_D = "Menú Inicio Energía " + TITULAR + " " + APERTURA
+CARTERA = ("proyectos", "cartera")
+
+
+def reg_d(**kw) -> Registro:
+    return registro(nombre="BESS Granja Solar", titular="Transelec", mw_alm=105.0, mwh=420.0, **kw)
+
+
+def dato_d(**kw) -> Dato:
+    base = dict(tipo_fuente="deducido", valor="Clou Electronics", cita=TITULAR)
+    return dato(**(base | kw))
+
+
+def deducido(texto=NOTA_D, titular=TITULAR, d=None, **kw):
+    kw.setdefault("nombres_extra", ["Granja Solar"])
+    kw.setdefault("palabras_cartera", CARTERA)
+    return verificar_deducido(d or dato_d(), texto, titular, reg_d(), ALIAS, **kw)
+
+
+def test_deducido_titular_y_apertura_pasa():
+    assert deducido() == []
+
+
+def test_deducido_cita_fuera_del_titular_falla():
+    relleno = " ".join(f"Párrafo {i} sin nada que ver." for i in range(1, 20))
+    cita = "Clou Electronics suministrará las baterías del sistema de almacenamiento Granja Solar"
+    nota = f"{NOTA_D} {relleno} {cita}. Fin."
+    fallos = deducido(nota, d=dato_d(cita=cita))
+    assert any("titular" in f and "posición" in f for f in fallos), fallos
+
+
+def test_deducido_proyecto_fuera_de_la_ventana_falla():
+    apertura = APERTURA.replace("parque Granja Solar", "parque lejano")
+    nota = "Menú " + TITULAR + " " + apertura + " " + "x " * 500 + "Granja Solar"
+    fallos = deducido(nota)
+    assert any("junto a la cita la fuente no menciona al proyecto" in f for f in fallos), fallos
+
+
+def test_deducido_con_otro_proyecto_en_la_ventana_falla():
+    fallos = deducido(NOTA_D + " También Sol Norte.", conocidos=["sol norte"])
+    assert any("otro proyecto" in f and "sol norte" in f for f in fallos), fallos
+
+
+def test_deducido_cartera_falla():
+    titular = "Metlen firma contrato por 3 proyectos BESS"
+    nota = f"Menú {titular} Clou Electronics proveerá baterías para Granja Solar, de 105 MW."
+    cita = "Metlen firma contrato por 3 proyectos BESS con Clou Electronics baterías"
+    fallos = deducido(nota.replace(titular, cita), titular=cita, d=dato_d(cita=cita))
+    assert any("cartera" in f for f in fallos), fallos
+
+
+def test_deducido_titular_repetido_basta_una_aparicion():
+    nota = ("Inicio > " + TITULAR + " " + "relleno " * 100 + TITULAR
+            + " " + APERTURA)
+    assert deducido(nota) == []
+
+
+def test_deducido_sin_titular_no_es_verificable():
+    fallos = deducido(titular="")
+    assert any("no verificable: la fuente no tiene titular detectable" in f for f in fallos)
+
+
+def test_deducido_con_cifras_incoherentes_falla():
+    nota = NOTA_D.replace("105 MW y 420 MWh", "900 MW y 3.000 MWh")
+    fallos = deducido(nota)
+    assert any("cifras" in f for f in fallos), fallos
+
+
+def test_deducido_rechazado_falla():
+    fallos = deducido(rechazos={("P0001", "http://x/n")})
+    assert fallos and "rechaz" in fallos[0]
+
+
+def test_deducido_cita_corta_o_larga_falla():
+    assert any("palabras" in f for f in deducido(d=dato_d(cita="Clou Electronics firma")))
+    larga = TITULAR + " " + "palabra " * 60
+    assert any("400" in f for f in deducido(d=dato_d(cita=larga)))
+
+
+def test_deducido_cita_sin_proveedor_o_rol_falla():
+    assert any("proveedor" in f for f in deducido(d=dato_d(valor="Tesla")))
+    cita = "Transelec y Clou Electronics firman acuerdo estratégico por un contrato"
+    nota = f"Menú {cita} {APERTURA}"
+    assert any("rol" in f for f in deducido(nota, titular=cita, d=dato_d(cita=cita)))
+
+
+def md_d(raiz, url, con_titular=True):
+    texto = (f"# {TITULAR}\n\n" if con_titular else "") + APERTURA
+    copiar(raiz, url, texto)
+
+
+def test_deducido_en_copia_archivada_usa_titular_markdown(raiz, capsys):
+    with Servidor(ROBOTS_PROHIBE) as srv:
+        md_d(raiz, srv.url("/n"))
+        escribir_proveedores(raiz, [fila(srv.url("/n"), tipo_fuente="deducido",
+                                         valor="Clou Electronics", cita=TITULAR)])
+        escribir_estado(raiz / "estado", [reg_d()])
+        (raiz / "datos" / "alias.csv").write_text(
+            "tipo,variante,canonico\nproyecto,Granja Solar,BESS Granja Solar\n", encoding="utf-8")
+        codigo, out, err = verificar(capsys, raiz)
+        assert codigo == 0, out + err
+        md_d(raiz, srv.url("/n"), con_titular=False)
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 1 and "no verificable: la fuente no tiene titular detectable" in out
+
+
+def test_verificar_datos_cli_con_deducido(raiz, capsys):
+    pagina = f"<html><body><nav>Menú Inicio</nav><h1>{TITULAR}</h1><p>{APERTURA}</p></body></html>"
+    malo = pagina.replace("105 MW y 420 MWh", "900 MW y 3.000 MWh")
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/ok": html(pagina), "/mal": html(malo)}) as srv:
+        escribir_estado(raiz / "estado", [reg_d()])
+        alias = raiz / "datos" / "alias.csv"
+        alias.write_text("tipo,variante,canonico\nproyecto,Granja Solar,BESS Granja Solar\n",
+                         encoding="utf-8")
+        f = dict(tipo_fuente="deducido", valor="Clou Electronics", cita=TITULAR)
+        escribir_proveedores(raiz, [fila(srv.url("/ok"), **f)])
+        codigo, out, err = verificar(capsys, raiz)
+        assert codigo == 0 and out == "", out + err
+        escribir_proveedores(raiz, [fila(srv.url("/mal"), **f)])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 1 and "cifras" in out
+
+
+def test_deducido_cartera_en_el_titular_antes_de_la_cita_falla():
+    titular = ("Metlen cierra 3 proyectos BESS: Clou Electronics suministrará las baterías del "
+               "sistema Granja Solar")
+    cita = "Clou Electronics suministrará las baterías del sistema Granja Solar"
+    nota = f"Menú {titular}. De 105 MW y 420 MWh."
+    fallos = deducido(nota, titular=titular, d=dato_d(cita=cita), palabras_cartera=["proyectos"])
+    assert any("cartera" in f for f in fallos), fallos
+
+
+def test_deducido_otro_proyecto_en_el_titular_antes_de_la_cita_falla():
+    titular = "Sol Norte y Granja Solar: Clou Electronics suministrará las baterías del sistema"
+    cita = "Clou Electronics suministrará las baterías del sistema"
+    nota = f"Menú {titular} de 105 MW y 420 MWh en Granja Solar."
+    fallos = deducido(nota, titular=titular, d=dato_d(cita=cita), conocidos=["sol norte"])
+    assert any("otro proyecto" in f for f in fallos), fallos
+
+
+def test_deducido_titular_demasiado_corto_falla():
+    fallos = deducido(titular="Energía")
+    assert any("titular demasiado corto" in f for f in fallos), fallos
+
+
+def test_deducido_sin_palabras_de_cartera_en_config_usa_la_lista_base():
+    cita = "Metlen firma contrato por 3 proyectos BESS con Clou Electronics baterías"
+    nota = f"Menú {cita} para Granja Solar, de 105 MW."
+    fallos = deducido(nota, titular=cita, d=dato_d(cita=cita), palabras_cartera=())
+    assert any("cartera" in f for f in fallos), fallos
+
+
+def test_deducido_titular_repetido_tarde_en_la_pagina_falla():
+    nota = "Menú " + "relleno " * 400 + TITULAR + " " + APERTURA
+    fallos = deducido(nota)
+    assert any("posición" in f for f in fallos), fallos
+
+
+# --- página propia del proveedor ---------------------------------------------------------------
+
+HOSTS = {"sungrowpower.com": "Sungrow", "fluenceenergy.com": "Fluence"}
+CITA_LILE = ("BESS Lile The project has a total PCS capacity of 201 MW, a total battery capacity "
+             "of 802 MWh, uses the PowerTitan 2.0 system, has an expected PO on December 31, and "
+             "is located in Mejillones, Antofagasta, Chile.")
+CITA_LILE_SIN_CIFRAS = ("BESS Lile The project uses the PowerTitan 2.0 battery system, has an "
+                        "expected PO on December 31, and is located in Mejillones, Antofagasta.")
+URL_SUNGROW = "https://www.sungrowpower.com/ongoing-projects"
+
+
+def _verificar_lile(cita=CITA_LILE, host="Sungrow", conocidos=(), mwh=798.0, mw_alm=140.0, **kw):
+    reg = registro(nombre="BESS Lile", mwh=mwh, mw_alm=mw_alm, titular="Lile SpA",
+                   titular_norm="lile")
+    d = dato(valor="Sungrow", tipo_fuente="empresa", fuente_url=URL_SUNGROW, cita=cita)
+    d = replace(d, **kw)
+    return verificar_fila(d, "Intro. " + cita + " Fin.", reg, Alias({}), conocidos=conocidos,
+                          proveedor_del_host=host)
+
+
+def test_pagina_del_proveedor_confirma_sin_nombrarlo_en_la_cita():
+    assert _verificar_lile() == []
+
+
+def test_pagina_del_proveedor_exige_cifras():
+    fallos = _verificar_lile(CITA_LILE_SIN_CIFRAS)
+    assert any("cifras obligatorias" in f for f in fallos)
+
+
+def test_pagina_del_proveedor_con_cifras_lejanas_falla():
+    fallos = _verificar_lile(mwh=400.0, mw_alm=100.0)
+    assert fallos and any("cifras" in f for f in fallos)
+
+
+def test_host_ajeno_sigue_exigiendo_proveedor_en_la_cita():
+    fallos = _verificar_lile(host=None)
+    assert any("la cita no nombra al proveedor" in f for f in fallos)
+
+
+def test_pagina_del_proveedor_con_valor_de_otro_proveedor_exige_nombrarlo():
+    fallos = _verificar_lile(valor="BYD")
+    assert any("la cita no nombra al proveedor" in f for f in fallos)
+
+
+def test_pagina_del_proveedor_no_vale_para_epc():
+    fallos = _verificar_lile(campo="epc")
+    assert any("la cita no nombra al proveedor" in f for f in fallos)
+
+
+def test_pagina_del_proveedor_no_vale_si_la_fuente_no_es_empresa():
+    fallos = _verificar_lile(tipo_fuente="prensa")
+    assert any("la cita no nombra al proveedor" in f for f in fallos)
+
+
+def test_pagina_del_proveedor_exige_nombrar_el_proyecto_en_la_cita():
+    cita = ("The project has a total PCS capacity of 201 MW, a total battery capacity of 802 MWh, "
+            "uses the PowerTitan 2.0 system, and is located in Mejillones.")
+    assert _verificar_lile(cita)
+
+
+def test_pagina_del_proveedor_rechaza_otro_proyecto_en_la_cita():
+    cita = CITA_LILE + " Also BESS Kimal Norte is nearby."
+    fallos = _verificar_lile(cita, conocidos=["BESS Kimal Norte"])
+    assert any("otro proyecto" in f for f in fallos)
+
+
+def test_pagina_del_proveedor_exige_hablar_de_baterias():
+    cita = ("BESS Lile has a total capacity of 201 MW and 802 MWh, expected PO on "
+            "December 31, located in Mejillones.")
+    fallos = _verificar_lile(cita)
+    assert any("rol" in f for f in fallos)
+
+
+def test_proveedor_de_host_acepta_subdominios():
+    assert proveedor_de_host("https://es.sungrowpower.com/x", HOSTS) == "Sungrow"
+    assert proveedor_de_host("https://www.latam.fluenceenergy.com/x", HOSTS) == "Fluence"
+
+
+def test_proveedor_de_host_normaliza_www_y_mayusculas():
+    assert proveedor_de_host("https://www.SungrowPower.com/x", HOSTS) == "Sungrow"
+    assert proveedor_de_host("https://sungrowpower.com/x", HOSTS) == "Sungrow"
+    assert proveedor_de_host("https://www.fluenceenergy.com:443/a?b=1", HOSTS) == "Fluence"
+
+
+@pytest.mark.parametrize("url", [
+    "https://evilsungrowpower.com/x", "https://sungrowpower.com.evil.org/x",
+    "https://evil.org/sungrowpower.com", "https://sungrowpower.com@evil.org/x",
+    "", "no es url"])
+def test_proveedor_de_host_rechaza_parecidos(url):
+    assert proveedor_de_host(url, HOSTS) is None
+
+
+# --- ronda de revisión final ----------------------------------------------------------------------
+
+def _sungrow(cita, mw=100.0, mwh=400.0):
+    reg = registro(mw_alm=mw, mwh=mwh)
+    d = dato(valor="Sungrow", tipo_fuente="empresa", fuente_url=URL_SUNGROW, cita=cita)
+    return verificar_fila(d, "Intro. " + cita + " Fin.", reg, Alias({}), proveedor_del_host="Sungrow")
+
+
+def test_pagina_del_proveedor_falla_si_una_cifra_de_la_cita_esta_lejos():
+    cita = "Kimal BESS battery energy storage system, 100MW/800MWh, Antofagasta"
+    fallos = _sungrow(cita)
+    assert any("cifras de la cita" in f for f in fallos), fallos
+
+
+def test_pagina_del_proveedor_con_cifras_todas_cerca_pasa():
+    assert _sungrow("Kimal BESS battery energy storage system, 100MW/400MWh, Antofagasta") == []
+
+
+@pytest.mark.parametrize("cita", [
+    "Sungrow 1500V PCS solution for Kimal BESS, 100MW/400MWh energy storage project",
+    "Sungrow inverter solution for Kimal BESS, 100MW/400MWh energy storage system"])
+def test_pagina_del_proveedor_con_pcs_sin_baterias_falla(cita):
+    fallos = _sungrow(cita)
+    assert any("PCS" in f for f in fallos), fallos
+
+
+def test_pagina_del_proveedor_con_pcs_y_bateria_pasa():
+    assert _sungrow("Kimal BESS PCS and PowerTitan battery energy storage system, "
+                    "100MW/400MWh") == []
+
+
+def test_deducido_cifra_de_la_cita_lejana_falla_aunque_la_ventana_coincida():
+    cita = "Clou Electronics suministrará baterías de 900 MWh a Colbún"
+    nota = f"Menú {cita}. La planta Kimal BESS de 100 MW, en Antofagasta."
+    d = dato_d(cita=cita)
+    fallos = verificar_deducido(d, nota, cita, registro(), ALIAS, nombres_extra=["Kimal BESS"],
+                                palabras_cartera=CARTERA)
+    assert any("cifras de la cita" in f for f in fallos), fallos
+
+
+def test_deducido_rechazo_compara_urls_normalizadas():
+    fallos = deducido(d=dato_d(fuente_url="https://x.cl/nota/?utm_source=a"),
+                      rechazos={("P0001", "https://X.cl/nota/")})
+    assert fallos and "rechaz" in fallos[0]
+
+
+def test_url_normalizada():
+    from acera.datos import url_normalizada
+    assert (url_normalizada("HTTP://www.X.cl/nota/?utm_source=a&id=2#f")
+            == url_normalizada("https://x.cl/nota?id=2") == "x.cl/nota?id=2")
+
+
+def test_deducido_palabras_nuevas_de_cartera_fallan():
+    cita = ("Clou Electronics suministrará baterías para tres sistemas de almacenamiento de "
+            "Colbún. Entre ellos destaca Kimal BESS.")
+    nota = f"Menú {cita} Antofagasta."
+    fallos = verificar_deducido(dato_d(cita=cita), nota, cita, registro(), ALIAS,
+                                nombres_extra=["Kimal BESS"], palabras_cartera=())
+    assert any("cartera" in f for f in fallos), fallos
+
+
+# --- PCS, otros proveedores y cifras de PCS (página propia del proveedor) ------------------------
+
+CITA_LILE_SOLO_PCS = ("BESS Lile The project has a total PCS capacity of 201 MW, a total battery "
+                      "capacity of 802 MWh, has an expected PO on December 31, and is located in "
+                      "Mejillones, Antofagasta.")
+
+
+def test_pagina_del_proveedor_solo_pcs_sin_producto_de_bateria_falla():
+    fallos = _verificar_lile(CITA_LILE_SOLO_PCS)
+    assert any("PCS" in f for f in fallos), fallos
+
+
+def test_pagina_del_proveedor_celdas_sueltas_no_cuentan_como_bateria():
+    cita = CITA_LILE_SOLO_PCS.replace("battery capacity", "cells capacity")
+    assert any("PCS" in f for f in _verificar_lile(cita))
+
+
+def test_pagina_del_proveedor_pcs_con_producto_de_otro_proveedor_falla():
+    cita = CITA_LILE.replace("PowerTitan 2.0", "Megapack")
+    assert any("PCS" in f for f in _verificar_lile(cita))
+
+
+def test_pagina_del_proveedor_sin_pcs_basta_con_hablar_de_baterias():
+    cita = ("BESS Lile The project has a battery capacity of 140 MW and 798 MWh, expected PO on "
+            "December 31, located in Mejillones.")
+    assert _verificar_lile(cita) == []
+
+
+def test_pagina_del_proveedor_nombra_a_otro_proveedor_de_baterias_falla():
+    cita = CITA_LILE + " Cells supplied by CATL."
+    fallos = _verificar_lile(cita)
+    assert any("CATL" in f for f in fallos), fallos
+
+
+def test_pagina_del_proveedor_mw_de_pcs_se_ignora_pero_mwh_manda():
+    assert _verificar_lile() == []  # 201 MW de PCS vs 140 MW del mapa: se ignora
+    fallos = _verificar_lile(mwh=400.0)
+    assert any("cifras" in f for f in fallos), fallos
+
+
+def test_pagina_del_proveedor_mw_de_bateria_tras_el_pcs_no_se_ignora():
+    cita = ("BESS Lile The project has PCS capacity of 201 MW, battery power of 300 MW, 798 MWh, "
+            "uses the PowerTitan 2.0 system, located in Mejillones.")
+    assert any("cifras" in f for f in _verificar_lile(cita))
+
+
+def test_deducido_sistemas_solo_es_cartera_con_numero_o_cuantificador():
+    cartera = ("proyectos", "sistemas", "systems")
+    uno = "Clou Electronics suministrará baterías para un sistema de almacenamiento de Granja Solar"
+    nota = f"Menú {uno}. Sistemas de control incluidos. Fin."
+    assert verificar_deducido(dato_d(cita=uno), nota, uno, reg_d(), ALIAS,
+                              nombres_extra=["Granja Solar"], palabras_cartera=cartera) == []
+    for cita in ("Clou Electronics suministrará baterías para 3 sistemas de Granja Solar",
+                 "Clou Electronics will supply batteries for several systems at Granja Solar"):
+        fallos = verificar_deducido(dato_d(cita=cita), f"Menú {cita}.", cita, reg_d(), ALIAS,
+                                    nombres_extra=["Granja Solar"], palabras_cartera=cartera)
+        assert any("cartera" in f for f in fallos), fallos

@@ -452,3 +452,29 @@ def test_las_cifras_distintas_respetan_el_tope_de_caracteres_y_tienen_limite_pro
     cuerpo = cuerpo_de(texto, resumen.TITULO_CIFRAS, 1999)
     assert cuerpo.count("\n- P") >= resumen.MIN_REVISION - 1 and re.search(r"- … y \d+ más\n", cuerpo)
     assert "estado/proyectos.csv" not in cuerpo
+
+
+def test_resumen_lista_deducidos():
+    d = dato(valor="Sungrow", tipo="deducido", url="https://x/nota-deducida",
+             cita="Sungrow suministrará las baterías del proyecto", campo="bateria")
+    texto = armar([reg(1, "BESS Gran Teno")], deducidos=[d])
+    assert resumen.TITULO_DEDUCIDOS == "Deducidos del titular (revisar)"
+    cuerpo = cuerpo_de(texto, resumen.TITULO_DEDUCIDOS, 1)
+    assert "P0001 BESS Gran Teno" in cuerpo and "bateria" in cuerpo and "Sungrow" in cuerpo
+    assert "https://x/nota-deducida" in cuerpo
+    assert "Sungrow suministrará las baterías del proyecto" in cuerpo
+    assert texto.index(f"## {resumen.TITULO_DEDUCIDOS}") < texto.index("## Muestra para auditar")
+    assert resumen.TITULO_DEDUCIDOS not in resumen.TITULOS
+
+
+def test_resumen_sin_deducidos_no_imprime_la_seccion():
+    assert resumen.TITULO_DEDUCIDOS not in armar([reg(1)])
+    assert armar([reg(1)], deducidos=[]) == armar([reg(1)])
+
+
+def test_resumen_deducidos_respetan_el_tope_de_caracteres():
+    muchos = [dato(f"P{n:04d}", url=f"https://x/{n}", tipo="deducido", cita="c" * 400)
+              for n in range(1, 201)]
+    texto = armar([reg(1)], deducidos=muchos)
+    assert len(texto) < resumen.MAX_CARACTERES
+    assert f"## {resumen.TITULO_DEDUCIDOS}" in texto

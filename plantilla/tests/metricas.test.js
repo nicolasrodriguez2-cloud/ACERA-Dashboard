@@ -61,7 +61,7 @@ test("filtro vacío no produce NaN ni Infinity", () => {
   for (const campo of ["bateria", "epc", "bop"]) {
     const c = M.cobertura(vacio, campo);
     assert.deepEqual(c, { mwhConProveedor: 0, mwhTotal: 0, pctMwh: null, proyectosConDato: 0,
-      proyectosTotal: 0, sinMwh: 0 });
+      proyectosTotal: 0, sinMwh: 0, mwhDeducido: 0 });
     assert.equal(M.fmt(c.pctMwh), "—");
     assert.equal(M.fmtPct(c.pctMwh), "—");
   }
@@ -213,4 +213,42 @@ test("la marca no cambia tarjetas, cobertura ni proveedores", () => {
   assert.deepEqual(M.porProveedor(sel(marcados), "bateria"), M.porProveedor(sel(proyectos), "bateria"));
   assert.deepEqual(M.pesoBYD(sel(marcados)), M.pesoBYD(sel(proyectos)));
   assert.deepEqual(M.tarjetas(sel(marcados)), { proyectos: 8, mwGeneracion: 400, mwAlm: 355, mwhAlm: 1000 });
+});
+
+// --- deducido (el titular de una nota nombra al proveedor): cuenta en la cobertura ---------
+const conDeducido = (id, valor, mwh) => ({
+  id, nombre: "Deducido " + id, estado: "En Operación", tecnologia: "BESS", mw: null, mw_alm: 50, mwh,
+  titular: "X", region: "Atacama",
+  bateria: { valor, url: "https://ejemplo.cl/n", tipo: "deducido", interno: false, estado: "confirmado", mwh_byd: null },
+  epc: null, bop: null,
+});
+
+test("deducido cuenta en la cobertura y se informa aparte", () => {
+  const sel = [conDeducido(101, "Clou", 100)];
+  const c = M.cobertura(sel, "bateria");
+  assert.equal(c.mwhConProveedor, 100);
+  assert.equal(c.mwhDeducido, 100);
+  // sin deducidos, la cifra es 0 (los datos del fixture no tienen ninguno)
+  assert.equal(M.cobertura(defecto(), "bateria").mwhDeducido, 0);
+  // un deducido junto a otros datos: solo suma el suyo y ya está dentro de mwhConProveedor
+  const mezcla = M.cobertura([...defecto(), conDeducido(102, "Clou", 60)], "bateria");
+  assert.equal(mezcla.mwhDeducido, 60);
+  assert.equal(mezcla.mwhConProveedor, 850);
+});
+
+test("deducido entra en porProveedor y en pesoBYD", () => {
+  const sel = [conDeducido(103, "BYD", 70), conDeducido(104, "Clou", 30)];
+  assert.deepEqual(M.porProveedor(sel, "bateria").map((g) => [g.valor, g.mwh]), [["BYD", 70], ["Clou", 30]]);
+  const antes = M.pesoBYD(defecto());
+  const despues = M.pesoBYD([...defecto(), conDeducido(105, "BYD", 70)]);
+  assert.equal(despues.mwhBYD, antes.mwhBYD + 70);
+  assert.equal(despues.proyectosBYD, antes.proyectosBYD + 1);
+});
+
+test("inferencia sigue fuera (regresión con deducido presente)", () => {
+  const inf = conDeducido(106, "Clou", 100);
+  inf.bateria.tipo = "inferencia";
+  const c = M.cobertura([inf], "bateria");
+  assert.equal(c.mwhConProveedor, 0);
+  assert.equal(c.mwhDeducido, 0);
 });
