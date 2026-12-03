@@ -33,7 +33,7 @@ _Ninguno._
 
 _Ninguno._
 
-## Proyectos grandes sin proveedor (162)
+## Proyectos grandes sin proveedor (160)
 
 - P0083 BESS Bolero · Bolero SpA · Antofagasta · 446,6 MWh
 - P0131 BESS - Tamaya · ENGIE Energía Chile S.A. · Antofagasta · 418,0 MWh
@@ -47,15 +47,15 @@ _Ninguno._
 - P0121 BESS Parque Fotovoltaico Don Humberto · Enel Green Power Chile S.A. · Metropolitana · 121,4 MWh
 - P0090 BESS de Generación Solar SpA · Generación Solar SpA · Antofagasta · 121,0 MWh
 - P0122 BESS Parque Fotovoltaico El Manzano · Enel Green Power Chile S.A. · Metropolitana · 120,5 MWh
-- P0732 Parque Fotovoltaico Cristales · Cristales SpA · Antofagasta · 1.360,0 MWh
-- P0100 BESS Estepa II · Estepa Solar SpA · Antofagasta · 920,0 MWh
 - P0086 BESS Chaca · Colbún S.A. · Arica y Parinacota · 912,0 MWh
 - P0078 BESS Arenales · Punta del Sol SpA · Antofagasta · 900,0 MWh
 - P0110 BESS Lile · ENGIE Energía Chile S.A. · Antofagasta · 798,0 MWh
 - P0128 BESS Taira · PS Tocopilla SpA · Antofagasta · 618,8 MWh
 - P0130 BESS Tamarico 33kV · Tamarico Solar Dos SpA · Atacama · 449,5 MWh
 - P0127 BESS Sol de Los Andes · Sol de Los Andes SpA · Atacama · 448,5 MWh
-- … y 142 más en pendientes.json
+- P0103 BESS Granja Solar · Copec Renovables SpA · Tarapacá · 420,0 MWh
+- P0136 BESS Willka · Inversiones Fotovoltaicas SpA · Arica y Parinacota · 306,5 MWh
+- … y 140 más en pendientes.json
 
 ## Capacidades corregidas (revisar) (8)
 
@@ -169,4 +169,4 @@ _Ninguno._
 | P0836 Parque Fotovoltaico Monte Águila | bateria | BYD | prensa | https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ | The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, and Monte Águila. |
 | P0084 BESS - Capricornio | bateria | Sungrow | prensa | https://www.energy-storage.news/engie-chile-commissions-48mw-264mwh-bess-capricornio-in-antofagasta/ | Utility and independent power producer (IPP) Engie has started commercial operations of its 48MW/264MWh battery energy storage system (BESS) Capricornio project in the northern region of Antofagasta, Chile. This is the company’s fourth operational BESS project in the country in the company after Arica (with a 2MW/2MWh capacity and operational since 2019), Coya (139MW/638MWh in March 2024) and Tamaya (68MW/418MWh) in October 2024. Engie invested US$73 million in the construction of its fourth op… |
 
-162 pendientes por investigar
+160 pendientes por investigar

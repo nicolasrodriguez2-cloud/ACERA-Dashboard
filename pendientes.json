@@ -96,22 +96,6 @@
     "motivo": "sin_proveedor_grande"
   },
   {
-    "id": "P0732",
-    "nombre": "Parque Fotovoltaico Cristales",
-    "titular": "Cristales SpA",
-    "mwh": 1360.0,
-    "region": "Antofagasta",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P0100",
-    "nombre": "BESS Estepa II",
-    "titular": "Estepa Solar SpA",
-    "mwh": 920.0,
-    "region": "Antofagasta",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
     "id": "P0086",
     "nombre": "BESS Chaca",
     "titular": "Colbún S.A.",
