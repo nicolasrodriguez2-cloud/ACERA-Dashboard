@@ -56,15 +56,25 @@ subdominios) a proveedor
 - **No** necesita nombrar al proveedor en la `cita`.
 - Sí debe nombrar el proyecto (nombre del mapa o alias `proyecto`), traer cifras de MW/MWh dentro
   de ±15 % (obligatorias; si UNA cifra de MW o MWh de la cita se aleja, la fila falla), hablar de
-  baterías o del sistema, tener ≥ 6 palabras y no nombrar otro proyecto conocido. Una cita que
-  solo habla de PCS / inversores (sin «battery», «batería», PowerTitan, celdas) no sirve.
+  baterías o del sistema, tener ≥ 6 palabras y no nombrar otro proyecto conocido ni a otro
+  proveedor de baterías (`proveedores_bateria` de `config/pais.json`). Los MW etiquetados como
+  PCS / inversor («PCS capacity of 201 MW») se ignoran al comparar cifras; los MWh deben coincidir.
+  «cells»/«celdas» sueltas ya no cuentan como batería. Si la cita habla de PCS / inversores /
+  «power conversion», solo sirve si además nombra un producto de batería del proveedor del host
+  (`productos_bateria`: Sungrow PowerTitan/PowerStack, Fluence Gridstack/Smartstack, Tesla
+  Megapack, Wärtsilä Quantum); si no, la fila falla.
+- Si las cifras de la página del proveedor difieren de las del mapa, busca el tamaño en la web
+  oficial del titular (generador) con `fragmentos`, respetando robots y 401/403/429. Si confirma
+  la cifra del mapa, el error de cifras de la página no obliga a `sin_dato`; un MWh que difiera
+  más de ±15 % sigue fallando.
 - Tú compruebas que la ubicación de la cita coincide con la región del mapa (`pendientes.json`):
   si difiere, o la cita no trae ubicación, la fila es `sin_dato`. La dueña lo revisa en el PR; el
   código no lo comprueba.
 - Nunca para `epc` ni `bop`.
 - Segundo verificador: no le preguntes quién suministra (la cita no lo dice y no ve la URL). Dale
   la cita y los datos del proyecto, y pregunta exactamente: «¿El texto describe las baterías
-  (no el PCS ni los inversores) de <proyecto>, de ~X MW / Y MWh?». Responde `no` o `sí`; el proveedor sale del host.
+  (no el PCS ni los inversores) de <proyecto>, de ~X MW / Y MWh?». Responde `no` si el texto solo
+  habla de PCS / inversores, o `sí`; el proveedor sale del host.
   Su `no` manda: `sin_dato`. La región la compruebas tú, como arriba.
 
 ## PDF

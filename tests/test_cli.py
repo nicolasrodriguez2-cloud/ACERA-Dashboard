@@ -2016,7 +2016,8 @@ def test_deducido_de_punta_a_punta(raiz, correr, capsys, monkeypatch):
 
         # página propia del proveedor: pasa sin nombrarlo en la cita, con cifras
         editar(raiz, "config/pais.json", '"dias_revision": 90',
-               '"dias_revision": 90,\n  "hosts_proveedor": {"127.0.0.1": "Clou Electronics"}')
+               '"dias_revision": 90,\n  "hosts_proveedor": {"127.0.0.1": "Clou Electronics"},\n'
+               '  "productos_bateria": {"Clou Electronics": ["PowerTitan"]}')
         _escribir_proveedores(raiz, [{"fuente_url": propia, "tipo_fuente": "empresa",
                                       "cita": CITA_PROPIA}])
         codigo, out, err = _verificar(raiz, capsys)

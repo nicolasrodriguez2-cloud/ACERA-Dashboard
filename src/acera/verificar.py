@@ -60,6 +60,16 @@ ALCANCE_TITULAR = 2500  # la ventana deducida cae dentro de los primeros caracte
 MIN_PALABRAS_TITULAR = 4
 CARTERA_BASE = ("cartera", "portafolio", "portfolio", "proyectos", "projects", "plantas",
                 "parques", "sistemas", "systems", "iniciativas", "sites")  # si la configuración no las trae, la comprobación sigue activa
+PRODUCTOS_BATERIA_BASE = {"Sungrow": ("PowerTitan", "PowerStack"),
+                          "Fluence": ("Gridstack", "Smartstack"), "Tesla": ("Megapack",),
+                          "Wärtsilä": ("Quantum",)}
+PROVEEDORES_BATERIA_BASE = ("CATL", "BYD", "LG", "Samsung SDI", "Hithium", "EVE", "REPT",
+                            "Envision", "Trina Storage", "Fluence", "Tesla", "Sungrow", "Wärtsilä")
+SISTEMAS_SOLO_EN_PLURAL = ("sistemas", "systems")  # cartera solo tras número o cuantificador
+_CUANTIFICADOR = (r"(?:\d+|varios|varias|dos|tres|cuatro|cinco|seis|many|several|multiple|"
+                  r"two|three|four|five|six)")
+_ETIQUETA_PCS = re.compile(r"pcs|inverters?|inversor(?:es)?|power conversion", re.IGNORECASE)
+CONTEXTO_PCS = 40  # caracteres antes de una cifra de MW donde se busca la etiqueta de PCS
 MAX_CIFRAS_AVISO = 6  # cifras de la fuente que lista el aviso de cifras distintas
 
 _NUMERO = r"(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
@@ -90,7 +100,15 @@ def _numero(token: str) -> float:
     return float(f"{partes[0]}.{partes[1]}")
 
 
-def _cifras(texto: str) -> list[tuple[str, float]]:
+def _etiqueta_pcs_antes(texto: str, pos: int) -> bool:
+    """¿Una etiqueta de PCS/inversor está en los CONTEXTO_PCS caracteres antes de `pos`, sin una
+    coma, punto y coma o punto de por medio (otra cifra distinta ya empezó)?"""
+    antes = texto[max(0, pos - CONTEXTO_PCS):pos]
+    antes = re.split(r"[,;]\s|\.\s", antes)[-1]
+    return bool(_ETIQUETA_PCS.search(antes))
+
+
+def _cifras(texto: str, sin_pcs: bool = False) -> list[tuple[str, float]]:
     """[(unidad, valor)] de las cifras con unidad de potencia (mw) o energía (mwh) del texto.
 
     Solo cuentan los números pegados a una unidad: los años y los porcentajes quedan fuera.
@@ -102,17 +120,22 @@ def _cifras(texto: str) -> list[tuple[str, float]]:
             base, factor = ("mwh" if "hora" in unidad else "mw"), 1.0
         else:
             base, factor = _FACTOR[unidad]
+        if sin_pcs and base == "mw" and _etiqueta_pcs_antes(texto, m.start()):
+            continue
         cifras.append((base, _numero(m.group(1)) * factor))
     return cifras
 
 
 def cifras_coinciden(texto: str, mw: float | None, mwh: float | None,
-                     tolerancia: float = TOLERANCIA, *, todas: bool = False) -> bool | None:
+                     tolerancia: float = TOLERANCIA, *, todas: bool = False,
+                     sin_pcs: bool = False) -> bool | None:
     """None si el texto no trae cifras de MW/MWh; True si alguna cae dentro de ±`tolerancia` de
     la del CSV (MW con MW, MWh con MWh); False si trae cifras y ninguna coincide. Con `todas`
     (la cita misma), además falla si CUALQUIER cifra con referencia en el CSV se aleja más de
-    `tolerancia`: una cita no puede mezclar la cifra del proyecto con otra."""
-    cifras = _cifras(texto)
+    `tolerancia`: una cita no puede mezclar la cifra del proyecto con otra. Con `sin_pcs` se ignoran
+    las cifras de MW etiquetadas como PCS/inversor justo antes (capacidad de conversión, no de
+    batería); las de MWh siguen contando."""
+    cifras = _cifras(texto, sin_pcs)
     if not cifras:
         return None
     referencia = {"mw": mw, "mwh": mwh}
@@ -198,7 +221,6 @@ def _habla_del_rol(cita: str, campo: str, ocultar: list[tuple[int, int]],
 
 _PCS = ("pcs", "inversor", "inversores", "inverter", "inverters", "power conversion",
         "conversion system", "sistema de conversion")
-_BATERIA = ("bateria", "baterias", "battery", "batteries", "powertitan", "celdas", "cells")
 
 
 def _habla_de_pcs(cita: str) -> bool:
@@ -206,9 +228,18 @@ def _habla_de_pcs(cita: str) -> bool:
     return any(doc.menciona(p, min_largo=2) for p in _PCS)
 
 
-def _habla_de_baterias(cita: str) -> bool:
+def _menciona_alguno(cita: str, nombres: Iterable[str]) -> str | None:
     doc = Documento(cita)
-    return any(doc.menciona(p, min_largo=2) for p in _BATERIA)
+    return next((n for n in nombres if normalizar(n) and doc.menciona(n, min_largo=2)), None)
+
+
+def _es_cartera(palabra: str, texto: str) -> bool:
+    """¿`texto` dice la palabra de cartera? «sistemas»/«systems» solo si van tras un número o
+    un cuantificador («3 sistemas», «varios sistemas», «several systems»)."""
+    if normalizar(palabra) in SISTEMAS_SOLO_EN_PLURAL:
+        return bool(re.search(rf"(?<!\w){_CUANTIFICADOR}\s+{normalizar(palabra)}(?!\w)",
+                              normalizar(texto)))
+    return Documento(texto).menciona(palabra, min_largo=1)
 
 
 def _ventana(texto: str, ini: int, fin: int) -> str:
@@ -235,7 +266,9 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
                    nombres_extra: Iterable[str] = (),
                    tolerancia: float = TOLERANCIA,
                    avisos: list[str] | None = None,
-                   proveedor_del_host: str | None = None) -> list[str]:
+                   proveedor_del_host: str | None = None,
+                   productos_bateria: dict[str, Iterable[str]] | None = None,
+                   proveedores_bateria: Iterable[str] = ()) -> list[str]:
     """Fallos de una fila pública confirmada frente al texto de su fuente (vacía si pasa).
 
     Cada comprobación va atada a la cita, no a la página entera (una página con varios
@@ -255,7 +288,10 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
     Si la cita aparece varias veces, basta una aparición cuya ventana cumpla lo anterior.
     Página propia del proveedor: si `proveedor_del_host` es el proveedor del `valor`, la fila es
     `empresa` y el campo es `bateria`, la cita no necesita nombrar al proveedor, pero sí nombrar
-    al proyecto y traer cifras MW/MWh dentro de la tolerancia (obligatorias).
+    al proyecto y traer cifras MW/MWh dentro de la tolerancia (obligatorias; los MW etiquetados como
+    PCS/inversor se ignoran, los MWh no). Si la cita habla de PCS/inversores, debe traer además un
+    producto de batería del proveedor del host (`productos_bateria`); nombrar a otro proveedor de
+    baterías (`proveedores_bateria`) la invalida.
     Las filas internas y las sin_dato no se verifican.
     """
     if dato.interno or dato.tipo_fuente == "interno" or dato.estado != "confirmado":
@@ -284,7 +320,8 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
             fallos.append(f"página del proveedor: la cita debe nombrar al proyecto {reg.nombre}")
         if otros_en_cita and en_cita:
             fallos.append(f"la cita nombra otro proyecto: {otros_en_cita[0][0]}")
-        en_cifras = cifras_coinciden(dato.cita, reg.mw_alm, reg.mwh, tolerancia, todas=True)
+        en_cifras = cifras_coinciden(dato.cita, reg.mw_alm, reg.mwh, tolerancia, todas=True,
+                                       sin_pcs=True)
         if en_cifras is None:
             fallos.append("cifras obligatorias: la cita de la página del proveedor debe traer "
                           "cifras de MW/MWh")
@@ -292,9 +329,21 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
             fallos.append(f"las cifras de la cita ({_texto_cifras(dato.cita)}) no coinciden "
                           f"(±{tolerancia:.0%}) con las del proyecto "
                           f"({reg.mw_alm or 'sin dato'} MW, {reg.mwh or 'sin dato'} MWh)")
-    if propia and _habla_de_pcs(dato.cita) and not _habla_de_baterias(dato.cita):
-        fallos.append("página del proveedor: la cita habla de PCS/inversores sin nombrar baterías "
-                      "(batería, PowerTitan, celdas); no confirma al proveedor de baterías")
+    if propia:
+        productos = (productos_bateria or PRODUCTOS_BATERIA_BASE).get(
+            next((k for k in (productos_bateria or PRODUCTOS_BATERIA_BASE)
+                  if normalizar(k) == normalizar(proveedor_del_host or "")), ""), ())
+        if _habla_de_pcs(dato.cita) and not _menciona_alguno(dato.cita, productos):
+            fallos.append("página del proveedor: la cita habla de PCS/inversores sin nombrar un "
+                          "producto de baterías del proveedor "
+                          f"({', '.join(productos) or 'sin productos en config'}); no confirma "
+                          "al proveedor de baterías")
+        ajenos = [p for p in (tuple(proveedores_bateria) or PROVEEDORES_BATERIA_BASE)
+                  if normalizar(p) not in {normalizar(x) for x in proveedor}]
+        otro = _menciona_alguno(dato.cita, ajenos)
+        if otro:
+            fallos.append(f"página del proveedor: la cita nombra a otro proveedor de baterías: "
+                          f"{otro}")
     if dato.campo in ROLES and not _habla_del_rol(
             dato.cita, dato.campo,
             [*spans_proveedor, *en_cita, *(s for _, s in otros_en_cita)], cita):
@@ -397,7 +446,7 @@ def verificar_deducido(dato: Dato, texto_fuente: str, titular: str, reg: Registr
                 f"{TRAS_TITULAR} caracteres de su fin (posición del titular: «{titular}»)"]
 
     cartera = [c for c in (tuple(palabras_cartera) or CARTERA_BASE) if normalizar(c)]
-    de_cartera = [c for c in cartera if cita.menciona(c, min_largo=1)]
+    de_cartera = [c for c in cartera if _es_cartera(c, dato.cita)]
     pendientes: list[str] = []
     for ti, ini, fin in candidatas:  # del inicio del titular al final de la ventana
         texto = texto_fuente[ti:max(fin, ini + ventana)]
@@ -410,7 +459,7 @@ def verificar_deducido(dato: Dato, texto_fuente: str, titular: str, reg: Registr
         if otros_en_cita or otros_en_ventana:
             nombre = (otros_en_cita or otros_en_ventana)[0][0]
             mal.append(f"la cita o su ventana nombran otro proyecto: {nombre}")
-        hay = de_cartera or [c for c in cartera if dv.menciona(c, min_largo=1)]
+        hay = de_cartera or [c for c in cartera if _es_cartera(c, texto)]
         if hay:
             mal.append(f"titular de cartera: la cita o su ventana dicen «{hay[0]}»; una fila "
                        "deducido debe ser de un solo proyecto")
@@ -640,7 +689,9 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: Text
                                       hermanos_en_region=hermanos,
                                       nombres_extra=comerciales.get(reg.id, ()),
                                       tolerancia=tolerancia, avisos=de_cifras,
-                                      proveedor_del_host=del_host)
+                                      proveedor_del_host=del_host,
+                                      productos_bateria=config.get("productos_bateria"),
+                                      proveedores_bateria=config.get("proveedores_bateria") or ())
         de_la_fila = [f"{_etiqueta(d)}: {f} ({d.fuente_url})" for f in hallados]
         fallos += de_la_fila
         if verificadas is not None:

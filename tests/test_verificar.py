@@ -1725,7 +1725,7 @@ CITA_LILE_SIN_CIFRAS = ("BESS Lile The project uses the PowerTitan 2.0 battery s
 URL_SUNGROW = "https://www.sungrowpower.com/ongoing-projects"
 
 
-def _verificar_lile(cita=CITA_LILE, host="Sungrow", conocidos=(), mwh=798.0, mw_alm=200.0, **kw):
+def _verificar_lile(cita=CITA_LILE, host="Sungrow", conocidos=(), mwh=798.0, mw_alm=140.0, **kw):
     reg = registro(nombre="BESS Lile", mwh=mwh, mw_alm=mw_alm, titular="Lile SpA",
                    titular_norm="lile")
     d = dato(valor="Sungrow", tipo_fuente="empresa", fuente_url=URL_SUNGROW, cita=cita)
@@ -1833,7 +1833,8 @@ def test_pagina_del_proveedor_con_pcs_sin_baterias_falla(cita):
 
 
 def test_pagina_del_proveedor_con_pcs_y_bateria_pasa():
-    assert _sungrow("Kimal BESS PCS and battery energy storage system, 100MW/400MWh") == []
+    assert _sungrow("Kimal BESS PCS and PowerTitan battery energy storage system, "
+                    "100MW/400MWh") == []
 
 
 def test_deducido_cifra_de_la_cita_lejana_falla_aunque_la_ventana_coincida():
@@ -1864,3 +1865,62 @@ def test_deducido_palabras_nuevas_de_cartera_fallan():
     fallos = verificar_deducido(dato_d(cita=cita), nota, cita, registro(), ALIAS,
                                 nombres_extra=["Kimal BESS"], palabras_cartera=())
     assert any("cartera" in f for f in fallos), fallos
+
+
+# --- PCS, otros proveedores y cifras de PCS (página propia del proveedor) ------------------------
+
+CITA_LILE_SOLO_PCS = ("BESS Lile The project has a total PCS capacity of 201 MW, a total battery "
+                      "capacity of 802 MWh, has an expected PO on December 31, and is located in "
+                      "Mejillones, Antofagasta.")
+
+
+def test_pagina_del_proveedor_solo_pcs_sin_producto_de_bateria_falla():
+    fallos = _verificar_lile(CITA_LILE_SOLO_PCS)
+    assert any("PCS" in f for f in fallos), fallos
+
+
+def test_pagina_del_proveedor_celdas_sueltas_no_cuentan_como_bateria():
+    cita = CITA_LILE_SOLO_PCS.replace("battery capacity", "cells capacity")
+    assert any("PCS" in f for f in _verificar_lile(cita))
+
+
+def test_pagina_del_proveedor_pcs_con_producto_de_otro_proveedor_falla():
+    cita = CITA_LILE.replace("PowerTitan 2.0", "Megapack")
+    assert any("PCS" in f for f in _verificar_lile(cita))
+
+
+def test_pagina_del_proveedor_sin_pcs_basta_con_hablar_de_baterias():
+    cita = ("BESS Lile The project has a battery capacity of 140 MW and 798 MWh, expected PO on "
+            "December 31, located in Mejillones.")
+    assert _verificar_lile(cita) == []
+
+
+def test_pagina_del_proveedor_nombra_a_otro_proveedor_de_baterias_falla():
+    cita = CITA_LILE + " Cells supplied by CATL."
+    fallos = _verificar_lile(cita)
+    assert any("CATL" in f for f in fallos), fallos
+
+
+def test_pagina_del_proveedor_mw_de_pcs_se_ignora_pero_mwh_manda():
+    assert _verificar_lile() == []  # 201 MW de PCS vs 140 MW del mapa: se ignora
+    fallos = _verificar_lile(mwh=400.0)
+    assert any("cifras" in f for f in fallos), fallos
+
+
+def test_pagina_del_proveedor_mw_de_bateria_tras_el_pcs_no_se_ignora():
+    cita = ("BESS Lile The project has PCS capacity of 201 MW, battery power of 300 MW, 798 MWh, "
+            "uses the PowerTitan 2.0 system, located in Mejillones.")
+    assert any("cifras" in f for f in _verificar_lile(cita))
+
+
+def test_deducido_sistemas_solo_es_cartera_con_numero_o_cuantificador():
+    cartera = ("proyectos", "sistemas", "systems")
+    uno = "Clou Electronics suministrará baterías para un sistema de almacenamiento de Granja Solar"
+    nota = f"Menú {uno}. Sistemas de control incluidos. Fin."
+    assert verificar_deducido(dato_d(cita=uno), nota, uno, reg_d(), ALIAS,
+                              nombres_extra=["Granja Solar"], palabras_cartera=cartera) == []
+    for cita in ("Clou Electronics suministrará baterías para 3 sistemas de Granja Solar",
+                 "Clou Electronics will supply batteries for several systems at Granja Solar"):
+        fallos = verificar_deducido(dato_d(cita=cita), f"Menú {cita}.", cita, reg_d(), ALIAS,
+                                    nombres_extra=["Granja Solar"], palabras_cartera=cartera)
+        assert any("cartera" in f for f in fallos), fallos

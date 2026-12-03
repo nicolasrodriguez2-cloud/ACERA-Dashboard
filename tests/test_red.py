@@ -597,6 +597,20 @@ def test_titular_de_html_ignora_h1_de_logo():
     assert titular_de_html(otro) == "Clou suministrará baterías a Colbún"
 
 
+def test_titular_de_html_h1_largo_gana_a_title_de_sitio():
+    assert titular_de_html("<title>Diario Energía</title>"
+                           "<h1>Clou suministrará baterías a Colbún</h1>"
+                           ) == "Clou suministrará baterías a Colbún"
+    nota = "Sungrow suministrará baterías a Kimal BESS"
+    assert titular_de_html(f"<title>Reporte Minero | {nota}</title><h1>{nota}</h1>") == nota
+
+
+def test_titular_de_html_h1_de_logo_largo_cede_al_segmento_mas_largo_del_title():
+    html = ("<title>Titular largo de la nota aquí | Sitio</title>"
+            "<h1>Reporte Minero y Energético Noticias</h1>")
+    assert titular_de_html(html) == "Titular largo de la nota aquí"
+
+
 def test_descarga_trae_titular():
     pagina = ("<html><head><title>Transelec y Clou firman acuerdo | Sitio</title></head><body>"
               "<h1>Transelec y Clou firman acuerdo</h1><p>texto</p></body></html>")

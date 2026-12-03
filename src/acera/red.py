@@ -160,28 +160,33 @@ def _clave(texto: str) -> str:
                   .encode("ascii", "ignore").decode()).strip()
 
 
-def _sin_sitio(titulo: str) -> str:
-    """`titulo` sin un sufijo final " | Sitio" o " - Sitio" (también – y —)."""
-    m = list(re.finditer(r"\s+[|\-–—]\s+", titulo))
-    return titulo[:m[-1].start()].strip() or titulo if m else titulo
+MIN_PALABRAS_H1 = 4
+_SEPARADOR_TITULO = re.compile(r"\s+(?:\||-|–|—|::)\s+")
 
 
 def titular_de_html(html: str) -> str:
     """Titular de una página HTML, con espacios colapsados; "" si no tiene.
 
-    El primer `<h1>` solo vale si su texto normalizado está dentro de `<title>` (o al revés): un
-    `<h1>` que es el logo del sitio no es el titular. Si no coinciden, se usa `<title>` sin su
-    sufijo " | Sitio" / " - Sitio". Sin `<title>`, el `<h1>`; sin `<h1>`, el `<title>`."""
+    Candidatos: el `<h1>` y cada segmento de `<title>` (separado por " | ", " - ", " – ", " — ",
+    " :: "). El `<h1>` vale si tiene al menos 4 palabras y coincide (uno contiene al otro) con el
+    `<title>` o con un segmento, o si ningún segmento es más largo que él; si no coincide con nada
+    y el `<title>` trae un segmento más largo y de al menos 4 palabras, el `<h1>` es el logo y
+    gana el segmento más largo (los nombres de sitio son cortos). Un `<h1>` de menos de 4
+    palabras cede al segmento más largo; sin `<h1>`, el `<title>` entero; sin `<title>`, el `<h1>`."""
     p = _Titulos()
     p.feed(html)
     p.close()
     h1, titulo = ((" ".join("".join(t or []).split())) for t in (p.h1, p.title))
-    if h1 and titulo:
-        a, b = _clave(h1), _clave(_sin_sitio(titulo))
-        if a and b and (a in b or b in a):
+    if not (h1 and titulo):
+        return h1 or titulo
+    segmentos = [x.strip() for x in _SEPARADOR_TITULO.split(titulo) if x.strip()] or [titulo]
+    mayor = max(segmentos, key=lambda x: len(x.split()))
+    if len(h1.split()) >= MIN_PALABRAS_H1:
+        a = _clave(h1)
+        coincide = any(b and a and (a in b or b in a) for b in map(_clave, [titulo, *segmentos]))
+        if coincide or len(mayor.split()) < MIN_PALABRAS_H1 or len(mayor.split()) <= len(h1.split()):
             return h1
-        return _sin_sitio(titulo)
-    return h1 or titulo
+    return mayor
 
 
 def titular_de_markdown(texto: str) -> str:
