@@ -19,6 +19,8 @@ from acera.comparar import validar
 from acera.datos import Dato
 from acera.lectura import leer_csv
 from acera.render import hash_entradas
+from acera.red import Sesion
+from servidor_local import Servidor, html
 
 REPO = Path(__file__).resolve().parent.parent
 PLANTILLA = REPO / "plantilla"
@@ -1935,3 +1937,94 @@ def test_el_pr_lista_las_filas_con_cifras_distintas_y_el_archivo_entra_al_hash(r
 def test_plantilla_documenta_la_seccion_de_cifras_distintas():
     texto = (REPO / "docs" / "PR-plantilla.md").read_text(encoding="utf-8")
     assert f"## {resumen.TITULO_CIFRAS}" in texto
+
+
+# --- fila deducido de punta a punta ---------------------------------------------------------
+
+TITULAR_DED = "Titular Epsilon y Clou Electronics firman acuerdo estratégico por sistema de almacenamiento"
+APERTURA_DED = ("La empresa cerró la compra de las baterías del sistema que desarrolla en el "
+                "proyecto Epsilon Almacenamiento, de 100 MW y 500 MWh.")
+TITULAR_CARTERA = "Clou Electronics compra baterías para su cartera de proyectos de almacenamiento"
+CITA_PROPIA = ("Epsilon Almacenamiento The project has a total PCS capacity of 100 MW, a total "
+               "battery capacity of 500 MWh and uses the PowerTitan 2.0 battery system.")
+
+
+def _pagina(titular: str, apertura: str) -> tuple:
+    return html(f"<html><body><nav>Menú Inicio</nav><h1>{titular}</h1><p>{apertura}</p>"
+                "</body></html>")
+
+
+def _escribir_proveedores(raiz: Path, filas: list[dict]) -> None:
+    cols = ["id_proyecto", "campo", "valor", "fuente_url", "tipo_fuente", "fecha", "estado",
+            "revisar_desde", "cita", "fecha_fuente"]
+    with open(raiz / "datos" / "proveedores.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=cols)
+        w.writeheader()
+        for fila in filas:
+            w.writerow({c: "" for c in cols} | {"id_proyecto": "P0005", "campo": "bateria",
+                                                "valor": "Clou Electronics", "fecha": "2026-11-30",
+                                                "estado": "confirmado",
+                                                "fecha_fuente": "2026-11-20"} | fila)
+
+
+def _verificar(raiz: Path, capsys, *args: str):
+    capsys.readouterr()
+    codigo = main(["verificar-datos", "--raiz", str(raiz), *args],
+                  sesion=Sesion(permitir_local=True, pausa=lambda s: None))
+    salida = capsys.readouterr()
+    return codigo, salida.out, salida.err
+
+
+def test_deducido_de_punta_a_punta(raiz, correr, capsys, monkeypatch):
+    monkeypatch.setattr(fuentes, "ESQUEMAS", ("http", "https"))
+    rutas = {"/robots.txt": (404, {}, b""),
+             "/ok": _pagina(TITULAR_DED, APERTURA_DED),
+             "/cartera": _pagina(TITULAR_CARTERA, APERTURA_DED),
+             "/propia": html(f"<p>{CITA_PROPIA}</p>")}
+    with Servidor(rutas) as srv:
+        ok, cartera, propia = srv.url("/ok"), srv.url("/cartera"), srv.url("/propia")
+        ded = {"fuente_url": ok, "tipo_fuente": "deducido", "cita": TITULAR_DED}
+        _escribir_proveedores(raiz, [ded])
+        assert correr(raiz, "validar")[0] == 0
+        assert correr(raiz, "procesar")[0] == 0
+        codigo, out, err = _verificar(raiz, capsys)
+        assert codigo == 0 and out == "", out + err
+        assert correr(raiz, "render")[0] == 0
+
+        # el dashboard lo muestra como deducido y cuenta en la cobertura, nunca como confirmado
+        p = {x["id"]: x for x in datos_html(raiz)["proyectos"]}["P0005"]
+        assert p["bateria"]["tipo"] == "deducido" and p["bateria"]["valor"] == "Clou Electronics"
+        assert datos_html(raiz, "dashboard_sin_interno.html")["proyectos"]
+        md = leer(raiz, "docs/resumen-pr.md")
+        cuerpo = seccion(md, resumen.TITULO_DEDUCIDOS)
+        assert "(1)" in cuerpo and "P0005" in cuerpo and "Clou Electronics" in cuerpo and ok in cuerpo
+        assert "deducido" in cuerpo
+        assert "P0005" not in seccion(md, resumen.TITULOS[8])  # ya no es "grande sin proveedor"
+
+        # titular de cartera: no pasa
+        _escribir_proveedores(raiz, [ded | {"fuente_url": cartera, "cita": TITULAR_CARTERA}])
+        codigo, out, _ = _verificar(raiz, capsys)
+        assert codigo == 1 and "cartera" in out and "P0005" in out
+
+        # par rechazado por la dueña: no pasa
+        _escribir_proveedores(raiz, [ded])
+        (raiz / "datos" / "rechazos.csv").write_text(f"id_proyecto,fuente_url\nP0005,{ok}\n",
+                                                     encoding="utf-8")
+        codigo, out, _ = _verificar(raiz, capsys)
+        assert codigo == 1 and "rechaz" in out and "rechazos.csv" in out
+        (raiz / "datos" / "rechazos.csv").unlink()
+
+        # página propia del proveedor: pasa sin nombrarlo en la cita, con cifras
+        editar(raiz, "config/pais.json", '"dias_revision": 90',
+               '"dias_revision": 90,\n  "hosts_proveedor": {"127.0.0.1": "Clou Electronics"}')
+        _escribir_proveedores(raiz, [{"fuente_url": propia, "tipo_fuente": "empresa",
+                                      "cita": CITA_PROPIA}])
+        codigo, out, err = _verificar(raiz, capsys)
+        assert codigo == 0 and out == "", out + err
+        _escribir_proveedores(raiz, [{"fuente_url": propia, "tipo_fuente": "empresa",
+                                      "cita": CITA_PROPIA.replace("100 MW", "900 MW")
+                                      .replace("500 MWh", "3000 MWh")}])
+        rutas["/propia"] = html("<p>" + CITA_PROPIA.replace("100 MW", "900 MW")
+                                           .replace("500 MWh", "3000 MWh") + "</p>")
+        codigo, out, _ = _verificar(raiz, capsys)
+        assert codigo == 1 and "cifras" in out
