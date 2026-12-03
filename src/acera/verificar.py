@@ -34,24 +34,28 @@ import re
 from collections import Counter
 from dataclasses import replace
 from datetime import date
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from pathlib import Path
 from typing import TextIO
 
 from acera import capacidades, cruces
 from acera import registro as _registro
 from acera.capacidades import Correccion
-from acera.datos import AvisoCifras, Dato, cargar_avisos, cargar_proveedores, guardar_avisos
+from acera.datos import (AvisoCifras, Dato, cargar_avisos, cargar_proveedores, cargar_rechazos,
+                         guardar_avisos)
 from acera.entradas import ErrorDatos, o_error
 from acera.fragmentos import Documento
 from acera.fuentes import CopiaAlterada, leer_copia, ruta_copia
 from acera.identidad import Registro, leer_estado
 from acera.normalizar import Alias, clave_titular, normalizar
-from acera.red import Descarga, Sesion
+from acera.red import Descarga, Sesion, titular_de_markdown
 
 TOLERANCIA = cruces.TOLERANCIA_CIFRAS  # `config["tolerancia_cifras"]`, ver `cruces.tolerancia_cifras`
 CONTEXTO_CIFRAS = 300  # caracteres a cada lado de la cita que forman su ventana
 MIN_PALABRAS_CITA = 6
+MAX_CITA_DEDUCIDO = 400  # caracteres máximos de la cita de una fila deducido
+TRAS_TITULAR = 300  # la cita deducida empieza a lo más tan lejos del fin del titular
+ALCANCE_TITULAR = 2500  # la ventana deducida cae a lo más tan lejos del inicio del titular
 MAX_CIFRAS_AVISO = 6  # cifras de la fuente que lista el aviso de cifras distintas
 
 _NUMERO = r"(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
@@ -274,6 +278,83 @@ def verificar_fila(dato: Dato, texto_fuente: str, reg: Registro, alias: Alias, *
     return fallos
 
 
+def verificar_deducido(dato: Dato, texto_fuente: str, titular: str, reg: Registro, alias: Alias, *,
+                       conocidos: Iterable[str] = (), nombres_extra: Iterable[str] = (),
+                       tolerancia: float = TOLERANCIA, ventana: int = 700,
+                       palabras_cartera: Iterable[str] = (),
+                       rechazos: Collection[tuple[str, str]] = ()) -> list[str]:
+    """Fallos de una fila `deducido` (el titular de la nota nombra al proveedor y su apertura al
+    proyecto) frente al texto de su fuente; vacía si pasa.
+
+    Reglas, en este orden: la dueña no rechazó el par (proyecto, URL); la cita tiene entre
+    MIN_PALABRAS_CITA palabras y MAX_CITA_DEDUCIDO caracteres; nombra al proveedor y habla del rol;
+    la fuente tiene un titular detectable; la cita aparece empezando dentro del titular o a
+    TRAS_TITULAR caracteres de su fin, con su ventana (`ventana` caracteres desde el inicio de la
+    cita) a ALCANCE_TITULAR del inicio del titular (se prueban todas las apariciones de ambos);
+    el proyecto (nombre, alias, `nombres_extra`) está en esa ventana, sin vínculo titular + región;
+    ni la cita ni la ventana nombran otro proyecto de `conocidos` ni una de `palabras_cartera`;
+    las cifras de MW/MWh de la ventana no contradicen al CSV.
+    """
+    if (dato.id_proyecto, dato.fuente_url) in rechazos:
+        return ["la dueña rechazó este par (proyecto, fuente) en datos/rechazos.csv"]
+    fallos = []
+    if len(dato.cita.split()) < MIN_PALABRAS_CITA:
+        fallos.append(f"la cita tiene menos de {MIN_PALABRAS_CITA} palabras")
+    if len(dato.cita) > MAX_CITA_DEDUCIDO:
+        fallos.append(f"la cita tiene más de {MAX_CITA_DEDUCIDO} caracteres")
+    cita = Documento(dato.cita)
+    proveedor = {dato.valor, *alias.equivalentes("proveedor", dato.valor)}
+    spans_proveedor = [s for p in proveedor for s in cita.buscar(p, min_largo=2)]
+    if not spans_proveedor:
+        fallos.append(f"la cita no nombra al proveedor {dato.valor}")
+    proyecto = {reg.nombre, *alias.equivalentes("proyecto", reg.nombre), *nombres_extra}
+    propias = {normalizar(n) for n in proyecto}
+    otros = sorted({normalizar(c) for c in conocidos} - propias - {""})
+    en_cita, otros_en_cita = _nombres_en(cita, proyecto, otros)
+    if dato.campo in ROLES and not _habla_del_rol(
+            dato.cita, dato.campo,
+            [*spans_proveedor, *en_cita, *(s for _, s in otros_en_cita)], cita):
+        fallos.append(f"la cita no habla del rol {dato.campo}")
+    if not titular.strip():
+        return [*fallos, "no verificable: la fuente no tiene titular detectable"]
+
+    doc = Documento(texto_fuente)
+    titulares = doc.buscar(titular, min_largo=1)
+    candidatas = [(ini, fin) for ini, fin in doc.buscar(dato.cita, min_largo=1)
+                  if any(ti <= ini <= tf + TRAS_TITULAR and ini + ventana - ti <= ALCANCE_TITULAR
+                         for ti, tf in titulares)]
+    if not candidatas:
+        return [*fallos, "la cita no aparece en la fuente empezando dentro del titular o a "
+                f"{TRAS_TITULAR} caracteres de su fin (posición del titular: «{titular}»)"]
+
+    cartera = [c for c in palabras_cartera if normalizar(c)]
+    de_cartera = [c for c in cartera if cita.menciona(c, min_largo=1)]
+    pendientes: list[str] = []
+    for ini, fin in candidatas:
+        texto = texto_fuente[ini:max(fin, ini + ventana)]
+        dv = Documento(texto)
+        en_ventana, otros_en_ventana = _nombres_en(dv, proyecto, otros)
+        mal = []
+        if not en_ventana:
+            mal.append(f"junto a la cita la fuente no menciona al proyecto {reg.nombre} (ni a su "
+                       "alias); en una fila deducido el titular con la región no basta")
+        if otros_en_cita or otros_en_ventana:
+            nombre = (otros_en_cita or otros_en_ventana)[0][0]
+            mal.append(f"la cita o su ventana nombran otro proyecto: {nombre}")
+        hay = de_cartera or [c for c in cartera if dv.menciona(c, min_largo=1)]
+        if hay:
+            mal.append(f"titular de cartera: la cita o su ventana dicen «{hay[0]}»; una fila "
+                       "deducido debe ser de un solo proyecto")
+        if not mal and cifras_coinciden(texto, reg.mw_alm, reg.mwh, tolerancia) is False:
+            mal.append(f"las cifras junto a la cita ({_texto_cifras(texto)}) no coinciden "
+                       f"(±{tolerancia:.0%}) con las del proyecto "
+                       f"({reg.mw_alm or 'sin dato'} MW, {reg.mwh or 'sin dato'} MWh)")
+        if not mal:
+            return fallos
+        pendientes = pendientes or mal
+    return [*fallos, *pendientes]
+
+
 def _texto_cifras(ventana: str, tope: int | None = None) -> str:
     """"939 MWh, 402 MW..." con las cifras de MW/MWh del texto, las primeras `tope` si se da."""
     cifras = _cifras(ventana)
@@ -354,27 +435,28 @@ def _etiqueta_correccion(c: Correccion) -> str:
 
 
 def _con_copia(raiz: Path, url: str, descarga: Descarga,
-               err: TextIO) -> tuple[str | None, str, bool]:
-    """(texto, motivo, es_copia) cuando la descarga en vivo no dio texto: el cuerpo de la copia
+               err: TextIO) -> tuple[str | None, str, bool, str]:
+    """(texto, motivo, es_copia, titular) cuando la descarga en vivo no dio texto: el cuerpo de la copia
     archivada solo si robots.txt bloquea al descargador y la copia es válida. Con otra causa
     (403 de la página, red, 404, 5xx, tipo...) no se usa la copia y el motivo dice por qué; si
-    la copia está alterada, el motivo empieza con "copia alterada"."""
+    la copia está alterada, el motivo empieza con "copia alterada". El titular de una copia es su
+    primera línea `# ` (`titular_de_markdown`)."""
     motivo = descarga.motivo
     if not descarga.por_robots:
         if ruta_copia(raiz, url).is_file():
             motivo += ("; hay una copia archivada, pero solo se usa si robots.txt bloquea la "
                        "descarga (no por este motivo)")
-        return None, motivo, False
+        return None, motivo, False, ""
     try:
         copia = leer_copia(raiz, url)
     except CopiaAlterada as e:
         print(f"copia archivada de {url} no es válida: {e}", file=err)
-        return None, f"copia alterada ({e}; descarga en vivo: {motivo})", False
+        return None, f"copia alterada ({e}; descarga en vivo: {motivo})", False, ""
     if copia is None:
-        return None, motivo, False
+        return None, motivo, False, ""
     print(f"se usa la copia archivada de {url} (descargada el {copia.fecha_descarga}, "
           f"vía {copia.via}): robots.txt bloquea la descarga", file=err)
-    return copia.cuerpo, "", True
+    return copia.cuerpo, "", True, titular_de_markdown(copia.cuerpo)
 
 
 def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: TextIO, *,
@@ -415,6 +497,7 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: Text
                for r in regs.values()}
     titulares = Counter((clave_titular(alias, r.titular), r.region)
                         for r in regs.values() if not r.retirado and r.titular)
+    rechazos = o_error("datos/rechazos.csv", lambda: cargar_rechazos(raiz))
     filas = [d for d in datos
              if d.estado == "confirmado" and not d.interno
              and (desde is None or d.fecha >= desde.isoformat())]
@@ -426,13 +509,13 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: Text
     fecha_aviso = (hoy or date.today()).isoformat()
 
     fallos: list[str] = []
-    textos: dict[str, tuple[str | None, str, bool]] = {}  # url -> (texto, motivo, es_copia)
+    textos: dict[str, tuple[str | None, str, bool, str]] = {}  # url -> (texto, motivo, copia, titular)
     solo_copia = 0
 
-    def texto_de(url: str) -> tuple[str | None, str, bool]:
+    def texto_de(url: str) -> tuple[str | None, str, bool, str]:
         if url not in textos:
             descarga = sesion.descargar(url)
-            textos[url] = (descarga.texto, descarga.motivo, False)
+            textos[url] = (descarga.texto, descarga.motivo, False, descarga.titular)
             print(f"{'leída' if descarga.texto is not None else 'no se pudo leer'} {url}"
                   + ("" if descarga.texto is not None else f": {descarga.motivo}"), file=err)
             if descarga.texto is None:  # solo entonces se mira si hay una copia archivada
@@ -454,18 +537,30 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: Text
             fallos.append(f"no verificable: {_etiqueta(d)}: inferencia (sin cita literal de una "
                           f"sola fuente); revisar a mano ({d.fuente_url})")
             continue
-        texto, motivo, es_copia = texto_de(d.fuente_url)
+        if d.tipo_fuente == "deducido" and (d.id_proyecto, d.fuente_url) in rechazos:
+            fallos.append(f"{_etiqueta(d)}: la dueña rechazó este par (proyecto, fuente) en "
+                          f"datos/rechazos.csv ({d.fuente_url})")
+            continue  # no se baja una fuente rechazada
+        texto, motivo, es_copia, titular_fuente = texto_de(d.fuente_url)
         if texto is None:
             fallos.append(sin_texto(_etiqueta(d), d.fuente_url, motivo))
             continue
         conocidos = {n for i, ns in nombres.items() if i != reg.id for n in ns}
         hermanos = titulares[(clave_titular(alias, reg.titular), reg.region)]
         de_cifras: list[str] | None = None if avisos is None else []
-        de_la_fila = [f"{_etiqueta(d)}: {f} ({d.fuente_url})"
-                      for f in verificar_fila(d, texto, reg, alias, conocidos=conocidos,
-                                              hermanos_en_region=hermanos,
-                                              nombres_extra=comerciales.get(reg.id, ()),
-                                              tolerancia=tolerancia, avisos=de_cifras)]
+        if d.tipo_fuente == "deducido":
+            ventana = config.get("ventana_deducido", 700)
+            hallados = verificar_deducido(
+                d, texto, titular_fuente, reg, alias, conocidos=conocidos,
+                nombres_extra=comerciales.get(reg.id, ()), tolerancia=tolerancia,
+                ventana=ventana if isinstance(ventana, int) else 700,
+                palabras_cartera=config.get("palabras_cartera") or (), rechazos=rechazos)
+        else:
+            hallados = verificar_fila(d, texto, reg, alias, conocidos=conocidos,
+                                      hermanos_en_region=hermanos,
+                                      nombres_extra=comerciales.get(reg.id, ()),
+                                      tolerancia=tolerancia, avisos=de_cifras)
+        de_la_fila = [f"{_etiqueta(d)}: {f} ({d.fuente_url})" for f in hallados]
         fallos += de_la_fila
         if verificadas is not None:
             verificadas.add((d.id_proyecto, d.campo, d.valor, d.fuente_url))
@@ -493,7 +588,7 @@ def verificar_publicos(raiz: Path, desde: date | None, sesion: Sesion, err: Text
             fallos += [f"{etiqueta}: {f} ({c.fuente_url})"
                        for f in verificar_registro(c, mes, filas_registro, todos_cruces, tolerancia)]
             continue
-        texto, motivo, es_copia = texto_de(c.fuente_url)
+        texto, motivo, es_copia, _ = texto_de(c.fuente_url)
         if texto is None:
             fallos.append(sin_texto(etiqueta, c.fuente_url, motivo))
             continue

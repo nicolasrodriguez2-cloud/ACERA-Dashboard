@@ -13,7 +13,7 @@ from acera.datos import COLUMNAS_PROVEEDORES, Dato
 from acera.identidad import Registro, escribir_estado
 from acera.normalizar import Alias
 from acera.red import Sesion
-from acera.verificar import cifras_coinciden, cita_en_texto, verificar_fila
+from acera.verificar import cifras_coinciden, cita_en_texto, verificar_deducido, verificar_fila
 
 ROBOTS_ABIERTO = (404, {}, b"")
 
@@ -1548,3 +1548,131 @@ def test_cifras_distintas_con_el_proyecto_solo_en_la_ventana_siguen_fallando_en_
         codigo, out, _ = verificar(capsys, raiz)
     assert codigo == 1 and "las cifras junto a la cita" in out and "aviso:" not in out
     assert not (raiz / "datos" / "avisos_verificacion.csv").exists()
+
+
+# --- filas deducido: titular + apertura de la nota ------------------------------------------------
+
+TITULAR = "Transelec y Clou Electronics firman acuerdo estratégico por sistema de almacenamiento"
+APERTURA = ("La empresa chilena cerró la compra de las baterías del sistema BESS que desarrolla "
+            "junto a Copec en el parque Granja Solar, de 105 MW y 420 MWh.")
+NOTA_D = "Menú Inicio Energía " + TITULAR + " " + APERTURA
+CARTERA = ("proyectos", "cartera")
+
+
+def reg_d(**kw) -> Registro:
+    return registro(nombre="BESS Granja Solar", titular="Transelec", mw_alm=105.0, mwh=420.0, **kw)
+
+
+def dato_d(**kw) -> Dato:
+    base = dict(tipo_fuente="deducido", valor="Clou Electronics", cita=TITULAR)
+    return dato(**(base | kw))
+
+
+def deducido(texto=NOTA_D, titular=TITULAR, d=None, **kw):
+    kw.setdefault("nombres_extra", ["Granja Solar"])
+    kw.setdefault("palabras_cartera", CARTERA)
+    return verificar_deducido(d or dato_d(), texto, titular, reg_d(), ALIAS, **kw)
+
+
+def test_deducido_titular_y_apertura_pasa():
+    assert deducido() == []
+
+
+def test_deducido_cita_fuera_del_titular_falla():
+    relleno = " ".join(f"Párrafo {i} sin nada que ver." for i in range(1, 20))
+    cita = "Clou Electronics suministrará las baterías del sistema de almacenamiento Granja Solar"
+    nota = f"{NOTA_D} {relleno} {cita}. Fin."
+    fallos = deducido(nota, d=dato_d(cita=cita))
+    assert any("titular" in f and "posición" in f for f in fallos), fallos
+
+
+def test_deducido_proyecto_fuera_de_la_ventana_falla():
+    apertura = APERTURA.replace("parque Granja Solar", "parque lejano")
+    nota = "Menú " + TITULAR + " " + apertura + " " + "x " * 500 + "Granja Solar"
+    fallos = deducido(nota)
+    assert any("junto a la cita la fuente no menciona al proyecto" in f for f in fallos), fallos
+
+
+def test_deducido_con_otro_proyecto_en_la_ventana_falla():
+    fallos = deducido(NOTA_D + " También Sol Norte.", conocidos=["sol norte"])
+    assert any("otro proyecto" in f and "sol norte" in f for f in fallos), fallos
+
+
+def test_deducido_cartera_falla():
+    titular = "Metlen firma contrato por 3 proyectos BESS"
+    nota = f"Menú {titular} Clou Electronics proveerá baterías para Granja Solar, de 105 MW."
+    cita = "Metlen firma contrato por 3 proyectos BESS con Clou Electronics baterías"
+    fallos = deducido(nota.replace(titular, cita), titular=cita, d=dato_d(cita=cita))
+    assert any("cartera" in f for f in fallos), fallos
+
+
+def test_deducido_titular_repetido_basta_una_aparicion():
+    nota = ("Inicio > " + TITULAR + " " + "relleno " * 600 + TITULAR
+            + " " + APERTURA)
+    assert deducido(nota) == []
+
+
+def test_deducido_sin_titular_no_es_verificable():
+    fallos = deducido(titular="")
+    assert any("no verificable: la fuente no tiene titular detectable" in f for f in fallos)
+
+
+def test_deducido_con_cifras_incoherentes_falla():
+    nota = NOTA_D.replace("105 MW y 420 MWh", "900 MW y 3.000 MWh")
+    fallos = deducido(nota)
+    assert any("cifras" in f for f in fallos), fallos
+
+
+def test_deducido_rechazado_falla():
+    fallos = deducido(rechazos={("P0001", "http://x/n")})
+    assert fallos and "rechaz" in fallos[0]
+
+
+def test_deducido_cita_corta_o_larga_falla():
+    assert any("palabras" in f for f in deducido(d=dato_d(cita="Clou Electronics firma")))
+    larga = TITULAR + " " + "palabra " * 60
+    assert any("400" in f for f in deducido(d=dato_d(cita=larga)))
+
+
+def test_deducido_cita_sin_proveedor_o_rol_falla():
+    assert any("proveedor" in f for f in deducido(d=dato_d(valor="Tesla")))
+    cita = "Transelec y Clou Electronics firman acuerdo estratégico por un contrato"
+    nota = f"Menú {cita} {APERTURA}"
+    assert any("rol" in f for f in deducido(nota, titular=cita, d=dato_d(cita=cita)))
+
+
+def md_d(raiz, url, con_titular=True):
+    texto = (f"# {TITULAR}\n\n" if con_titular else "") + APERTURA
+    copiar(raiz, url, texto)
+
+
+def test_deducido_en_copia_archivada_usa_titular_markdown(raiz, capsys):
+    with Servidor(ROBOTS_PROHIBE) as srv:
+        md_d(raiz, srv.url("/n"))
+        escribir_proveedores(raiz, [fila(srv.url("/n"), tipo_fuente="deducido",
+                                         valor="Clou Electronics", cita=TITULAR)])
+        escribir_estado(raiz / "estado", [reg_d()])
+        (raiz / "datos" / "alias.csv").write_text(
+            "tipo,variante,canonico\nproyecto,Granja Solar,BESS Granja Solar\n", encoding="utf-8")
+        codigo, out, err = verificar(capsys, raiz)
+        assert codigo == 0, out + err
+        md_d(raiz, srv.url("/n"), con_titular=False)
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 1 and "no verificable: la fuente no tiene titular detectable" in out
+
+
+def test_verificar_datos_cli_con_deducido(raiz, capsys):
+    pagina = f"<html><body><nav>Menú Inicio</nav><h1>{TITULAR}</h1><p>{APERTURA}</p></body></html>"
+    malo = pagina.replace("105 MW y 420 MWh", "900 MW y 3.000 MWh")
+    with Servidor({"/robots.txt": ROBOTS_ABIERTO, "/ok": html(pagina), "/mal": html(malo)}) as srv:
+        escribir_estado(raiz / "estado", [reg_d()])
+        alias = raiz / "datos" / "alias.csv"
+        alias.write_text("tipo,variante,canonico\nproyecto,Granja Solar,BESS Granja Solar\n",
+                         encoding="utf-8")
+        f = dict(tipo_fuente="deducido", valor="Clou Electronics", cita=TITULAR)
+        escribir_proveedores(raiz, [fila(srv.url("/ok"), **f)])
+        codigo, out, err = verificar(capsys, raiz)
+        assert codigo == 0 and out == "", out + err
+        escribir_proveedores(raiz, [fila(srv.url("/mal"), **f)])
+        codigo, out, err = verificar(capsys, raiz)
+    assert codigo == 1 and "cifras" in out
