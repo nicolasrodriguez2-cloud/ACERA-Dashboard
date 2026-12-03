@@ -92,8 +92,12 @@ del proyecto en el mapa). Solo si se cumplen **todas**:
 1. la fuente nombra al mismo titular que `pendientes.json` (o a su matriz o filial evidente);
 2. sus MW/MWh, si los trae, caen dentro de ±15 % de los del proyecto;
 3. la variante no es un nombre paraguas (una central, un parque o una fase distinta) ni puede
-   confundirse con otro proyecto del mapa: si dudas entre dos, no hay alias y el proyecto queda
-   `sin_dato`;
+   confundirse con otro proyecto de **almacenamiento** del mapa: si dudas entre dos, no hay alias y
+   el proyecto queda `sin_dato`. Si la variante coincide con un proyecto fotovoltaico o eólico del
+   mapa (p. ej. «Granja Solar», «Huatacondo»), el alias es válido solo si lleva una marca de
+   baterías («Granja Solar PV project» → «BESS Granja Solar») y la fuente da MW/MWh de baterías
+   dentro de ±15 %; el titular debe coincidir o estar atado al proyecto por la fuente (registro
+   del Ministerio, grupo o filial);
 4. la variante aún no está en `alias.csv` (revísalo con `grep -i`).
 
 El alias es solo para el nombre del proyecto: nunca edites `datos/byd_interno.csv` ni agregues
