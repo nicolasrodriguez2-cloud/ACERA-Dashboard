@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from acera.datos import (Dato, asociar_byd, calcular_revisar_desde, cargar_proveedores,
-                         resolver, vencidos)
+from acera.datos import (RANGO, TIPOS_FUENTE, Dato, asociar_byd, calcular_revisar_desde,
+                         cargar_proveedores, cargar_rechazos, resolver, vencidos)
 from acera.identidad import Registro
 from acera.normalizar import Alias
 
@@ -259,3 +259,51 @@ def test_fecha_solo_acepta_aaaa_mm_dd_estricto(tmp_path, col, malo):
             f"{f['revisar_desde']},c,{f['fecha_fuente']}")
     with pytest.raises(ValueError, match=f"fila 2.*{col}"):
         cargar_proveedores(prov(tmp_path, fila))
+
+
+# --- clase deducido y rechazos ---
+
+def test_deducido_es_tipo_valido_y_entre_prensa_e_inferencia():
+    assert RANGO["prensa"] > RANGO["deducido"] > RANGO["inferencia"]
+    assert "deducido" in TIPOS_FUENTE
+
+
+def test_deducido_con_varias_url_falla(tmp_path):
+    ruta = prov(tmp_path, "P0001,bateria,CATL,http://a http://b,deducido,2026-11-30,"
+                          "confirmado,,c,")
+    with pytest.raises(ValueError, match="una sola URL"):
+        cargar_proveedores(ruta)
+
+
+def test_deducido_sin_cita_falla(tmp_path):
+    ruta = prov(tmp_path, "P0001,bateria,CATL,http://a,deducido,2026-11-30,confirmado,,,")
+    with pytest.raises(ValueError, match="sin cita"):
+        cargar_proveedores(ruta)
+
+
+def test_deducido_con_una_url_y_cita_es_valido(tmp_path):
+    ruta = prov(tmp_path, "P0001,bateria,CATL,http://a,deducido,2026-11-30,confirmado,,c,")
+    assert cargar_proveedores(ruta)[0].tipo_fuente == "deducido"
+
+
+def test_resolver_prensa_gana_a_deducido_y_hay_discrepancia():
+    prensa = dato(valor="BYD", tipo="prensa", url="https://x/p")
+    deducido = dato(valor="Sungrow", tipo="deducido", url="https://x/d")
+    vigentes, disc = resolver([deducido, prensa], con_interno=False)
+    assert vigentes[("P0001", "bateria")].valor == "BYD"
+    assert len(disc) == 1 and deducido in disc[0]["otros"]
+
+
+def test_resolver_deducido_gana_a_inferencia():
+    inf = dato(valor="CATL", tipo="inferencia")
+    ded = dato(valor="Sungrow", tipo="deducido", url="https://x/d")
+    vigentes, _ = resolver([inf, ded], con_interno=False)
+    assert vigentes[("P0001", "bateria")].valor == "Sungrow"
+
+
+def test_cargar_rechazos_lee_pares_y_tolera_archivo_ausente(tmp_path):
+    assert cargar_rechazos(tmp_path) == set()
+    (tmp_path / "datos").mkdir()
+    (tmp_path / "datos" / "rechazos.csv").write_text(
+        "id_proyecto,fuente_url\nP0001,http://a\nP0002,http://b\n", encoding="utf-8")
+    assert cargar_rechazos(tmp_path) == {("P0001", "http://a"), ("P0002", "http://b")}
