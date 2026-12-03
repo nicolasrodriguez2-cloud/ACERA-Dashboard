@@ -92,6 +92,17 @@ test("humo navegador", async (t) => {
     }
   });
 
+  await t.test("la leyenda distingue deducido de inferencia", async () => {
+    const { pagina, errores } = await abrir(navegador, url);
+    const ley = await pagina.locator("#leyenda-fuentes").innerText();
+    assert.match(ley, /deducido del titular de una nota; cuenta en la cobertura/);
+    assert.match(ley, /inferido de otras fuentes; no cuenta en la cobertura/);
+    const cuerpo = await texto(pagina);
+    assert.match(cuerpo, /Las inferencias \(≈\) no cuentan; los «deducidos» \(≈\) sí cuentan/);
+    assert.deepEqual(errores, []);
+    await pagina.close();
+  });
+
   await t.test("sin potencia la matriz dice sin dato", async () => {
     const { pagina, errores } = await abrir(navegador, generar(dir, "--sin-potencia"));
     const cuerpo = await pagina.locator("#matriz").innerText();

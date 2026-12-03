@@ -230,16 +230,17 @@
 
   function insignia(d) {
     const tipo = d.interno ? "interno" : d.tipo;
+    const rotulo = tipo === "deducido" ? "≈ deducido" : tipo; // texto accesible: el ≈ visible lo pone el CSS
     const urls = d.interno ? [] : String(d.url || "").split(/\s+/).filter((u) => /^https?:\/\//i.test(u));
     const frag = document.createDocumentFragment();
     if (!urls.length) {
-      frag.append(el("span", { class: `insignia ${tipo}`, title: `Fuente: ${tipo}`, text: tipo }));
+      frag.append(el("span", { class: `insignia ${tipo}`, title: `Fuente: ${rotulo}`, text: tipo }));
       return frag;
     }
     urls.forEach((u, i) => {
       frag.append(el("a", {
         class: `insignia ${tipo}`, href: u, target: "_blank", rel: "noopener noreferrer",
-        title: u, "aria-label": `Fuente ${i + 1}: ${tipo} (abre en una pestaña nueva)`,
+        title: u, "aria-label": `Fuente ${i + 1}: ${rotulo} (abre en una pestaña nueva)`,
         text: i === 0 ? tipo : String(i + 1),
       }));
     });
@@ -377,7 +378,7 @@
       el("span", { class: "texto", text: "del MWh con proveedor identificado (cobertura)" })));
     cont.append(el("p", { class: "nota", text: textoCobertura(c, "proveedor") }));
     if (c.mwhDeducido > 0) {
-      cont.append(el("p", { class: "nota", text: `de los cuales ${fmt0(c.mwhDeducido)} MWh deducidos del titular (≈)` }));
+      cont.append(el("p", { class: "nota", text: `de los cuales ${fmt0(c.mwhDeducido)} MWh con proveedor deducido del titular (≈)` }));
     }
     if (datos.con_interno) {
       const mwhInterno = M.cobertura(sel.filter((p) => p.bateria && p.bateria.interno), "bateria").mwhConProveedor;
@@ -428,6 +429,9 @@
     cont.append(el("div", { class: "cobertura" },
       el("span", { class: "pct", text: fmt0(c.proyectosConDato) }),
       el("span", { class: "texto", text: `${c.proyectosConDato === 1 ? "proyecto" : "proyectos"} con constructora identificada, de ${fmt0(c.proyectosTotal)} con almacenamiento` })));
+    if (c.mwhDeducido > 0) {
+      cont.append(el("p", { class: "nota", text: `de los cuales ${fmt0(c.mwhDeducido)} MWh con constructora deducida del titular (≈)` }));
+    }
     if (!lista.length) {
       cont.append(mensaje(c.proyectosTotal ? "Aún sin constructoras identificadas: la investigación está pendiente."
         : "La selección no tiene proyectos con almacenamiento."));
@@ -469,6 +473,10 @@
       cont.append(mensaje(c.proyectosConDato ? "Sin proyectos BYD identificados en la selección."
         : "Aún sin proyectos BYD identificados: la investigación de proveedores está pendiente."));
       return;
+    }
+    const mwhBydDeducido = byd.reduce((a, p) => a + (p.bateria.tipo === "deducido" && positivo(p.mwh) ? num(p.bateria.mwh_byd ?? p.mwh) : 0), 0);
+    if (mwhBydDeducido > 0) {
+      cont.append(el("p", { class: "nota", text: `incluye ${fmt0(mwhBydDeducido)} MWh deducidos del titular (≈)` }));
     }
     cont.append(el("p", { class: "nota", text: `${fmt0(pb.mwhBYD)} MWh de BYD en ${fmt0(pb.proyectosBYD)} ${pb.proyectosBYD === 1 ? "proyecto" : "proyectos"}:` }));
     const ul = el("ul", { class: "byd-lista" });
@@ -598,7 +606,7 @@
     $("pie-fuente").textContent = `Datos generados el ${String(datos.generado).split("-").reverse().join("-")} · Fuente: ${fuentes.join("; ")}.`;
     const clases = [["oficial", "documento oficial"], ["empresa", "sitio o comunicado de la empresa"], ["prensa", "prensa"],
       ["deducido", "deducido del titular de una nota; cuenta en la cobertura"],
-      ["inferencia", "deducido de fuentes; no cuenta en la cobertura"]];
+      ["inferencia", "inferido de otras fuentes; no cuenta en la cobertura"]];
     if (datos.con_interno) clases.push(["interno", "dato interno de BYD, no público"]);
     const cont = vaciar($("leyenda-fuentes"));
     cont.append(el("span", { text: "Fuentes:" }));
