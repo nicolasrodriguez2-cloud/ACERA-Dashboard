@@ -938,6 +938,10 @@ def test_csv_real_humo(tmp_path, correr):
     raiz = tmp_path / "real"
     for carpeta in ("entrada", "datos", "config"):
         shutil.copytree(REPO / carpeta, raiz / carpeta)
+    # Es "el primer mes" (sin `estado/`): las capacidades y correcciones citan ids de un estado previo.
+    for nombre in ("capacidades_confirmadas.csv", "correcciones_mwh.csv"):
+        ruta = raiz / "datos" / nombre
+        ruta.write_text(ruta.read_text(encoding="utf-8").splitlines()[0] + "\n", encoding="utf-8")
     codigo, out, err = correr(raiz, "procesar")
     assert codigo == 0, out + err
     datos = datos_html(raiz)

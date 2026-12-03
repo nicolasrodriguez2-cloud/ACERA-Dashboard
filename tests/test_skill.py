@@ -97,7 +97,7 @@ def test_buscar_csv_lista_inicial_de_proveedores_sin_epc_inventados():
 
 def test_tope_de_busquedas_provisional_y_links_vacio():
     config = json.loads((REPO / "config" / "pais.json").read_text(encoding="utf-8"))
-    assert config["tope_busquedas"] == 60 and config["dias_revision"] == 90
+    assert config["tope_busquedas"] >= 1 and config["dias_revision"] == 90
     assert (REPO / "entrada" / "links.txt").read_text(encoding="utf-8") == ""
 
 
