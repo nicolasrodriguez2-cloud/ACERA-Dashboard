@@ -151,6 +151,16 @@ auditar». La persona dueña abre cada URL; para rechazar una, lo dice en el PR 
 
 - Pxxxx Nombre · campo proveedor · URL · «cita acortada»
 
+## Candidatos por orden de la dueña (revisar) (N)
+
+Solo aparece si hay filas públicas confirmadas con `tipo_fuente` `candidato`: filas que Claude
+escribió únicamente porque la dueña lo ordenó en el chat para proyectos nombrados, con cita
+literal y URL de una fuente que nombra al proveedor pero que las reglas mecánicas no confirman.
+Cuentan en la cobertura (≈) y llevan `revisar_desde` a 90 días. Va justo antes de «Muestra para
+auditar». La persona dueña abre cada URL; para rechazar una, lo dice en el PR.
+
+- Pxxxx Nombre · campo proveedor · URL · «cita acortada»
+
 ## Muestra para auditar
 
 10 filas públicas confirmadas elegidas al azar (semilla = la fecha de la corrida).
@@ -182,6 +192,8 @@ Notas:
   "Proyectos grandes sin proveedor" y "Avisos de los datos".
 - "Deducidos del titular (revisar)" es condicional (no está en `TITULOS`, lleva número) y va justo
   antes de "Muestra para auditar".
+- "Candidatos por orden de la dueña (revisar)" es condicional (no está en `TITULOS`, lleva número)
+  y va justo antes de "Muestra para auditar".
 - La última línea es siempre `N pendientes por investigar`; la Action la repite en un
   comentario del PR.
 

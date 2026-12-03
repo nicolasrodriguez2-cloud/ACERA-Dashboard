@@ -494,6 +494,26 @@ def test_skill_autoriza_deducido_con_regla_estricta():
     assert re.findall(r"\| `(\w+)` \|\n", tabla)[1:] == ["oficial", "empresa", "prensa"]
 
 
+REF_CANDIDATO = CARPETA / "referencias" / "candidato.md"
+
+
+def test_skill_permite_candidato_solo_por_orden_de_la_duena():
+    texto = SKILL.read_text(encoding="utf-8")
+    plano = " ".join(texto.split())
+    assert len(texto.splitlines()) <= 270
+    assert "referencias/candidato.md" in texto and "`candidato`" in texto
+    assert "No escribes filas `inferencia`" in texto  # inferencia sigue prohibida
+    assert "solo si la dueña lo ordena en su chat" in plano
+    assert REF_CANDIDATO.is_file()
+    ref = " ".join(REF_CANDIDATO.read_text(encoding="utf-8").split())
+    assert len(REF_CANDIDATO.read_text(encoding="utf-8").splitlines()) <= 40
+    for frase in ("tecleado en el chat", "nombrando los proyectos", "nunca por iniciativa tuya",
+                  "subagente, un hook", "cita literal", "URL", "copia archivada",
+                  "tope_copias_mes", "fecha + 90 días", "Candidatos por orden de la dueña",
+                  "Nunca para `byd_interno`", "`tipo_fuente` = `candidato`", "nunca `inferencia`"):
+        assert frase.lower() in ref.lower(), frase
+
+
 def test_red_flags_cubren_carteras_y_notas_combinadas():
     texto = SKILL.read_text(encoding="utf-8")
     flags = texto[texto.index("## Red flags"):texto.index("## Cierre")]

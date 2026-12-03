@@ -1924,3 +1924,17 @@ def test_deducido_sistemas_solo_es_cartera_con_numero_o_cuantificador():
         fallos = verificar_deducido(dato_d(cita=cita), f"Menú {cita}.", cita, reg_d(), ALIAS,
                                     nombres_extra=["Granja Solar"], palabras_cartera=cartera)
         assert any("cartera" in f for f in fallos), fallos
+
+
+# --- candidato: solo cita literal y >= 6 palabras --------------------------------------------
+
+def test_verificar_candidato_solo_exige_cita_literal_y_seis_palabras():
+    from acera.verificar import verificar_candidato
+    texto = "Sungrow y BYD proveerán baterías para varios proyectos de la cartera del grupo."
+    cita = "Sungrow y BYD proveerán baterías para varios proyectos"
+    assert verificar_candidato(dato(valor="Otro", tipo_fuente="candidato", cita=cita), texto) == []
+    f = verificar_candidato(dato(tipo_fuente="candidato", cita="Sungrow proveerá nada"), texto)
+    assert any("menos de 6 palabras" in x for x in f)
+    f = verificar_candidato(dato(tipo_fuente="candidato", cita="esta cita no aparece en la fuente"),
+                            texto)
+    assert any("cita" in x for x in f)

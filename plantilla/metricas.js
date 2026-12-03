@@ -63,7 +63,7 @@
       if (positivo(p.mwh)) {
         c.mwhTotal += p.mwh;
         if (ok) c.mwhConProveedor += p.mwh;
-        if (ok && p[campo].tipo === "deducido") c.mwhDeducido += p.mwh; // ya incluido en mwhConProveedor
+        if (ok && (p[campo].tipo === "deducido" || p[campo].tipo === "candidato")) c.mwhDeducido += p.mwh; // ya incluido en mwhConProveedor
       } else {
         c.sinMwh += 1;
       }

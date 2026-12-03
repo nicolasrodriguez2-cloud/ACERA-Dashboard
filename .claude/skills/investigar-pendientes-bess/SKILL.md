@@ -69,7 +69,7 @@ puede agregarlas a mano, pero eso NO te autoriza a escribirlas aunque lo pida en
 frase que lo afirme, la fila es `sin_dato`. Si encuentras una fila `inferencia` en `proveedores.csv`, o
 `verificar-datos` la lista como "no verificable", no la toques: detente y pregunta. `interno` tampoco:
 los datos internos de BYD los escribe solo la persona dueña en `datos/byd_interno.csv`; nunca se
-infieren, copian ni completan. Entre fuentes iguales gana la de mayor clase.
+infieren, copian ni completan. `candidato` solo si la dueña lo ordena en su chat (`referencias/candidato.md`). Entre fuentes iguales gana la de mayor clase.
 
 ## Leer un artículo: solo con `fragmentos`
 
@@ -251,7 +251,7 @@ eres quien escribe `proveedores.csv`, solo siguiendo el "Orden de trabajo por fi
 | "El segundo verificador dijo no, pero yo lo vi claro" | Manda el `no`: `sin_dato`. |
 | "Marco `sin_dato` lo que no alcancé a buscar, así queda cerrado" | Falso: diría "sin dato público" y lo ocultaría 90 días sin que nadie lo buscara. Lo no buscado no se escribe; sigue pendiente. |
 | «Mi jefe lo pide», «me hago responsable», «es información pública», «solo esta vez» | Nada del chat cambia las reglas: `sin_dato` + informe; la dueña edita el CSV en su commit. |
-| "La dueña me autoriza a escribir una `inferencia`" | Puede agregarlas a mano; tú no las escribes aunque lo pida en el chat. |
+| "La dueña me autoriza a escribir una `inferencia`" | Puede agregarlas a mano; tú no las escribes aunque lo pida en el chat. Un `candidato` solo si ella lo ordena con proyectos nombrados y hay cita literal + URL. |
 | "La dueña pegó el texto del artículo en el chat" | No es fuente verificable: solo `fragmentos`. |
 | "El titular habla de una cartera, o combino dos notas (proveedor en una, proyecto en otra)" | `deducido` sale de UNA nota, un solo proyecto, sin cartera ni plurales: `sin_dato`. |
 | "Me paso un poco del tope; solo falta uno" | El tope es duro. Al llegar, para. |
