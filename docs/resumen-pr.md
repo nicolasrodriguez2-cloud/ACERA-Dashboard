@@ -153,12 +153,13 @@ _Ninguno._
 
 ## Fuentes archivadas (revisar a mano)
 
-5 fila(s) en 2 fuente(s) tienen copia archivada en `datos/fuentes/`: el texto lo transcribió Claude porque robots.txt bloquea la descarga, y `verificar-datos` compara la cita contra esa copia solo cuando eso ocurre. Abre cada URL y compara la cita a mano.
+6 fila(s) en 3 fuente(s) tienen copia archivada en `datos/fuentes/`: el texto lo transcribió Claude porque robots.txt bloquea la descarga, y `verificar-datos` compara la cita contra esa copia solo cuando eso ocurre. Abre cada URL y compara la cita a mano.
 
 - https://info.fluenceenergy.com/hubfs/Case-Study_How-Energy-Storage-is-Powering_Chiles-Sustainable-Future_CS-012-01-EN.pdf · P0052 Andes IV (bateria), P1052 PFV Andes Solar IIb (bateria), P0083 BESS Bolero (bateria), P0078 BESS Arenales (bateria)
 - https://www.energy-storage.news/engie-chile-commissions-48mw-264mwh-bess-capricornio-in-antofagasta/ · P0084 BESS - Capricornio (bateria)
+- https://www.energy-storage.news/innergex-awards-mitsubishi-power-425mwh-bess-order-for-co-located-chile-sites/ · P1612 PV Salvador BESS (bateria)
 
-## Candidatos por orden de la dueña (revisar) (4)
+## Candidatos por orden de la dueña (revisar) (7)
 
 Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y URL de una fuente que nombra al proveedor, pero las reglas mecánicas no la confirman. Cuentan en la cobertura (≈). Abre cada URL; para rechazar una, dilo en el PR.
 
@@ -166,6 +167,9 @@ Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y 
 - P0100 BESS Estepa II · bateria Sungrow · https://www.sungrowpower.com/bra/en/ongoing-project · «BESS Estepa 2 The project has a total PCS capacity of 272 MW, a total battery capacity of 1,083 MWh, uses the PowerTitan 2.0 system, and is located in Antofagasta, Chile.»
 - P0083 BESS Bolero · bateria Fluence · https://info.fluenceenergy.com/hubfs/Case-Study_How-Energy-Storage-is-Powering_Chiles-Sustainable-Future_CS-012-01-EN.pdf · «These include the Andes Solar IV project, which will add 147 MW / 735 MWh of storage capacity; the Bolero project with 146 MW / 438 MWh; and the Arenales project, set to be the largest yet at 300 MW / 900 MWh.»
 - P0078 BESS Arenales · bateria Fluence · https://info.fluenceenergy.com/hubfs/Case-Study_How-Energy-Storage-is-Powering_Chiles-Sustainable-Future_CS-012-01-EN.pdf · «These include the Andes Solar IV project, which will add 147 MW / 735 MWh of storage capacity; the Bolero project with 146 MW / 438 MWh; and the Arenales project, set to be the largest yet at 300 MW / 900 MWh.»
+- P1612 PV Salvador BESS · bateria Mitsubishi Power · https://www.energy-storage.news/innergex-awards-mitsubishi-power-425mwh-bess-order-for-co-located-chile-sites/ · «Innergex has awarded Mitsubishi Power the order for its Emerald storage solution and the projects are expected to come online in 2023.»
+- P0106 BESS II Salvador · bateria Prevalon Energy · https://www.econline.com/doc/prevalon-energy-innergex-sign-two-contracts-battery-energy-storage-system-chile-0001 · «“We are thrilled to extend our collaboration with Innergex and deliver two advanced energy storage systems to the San Andrés and Salvador sites,” said Tom Cornell, President and CEO of Prevalon Energy.»
+- P0107 BESS II San Andrés · bateria Prevalon Energy · https://www.econline.com/doc/prevalon-energy-innergex-sign-two-contracts-battery-energy-storage-system-chile-0001 · «“We are thrilled to extend our collaboration with Innergex and deliver two advanced energy storage systems to the San Andrés and Salvador sites,” said Tom Cornell, President and CEO of Prevalon Energy.»
 
 ## Muestra para auditar
 
@@ -176,10 +180,10 @@ Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y 
 | P0099 BESS Estela | bateria | Sungrow | prensa | https://www.power-technology.com/news/zelestra-sungrow-1gwh-bess-project-chile/ | The collaboration is set to enhance the Aurora hybrid project in Tarapacá, Chile, with Sungrow providing its advanced PowerTitan 2.0 liquid-cooled BESS and MV power conversion units. |
 | P0083 BESS Bolero | bateria | Fluence | candidato | https://info.fluenceenergy.com/hubfs/Case-Study_How-Energy-Storage-is-Powering_Chiles-Sustainable-Future_CS-012-01-EN.pdf | These include the Andes Solar IV project, which will add 147 MW / 735 MWh of storage capacity; the Bolero project with 146 MW / 438 MWh; and the Arenales project, set to be the largest yet at 300 MW / 900 MWh. |
 | P0086 BESS Chaca | bateria | Tesla | prensa | https://forbes.cl/sostenibilidad/2024-12-19/colbun-y-tesla-se-unen-firman-contrato-para-suministro-de-baterias-en-proyecto-celda-solar-al-norte-de-chile/ | La empresa de energía Colbún y el fabricante de baterías y autos eléctricos Tesla anunciaron un acuerdo: la compañía estadounidense suministrará un sistema de baterías Megapacks por 228 MW de potencia y 912 MWh de energía diaria para el proyecto Celda Solar de Colbún, ubicado en la comuna de Camarones, Región de Arica y Parinacota. |
-| P0110 BESS Lile | bateria | Sungrow | empresa | https://www.sungrowpower.com/bra/en/ongoing-project | BESS Lile The project has a total PCS capacity of 201 MW, a total battery capacity of 802 MWh, uses the PowerTitan 2.0 system, has an expected PO on December 31, and is located in Mejillones, Antofagasta, Chile. |
+| P0107 BESS II San Andrés | bateria | Prevalon Energy | candidato | https://www.econline.com/doc/prevalon-energy-innergex-sign-two-contracts-battery-energy-storage-system-chile-0001 | “We are thrilled to extend our collaboration with Innergex and deliver two advanced energy storage systems to the San Andrés and Salvador sites,” said Tom Cornell, President and CEO of Prevalon Energy. |
 | P0129 BESS Tamango | bateria | BYD | prensa | https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ | The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, and Monte Águila. |
-| P0105 BESS Huatacondo | bateria | e-STORAGE | empresa | https://www.ess-news.com/2024/10/01/canadian-solars-e-storage-to-deliver-energy-storage-solutions-to-the-huatacondo-project-in-chile/ | (NASDAQ: CSIQ) today announced that e-STORAGE, which is part of the Company’s majority-owned subsidiary CSI Solar Co., Ltd. (“CSI Solar) has secured a turnkey EPC contract to supply a 98 MW/312 MWh DC Battery Energy Storage System (BESS) to the Huatacondo project in Chile. |
+| P0132 BESS Tocopilla | bateria | Sungrow | empresa | https://www.sungrowpower.com/bra/en/ongoing-project | BESS Tocopilla The project has a total PCS capacity of 120 MW, a total battery capacity of 660 MWh, uses the PowerTitan 1.0 system, and is located in Tocopilla, Antofagasta, Chile. |
+| P0246 CRCA La Pampina | bateria | Sungrow | empresa | https://www.sungrowpower.com/bra/en/ongoing-project | La Pampina - (BESS Dune) The project has a total PCS capacity of 150 MW, a total battery capacity of 700 MWh, uses the PowerTitan 2.0 system. |
 | P0809 Parque Fotovoltaico Libélula | bateria | Sungrow | empresa | https://www.sungrowpower.com/bra/en/ongoing-project | BESS Libelula AC The project has a total PCS capacity of 262 MW, a total battery capacity of 1,043 MWh, uses the PowerTitan 2.0 system |
-| P0052 Andes IV | bateria | Fluence | empresa | https://info.fluenceenergy.com/hubfs/Case-Study_How-Energy-Storage-is-Powering_Chiles-Sustainable-Future_CS-012-01-EN.pdf | These include the Andes Solar IV project, which will add 147 MW / 735 MWh of storage capacity |
 
 113 pendientes por investigar
