@@ -83,6 +83,24 @@ escribes tú cuando la persona dueña confirma una capacidad en el chat; nunca p
 - Si la confirmación coincide con el mapa, no hay corrección y el PR lo lista como "el mapa es
   correcto".
 
+## Alias de proyecto
+
+Cuando una fuente nombra el proyecto distinto del mapa, puedes agregar una fila a `datos/alias.csv`
+(`proyecto,VARIANTE,CANONICO`: la variante es el nombre de la fuente; el canónico, el nombre exacto
+del proyecto en el mapa). Solo si se cumplen **todas**:
+
+1. la fuente nombra al mismo titular que `pendientes.json` (o a su matriz o filial evidente);
+2. sus MW/MWh, si los trae, caen dentro de ±15 % de los del proyecto;
+3. la variante no es un nombre paraguas (una central, un parque o una fase distinta) ni puede
+   confundirse con otro proyecto del mapa: si dudas entre dos, no hay alias y el proyecto queda
+   `sin_dato`;
+4. la variante aún no está en `alias.csv` (revísalo con `grep -i`).
+
+El alias es solo para el nombre del proyecto: nunca edites `datos/byd_interno.csv` ni agregues
+alias `titular` o `region`. Anótalo en el informe con la URL que lo respalda, para que la persona
+dueña lo revise en el PR; un alias que ella rechace se borra y la fila que lo usó se corrige.
+Después del alias, la fila se verifica igual que cualquier otra (`verificar-datos`).
+
 ## En el PR (revisa la persona dueña)
 
 "Cruces nuevos (revisar)", "Cruces que ya no se sostienen", "Capacidades corregidas (revisar)",
