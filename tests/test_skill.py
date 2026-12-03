@@ -115,7 +115,7 @@ def test_claude_no_escribe_filas_inferencia_y_se_detiene_si_ve_una():
     assert "No escribes filas `inferencia`" in texto
     assert "detente y pregunta" in texto
     assert "juntas implican" not in texto and "Prefiere `sin_dato` a una" not in texto
-    tabla = texto[texto.index("Preferencia de fuentes"):texto.index("Solo existen esas tres")]
+    tabla = texto[texto.index("Preferencia de fuentes"):texto.index("No escribes filas")]
     assert re.findall(r"\| `(\w+)` \|\n", tabla) [1:] == ["oficial", "empresa", "prensa"]
 
 
@@ -475,3 +475,49 @@ def test_la_referencia_fija_el_orden_y_el_paraguas():
     assert "factor distinto de 1000" in plano and "0,8" in plano
     assert "el mapa es correcto" in plano
     assert "Capacidades distintas (mapa frente a registro)" in plano
+
+
+REF_DEDUCIDO = CARPETA / "referencias" / "deducido.md"
+
+
+def test_skill_autoriza_deducido_con_regla_estricta():
+    texto = SKILL.read_text(encoding="utf-8")
+    plano_skill = " ".join(texto.split())
+    assert "Solo existen esas tres clases" not in texto
+    assert "referencias/deducido.md" in texto and "`deducido`" in texto
+    assert "solo bajo la regla estricta" in plano_skill
+    assert "No escribes filas `inferencia`" in texto and "`interno`" in texto
+    assert len(texto.splitlines()) <= 270
+    assert REF_DEDUCIDO.is_file()
+    # la fila de la tabla de clases no cambia: oficial, empresa, prensa
+    tabla = texto[texto.index("Preferencia de fuentes"):texto.index("No escribes filas")]
+    assert re.findall(r"\| `(\w+)` \|\n", tabla)[1:] == ["oficial", "empresa", "prensa"]
+
+
+def test_red_flags_cubren_carteras_y_notas_combinadas():
+    texto = SKILL.read_text(encoding="utf-8")
+    flags = texto[texto.index("## Red flags"):texto.index("## Cierre")]
+    assert "cartera" in flags.lower() and "dos notas" in flags
+
+
+def test_referencia_deducido_tiene_las_reglas():
+    contenido = REF_DEDUCIDO.read_text(encoding="utf-8")
+    assert len(contenido.splitlines()) <= 100
+    ref = " ".join(contenido.split())
+    for frase in ("`fragmentos --apertura`", "un solo proyecto con ese nombre",
+                  "titular o primera frase", "`palabras_cartera`", "`datos/rechazos.csv`",
+                  "verificador independiente", "nunca para documentos oficiales",
+                  "Deducidos del titular (revisar)", "`sí: <proveedor>, <rol>`",
+                  "`hosts_proveedor`", "necesita nombrar al proveedor",
+                  "±15 %", "Nunca para `epc` ni `bop`", "`pdftotext -layout`", "10 MB",
+                  "nunca sirve para `deducido`", "`tipo_fuente` = `deducido`"):
+        assert frase.lower() in ref.lower(), frase
+    assert "sin_dato" in ref and "región del mapa" in ref
+    assert "nunca la URL" in ref
+
+
+def test_la_skill_ya_no_dice_que_el_pdf_no_se_lee():
+    texto = SKILL.read_text(encoding="utf-8")
+    assert "omitidos (robots, bloqueo, PDF)" not in texto
+    assert "un PDF u otro tipo no soportado" not in texto
+    assert "tipo no soportado" in texto  # sigue sin activar la excepción

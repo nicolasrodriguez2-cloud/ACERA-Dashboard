@@ -109,6 +109,8 @@ PYTHONPATH=src python3 -m acera.cli corregir-capacidad --id P0098 --mwh N --fuen
   --tipo-fuente oficial|empresa|prensa --cita "..." --fecha-fuente AAAA-MM-DD
 ```
 
+- `fragmentos --apertura`: titular y apertura de una nota; permite filas `deducido` (con «≈»). Si
+  rechazas una en «Deducidos del titular (revisar)», pasa a `sin_dato` y a `datos/rechazos.csv`.
 En el PR, revisa las secciones "Cruces nuevos (revisar)", "Cruces que ya no se sostienen",
 "Capacidades corregidas (revisar)" y "Sospechas sin confirmar".
 

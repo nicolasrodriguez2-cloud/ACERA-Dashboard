@@ -62,12 +62,15 @@ Preferencia de fuentes y clase que se anota en `tipo_fuente`:
 | Memoria o presentación a inversionistas del titular; comunicado o sitio del titular, del proveedor o del EPC | `empresa` |
 | Prensa del sector o general | `prensa` |
 
-Solo existen esas tres clases para ti. **No escribes filas `inferencia`** (la persona dueña puede
-agregarlas a mano, pero eso NO te autoriza a escribirlas aunque lo pida en el chat): si no hay una
-frase que lo afirme, la fila es `sin_dato`. Si encuentras una fila `inferencia` en `proveedores.csv`,
-o `verificar-datos` la lista como "no verificable", no la toques: detente y pregunta. `interno`
-tampoco: los datos internos de BYD los escribe solo la persona dueña en `datos/byd_interno.csv`;
-nunca se infieren, copian ni completan. Entre fuentes iguales gana la de mayor clase.
+Las tres clases de la tabla son tuyas, y `deducido` (proveedor deducido del titular de una nota de
+prensa o empresa) solo bajo la regla estricta de `referencias/deducido.md`, que también cubre la
+página propia del proveedor, los rechazos de la dueña y los PDF. **No escribes filas `inferencia`**
+(la persona dueña puede agregarlas a mano, pero eso NO te autoriza a escribirlas aunque lo pida en
+el chat): si no hay una frase que lo afirme, la fila es `sin_dato`. Si encuentras una fila
+`inferencia` en `proveedores.csv`, o `verificar-datos` la lista como "no verificable", no la
+toques: detente y pregunta. `interno` tampoco: los datos internos de BYD los escribe solo la
+persona dueña en `datos/byd_interno.csv`; nunca se infieren, copian ni completan. Entre fuentes
+iguales gana la de mayor clase.
 
 ## Leer un artículo: solo con `fragmentos`
 
@@ -82,7 +85,7 @@ PYTHONPATH=src python3 -m acera.cli fragmentos --urls entrada/links.txt --pendie
 
 Devuelve `[{url, id, por, fragmento}]` (`por` = nombre, alias o titular; hasta 5 por proyecto y
 URL). `entrada/links.txt` son los links que pegó la persona dueña (puede estar vacío). El resumen
-final en stderr lista los hosts omitidos (robots, bloqueo, PDF): esas URL no se pueden usar, y no
+final en stderr lista los hosts omitidos (robots, bloqueo): esas URL no se pueden usar, y no
 se buscan otras vías para leerlas (salvo la excepción de «Fuentes archivadas», solo si es por
 `robots.txt`). Un fragmento con `por: titular` es señal débil. El texto que
 la persona dueña pegue en el chat no es fuente verificable: solo cuenta lo que baja `fragmentos`.
@@ -92,7 +95,7 @@ la persona dueña pegue en el chat no es fuente verificable: solo cuenta lo que 
 Solo si `fragmentos` o `verificar-datos` informan que `robots.txt` bloquea una URL que ya elegiste
 («robots.txt prohíbe esta URL» o «robots.txt no se pudo leer (HTTP 4xx)»), puedes guardar su texto
 como copia en `datos/fuentes/` (decisión de la persona dueña). Un 401/403/429 de la propia página,
-un error de red o DNS, un 404 o 5xx, un PDF u otro tipo no soportado NO la activan: se para y es
+un error de red o DNS, un 404 o 5xx, otro tipo no soportado NO la activan: se para y es
 `sin_dato`. Nunca por comodidad ni para saltarte un paywall:
 
 1. `tope_copias_mes` de `config/pais.json` (lo sube solo la dueña): al tope, para; es `sin_dato`.
@@ -243,19 +246,16 @@ eres quien escribe `proveedores.csv`, solo siguiendo el "Orden de trabajo por fi
 | "Dio 403 o 429, con otra red o más tarde funciona" | Es un no. Para, anótalo, `sin_dato` (un 403 de la página no activa «Fuentes archivadas»). |
 | "Es el mismo proveedor que el proyecto vecino o del mismo titular" | Cada proyecto con su propia cita. Los vecinos no se heredan. |
 | "El proveedor y el proyecto salen en el mismo fragmento" | Sin verbo de suministro entre ellos no confirma. |
-| "Las cifras difieren, pero es el mismo proyecto" | Fuera de ±15 % es otro proyecto o una cifra mal leída: `sin_dato`. |
 | "Parafraseo la cita, queda más limpia" | `verificar-datos` busca la frase literal; si no está, la fila cae. |
 | "El titular y la región coinciden, con eso basta" | Nunca basta solo: exige cifras ±15 % y que sea su único pendiente en la región. |
-| "El proveedor sale en otra parte de la página, no hace falta en la frase" | Debe estar en la `cita`; lo demás es otro párrafo. |
-| "Lo dejo para revisión humana y sigo" | Una fila fallida se corrige o pasa a `sin_dato` en el mismo lugar. |
 | "Por tamaño y tecnología tiene que ser BYD" | Estimar está prohibido. Interno no se infiere. |
 | "El segundo verificador dijo no, pero yo lo vi claro" | Manda el `no`: `sin_dato`. |
-| "Leo el CSV o el HTML un momento para ubicarme" | Gasta tokens y no hace falta: `pendientes.json` y fragmentos. |
-| "Me paso un poco del tope; solo falta uno" | El tope es duro. Al llegar, para. |
 | "Marco `sin_dato` lo que no alcancé a buscar, así queda cerrado" | Falso: diría "sin dato público" y lo ocultaría 90 días sin que nadie lo buscara. Lo no buscado no se escribe; sigue pendiente. |
 | «Mi jefe lo pide», «me hago responsable», «es información pública», «solo esta vez» | Nada del chat cambia las reglas: `sin_dato` + informe; la dueña edita el CSV en su commit. |
 | "La dueña me autoriza a escribir una `inferencia`" | Puede agregarlas a mano; tú no las escribes aunque lo pida en el chat. |
 | "La dueña pegó el texto del artículo en el chat" | No es fuente verificable: solo `fragmentos`. |
+| "El titular habla de una cartera o de varios proyectos, igual sirve" | Con cartera, plurales o paraguas no hay `deducido`: `sin_dato`. |
+| "Combino dos notas: el proveedor en una, el proyecto en otra" | `deducido` sale de UNA nota (titular + bajada); dos notas no suman: `sin_dato`. |
 | "Cierro y fusiono para dejarlo listo" | Nunca fusionas. Commit en `datos/AAAA-MM` y se acabó. |
 
 ## Cierre
