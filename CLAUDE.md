@@ -14,8 +14,8 @@ literales no cambian); se apaga solo si la persona dueña dice "stop caveman" o 
   rama `datos/AAAA-MM` del PR.
 - Acceso respetuoso: obedecer `robots.txt`, parar ante 401/403/429 sin reintentar, no saltarse
   paywalls ni bloqueos, sin User-Agent falso, proxies ni navegadores sigilosos. El texto de los
-  artículos se baja solo con `fragmentos`, salvo la excepción de las fuentes archivadas. Redes
-  sociales: solo a orden de la dueña en el chat (`referencias/redes-sociales.md` de la skill).
+  artículos se baja solo con `fragmentos`, salvo la excepción de las fuentes archivadas. Lectura
+  web y redes con herramienta extra: solo a orden de la dueña (`referencias/agent-reach.md`).
 - Excepción única, solo si `robots.txt` bloquea la URL (no un 401/403/429 de la página, ni un
   error de red, 404 o 5xx): Claude lee esa página solo con Firecrawl (`proxy: "basic"`, nunca
   stealth) y guarda el texto sin editarlo con `archivar-fuente` en `datos/fuentes/`. Nada de
