@@ -1,5 +1,13 @@
 [
   {
+    "id": "P0906",
+    "nombre": "Parque Fotovoltaico Víctor Jara",
+    "titular": "GR Chañar SpA",
+    "mwh": 1300.0,
+    "region": "Tarapacá",
+    "motivo": "sin_proveedor_grande"
+  },
+  {
     "id": "P0914",
     "nombre": "Parque fotovoltaico y línea de transmisión Pita Solar",
     "titular": "Parque Fotovoltaico Pita Solar SpA",

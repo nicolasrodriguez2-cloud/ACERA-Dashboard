@@ -3,7 +3,7 @@
 ## Totales
 
 - Proyectos: 1829
-- Capacidad de almacenamiento: 118.725,9 MWh
+- Capacidad de almacenamiento: 120.024,6 MWh
 
 ## Proyectos nuevos (0)
 
@@ -25,17 +25,17 @@ _Ninguno._
 
 _Ninguno._
 
-## Filas de BYD sin asociar (2)
+## Filas de BYD sin asociar (0)
 
-- fila 2 de byd_interno.csv: BESS Víctor Jara, proveedor_baterias · `sin_coincidencia` (ningún proyecto del mapa tiene ese nombre)
-- fila 3 de byd_interno.csv: BESS Quillagua BESS 95MW, proveedor_baterias · `sin_coincidencia` (ningún proyecto del mapa tiene ese nombre)
+_Ninguno._
 
 ## Discrepancias entre fuentes (0)
 
 _Ninguno._
 
-## Proyectos grandes sin proveedor (113)
+## Proyectos grandes sin proveedor (114)
 
+- P0906 Parque Fotovoltaico Víctor Jara · GR Chañar SpA · Tarapacá · 1.300,0 MWh
 - P0914 Parque fotovoltaico y línea de transmisión Pita Solar · Parque Fotovoltaico Pita Solar SpA · Tarapacá · 924,0 MWh
 - P0899 Parque Fotovoltaico Terrazas · Andes Mainstream SpA · Antofagasta · 907,4 MWh
 - P1735 Sistema de Almacenamiento de Energía y Línea de Transmisión Eléctrica BESS Charruana · BESS Charruana SpA · Biobío · 888,9 MWh
@@ -55,10 +55,9 @@ _Ninguno._
 - P0754 Parque Fotovoltaico El Coipo Solar · Mariquina Solar I SpA · Maule · 720,0 MWh
 - P0728 Parque Fotovoltaico Corinto Solar · Corinto Solar SpA · Atacama · 672,0 MWh
 - P1006 Parque Solar Parral · PARRAL SOLAR SPA · Maule · 650,0 MWh
-- P1019 Parque Solar San Javier · Blue Light Energy SpA · Maule · 640,0 MWh
-- … y 93 más en pendientes.json
+- … y 94 más en pendientes.json
 
-## Capacidades corregidas (revisar) (8)
+## Capacidades corregidas (revisar) (9)
 
 - P0098 BESS Elena Fase I · antes 3,01 MWh (0,007 h) → después 3.010 MWh (7 h) · ×1000 · fuente: oficial, https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · cita: «BESS Elena Fase I \| Grenergy \| Antofagasta \| María Elena \| 3.010 MWh»
 - P0732 Parque Fotovoltaico Cristales · antes 1,36 MWh (0,004 h) → después 1.360 MWh (4 h) · ×1000 · fuente: oficial, https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · cita: «BESS - Parque Fotovoltaico Cristales \| AES Andes \| Antofagasta \| Antofagasta \| 1.360 MWh»
@@ -68,8 +67,9 @@ _Ninguno._
 - P0124 BESS Parque Fotovoltaico Malgarida II · antes 1 MWh (0,005 h) → después 1.000 MWh (5 h) · ×1000 · fuente: oficial, https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · cita: «BESS Parque Fotovoltaico Malgarida II \| Acciona \| Atacama \| Diego de Almagro \| 1.000 MWh»
 - P1671 Sandstone BESS IV · antes 1,5 MWh (0,005 h) → después 1.500 MWh (5 h) · ×1000 · fuente: oficial, https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · cita: «Sandstone BESS IV (Ex-Patache BESS) \| Copenhagen Infrastructure Partners (CIP) \| Tarapacá \| Iquique \| 1.500 MWh»
 - P0088 BESS Copihue Nuevo · antes 100 MWh (5 h) → después 80 MWh (4 h) · ×0,8 · fuente: oficial, https://energia.gob.cl/sites/default/files/documentos/reporte_de_proyectos_-_octubre_2026.pdf · cita: «Sistema de Almacenamiento BESS Copihue Nuevo \| Antuko Energy \| Antofagasta \| Calama \| 80 MWh»
+- P0906 Parque Fotovoltaico Víctor Jara · antes 1,3 MWh (0,0065 h) → después 1.300 MWh (6,5 h) · ×1000 · fuente: empresa, https://www.contourglobal.com/news/contourglobal-inaugurates-latin-americas-largest-solar-plant-battery-storage-chile/ · cita: «This is the Victor Jara plant, with 231 MWp of photovoltaic solar energy and 1.3 GWh of battery storage, which will be ready in the second half of the year, several months ahead of the initial plan.»
 
-## Sospechas sin confirmar (37)
+## Sospechas sin confirmar (36)
 
 Duración (MWh / MW) fuera de lo plausible y sin corrección registrada: ver `corregir-capacidad`.
 
@@ -93,7 +93,6 @@ Duración (MWh / MW) fuera de lo plausible y sin corrección registrada: ver `co
 - P1736 Sistema de Almacenamiento de Energía y Línea de Transmisión Eléctrica BESS Metropolitana · 1,48 MWh · duración 0,00444 h
 - P0491 Línea de Transmisión y Central de Almacenamiento Black BESS · 1,4 MWh · duración 0,004 h
 - P0991 Parque Solar Fotovotaico Tarapacá (Ex Parque Solar Fotovoltaico Tirana Oeste) · 1,344 MWh · duración 0,004 h
-- P0906 Parque Fotovoltaico Víctor Jara · 1,3 MWh · duración 0,0065 h
 - P0818 Parque Fotovoltaico Los Durmientes · 1,277 MWh · duración 0,005 h
 - P1712 Sistema de almacenamiento de energía con baterías - BESS La Isla · 1,25 MWh · duración 0,005 h
 - P0816 PARQUE FOTOVOLTAICO LOS BOLDOS · 1,236 MWh · duración 0,0049 h
@@ -203,4 +202,4 @@ Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y 
 | P0102 BESS Gran Teno | bateria | BYD | prensa | https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ | The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, and Monte Águila. |
 | P0246 CRCA La Pampina | bateria | Sungrow | empresa | https://www.sungrowpower.com/bra/en/ongoing-project | La Pampina - (BESS Dune) The project has a total PCS capacity of 150 MW, a total battery capacity of 700 MWh, uses the PowerTitan 2.0 system. |
 
-113 pendientes por investigar
+114 pendientes por investigar
