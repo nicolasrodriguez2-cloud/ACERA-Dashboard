@@ -98,5 +98,37 @@
           .map(([tecnologia, mw]) => ({ tecnologia, mw })) }));
   }
 
-  return { ESTADOS, ESTADOS_CARTERA, oportunidades, panorama, cuota, generadorasClave };
+  // Frases fijas del titular (3 a 4), sin adjetivos ni predicciones. Cada una se omite si falta su
+  // dato. La posición de BYD solo se afirma con cobertura >= 50 % de los MWh de los estados elegidos.
+  function titular(proyectos, estadosSel) {
+    if (!Array.isArray(estadosSel) || estadosSel.length === 0) return [];
+    const frases = [];
+    const operacion = M.tarjetas(M.filtrar(proyectos, { estados: ["En Operación"] }));
+    if (operacion.proyectos > 0 && (operacion.mwGeneracion > 0 || operacion.mwhAlm > 0)) {
+      frases.push(`En Operación hay ${M.fmt(operacion.mwGeneracion)} MW de generación y ${M.fmt(operacion.mwhAlm)} MWh de almacenamiento.`);
+    }
+    const construccion = M.filtrar(proyectos, { estados: ["En Construcción"] }).filter((p) => positivo(p.mwh));
+    if (construccion.length > 0) {
+      const mwh = construccion.reduce((a, p) => a + p.mwh, 0);
+      frases.push(`En Construcción hay ${M.fmt(mwh)} MWh de almacenamiento en ${construccion.length} ${construccion.length === 1 ? "proyecto" : "proyectos"}.`);
+    }
+    const c = cuota(M.filtrar(proyectos, { estados: estadosSel }));
+    const pct = c.cobertura.pctMwh;
+    if (pct != null && c.filas.length > 0) {
+      if (pct < 0.5) {
+        frases.push(`Cobertura insuficiente para comparar proveedores (${M.fmtPct(pct)} de los MWh con proveedor identificado).`);
+      } else {
+        const b = c.byd;
+        if (b.puesto == null) frases.push("BYD no figura entre los proveedores identificados.");
+        else {
+          const emp = b.empatadoCon ? `, empatado con ${b.empatadoCon},` : "";
+          frases.push(`BYD es el proveedor n.º ${b.puesto}${emp} con ${M.fmtPct(b.pct)} de los MWh identificados.`);
+        }
+        frases.push(`El proveedor está identificado en ${M.fmtPct(pct)} de los MWh de los estados elegidos.`);
+      }
+    }
+    return frases;
+  }
+
+  return { ESTADOS, ESTADOS_CARTERA, oportunidades, panorama, cuota, generadorasClave, titular };
 });

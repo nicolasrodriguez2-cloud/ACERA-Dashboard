@@ -95,3 +95,39 @@ test("generadorasClave: top 5 por MW, empate por nombre, tecnologías y MWh prop
   assert.deepEqual(r[2].tecnologias, [{ tecnologia: "Eólica", mw: 30 }, { tecnologia: "Solar", mw: 5 }]);
   assert.equal(r[2].mwhPropio, 40);
 });
+
+// --- Task 3: titular --------------------------------------------------------------------------
+test("titular con la fixture y los estados por defecto", () => {
+  const t = E.titular(proyectos, estadosPorDefecto);
+  assert.deepEqual(t, [
+    "En Operación hay 390 MW de generación y 520 MWh de almacenamiento.",
+    "En Construcción hay 320 MWh de almacenamiento en 1 proyecto.",
+    "BYD es el proveedor n.º 1 con 38,0 % de los MWh identificados.",
+    "El proveedor está identificado en 79,0 % de los MWh de los estados elegidos.",
+  ]);
+});
+
+const op = (id, mwh, bateria) => ({ id, estado: "En Operación", tecnologia: "BESS", mw: 0, mw_alm: mwh / 4, mwh, grupo: null, titular: "T", bateria });
+const pv = (valor, extra = {}) => ({ valor, tipo: "empresa", estado: "confirmado", mwh_byd: null, ...extra });
+
+test("titular: cobertura bajo 50 % no afirma el puesto de BYD", () => {
+  const t = E.titular([op(1, 40, pv("BYD")), op(2, 60, null)], ["En Operación"]);
+  assert.ok(t.includes("Cobertura insuficiente para comparar proveedores (40,0 % de los MWh con proveedor identificado)."));
+  assert.ok(!t.some((f) => f.includes("n.º")));
+  assert.ok(!t.some((f) => f.startsWith("El proveedor está identificado")));
+});
+
+test("titular: empate usa «empatado con»", () => {
+  const t = E.titular([op(1, 100, pv("BYD")), op(2, 100, pv("Sungrow"))], ["En Operación"]);
+  assert.ok(t.includes("BYD es el proveedor n.º 1, empatado con Sungrow, con 50,0 % de los MWh identificados."));
+});
+
+test("titular: BYD ausente con cobertura suficiente", () => {
+  const t = E.titular([op(1, 100, pv("Sungrow"))], ["En Operación"]);
+  assert.ok(t.includes("BYD no figura entre los proveedores identificados."));
+});
+
+test("titular: sin estados o sin datos devuelve []", () => {
+  assert.deepEqual(E.titular(proyectos, []), []);
+  assert.deepEqual(E.titular([], ["En Operación"]), []);
+});
