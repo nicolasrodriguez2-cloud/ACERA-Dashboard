@@ -78,6 +78,38 @@ tiene titular ni conclusión, abre con cifras sueltas y mezcla calidad del dato 
   atrás; abre en Resumen.
 - El estado de filtros se comparte entre vistas.
 
+## Mis llamadas tras la revisión (la dueña puede corregirlas)
+
+- **Filtros compartidos:** el estado compartido es `{estados, tecnologia, busqueda}`. El Resumen
+  usa solo `estados` (selector multiselección, mismo defecto que hoy) y muestra un aviso si el
+  Detalle tiene filtro de tecnología o búsqueda activo («el Resumen no aplica ese filtro»). La
+  regla de coherencia es: Resumen = Detalle con los mismos estados y sin filtro de tecnología ni
+  búsqueda. Un clic en el Resumen (proveedor, grupo, estado) reemplaza esos filtros del Detalle
+  y cambia a esa vista.
+- **Qué estados usa cada bloque:** Cuota y Generadoras clave siguen el selector. Oportunidades usa
+  la intersección del selector con En Construcción, Aprobado y En Calificación; si queda vacía
+  (p. ej. solo En Operación) muestra «sin cartera en los estados elegidos». Panorama muestra
+  siempre los cinco estados y resalta los seleccionados.
+- **Datos internos:** las dos versiones salen del mismo render con la bandera `con_interno`. En
+  la versión sin interno, titular, cuota y % de BYD se calculan solo con datos públicos y llevan la
+  rotulación que ya existe; las frases del titular se arman en el navegador a partir del JSON de
+  esa versión, nunca van fijas en el HTML.
+- **Proveedor identificado** (cuota y cobertura): la misma definición de `metricas.js`
+  (confirmado, no inferencia, con valor). Los candidatos y los deducidos cuentan y se rotulan ≈
+  igual que en el Detalle. Para oportunidades, un proyecto con cualquiera de esos tipos no es
+  oportunidad.
+- **Titular, reglas:** la posición de BYD (puesto y % sobre lo identificado) solo se afirma si la
+  cobertura de los estados elegidos es al menos 50 % de los MWh; si no, la frase dice «cobertura
+  insuficiente para comparar proveedores». Empates se escriben como «empatado con». «En camino» =
+  En Construcción. Las cifras del titular salen de las mismas funciones que los bloques. Sin
+  datos suficientes, la frase se omite.
+- **Generadoras clave:** top 5 por grupo según los estados elegidos, ordenado por MW de generación
+  (empates por nombre); la tecnología se muestra como barra apilada igual que hoy; el
+  almacenamiento propio (MWh) va como cifra aparte.
+- **Datos:** `grupo`, `estado`, `mw`, `mw_alm`, `mwh` y los proveedores ya van en el JSON de cada
+  proyecto, así que Panorama y los demás bloques se calculan en el navegador. No hace falta
+  cambio en Python; el aviso del boletín es texto fijo.
+
 ## Qué queda para quien construya
 
 Disposición exacta, tipografía, colores y animaciones; nombres de ids y clases; cómo se escribe
