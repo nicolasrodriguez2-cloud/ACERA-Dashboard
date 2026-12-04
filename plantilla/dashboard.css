@@ -278,3 +278,31 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
 .explicacion li { margin: .3rem 0; }
 .tabla-scroll { overflow-x: auto; max-width: 100%; }
 #conciliacion table { font-size: .85rem; }
+
+/* --- Vistas Resumen y Detalle ------------------------------------------------------------- */
+.vistas { display: flex; gap: 8px; margin: 0 0 16px; }
+.vistas .chip { font-weight: 600; padding: 8px 18px; }
+.aviso-filtros { margin: 8px 0 0; padding: 8px 12px; border: 1px solid var(--aviso-borde); border-radius: 8px;
+  background: var(--aviso-fondo); color: var(--aviso-tinta); font-size: 0.85rem; }
+.res-titular { margin: 16px 0; padding: 20px 24px; border-radius: 12px; background: var(--superficie);
+  border: 1px solid var(--borde); border-left: 6px solid var(--acento); }
+.res-titular .frase-principal { font-size: 1.3rem; font-weight: 650; line-height: 1.3; margin: 0 0 8px; }
+.res-titular .frase { margin: 4px 0 0; color: var(--tinta-2); }
+.res-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+#vista-resumen .tarjeta-grafico { margin-bottom: 16px; }
+.res-grid .tarjeta-grafico { margin-bottom: 0; }
+.fila-barra { display: block; width: 100%; padding: 8px 10px; margin: 0 0 4px; border: 0; border-radius: 8px;
+  background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fila-barra:hover, .fila-barra:focus-visible { background: var(--pista); outline: none; }
+.fila-barra:focus-visible { box-shadow: 0 0 0 2px var(--acento); }
+.fila-barra .linea { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.fila-barra .nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fila-barra .cifra { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fila-barra .pista { height: 12px; border-radius: 6px; background: var(--pista); overflow: hidden; display: flex; }
+.fila-barra .tramo { height: 100%; }
+.fila-barra.destacada { background: color-mix(in srgb, var(--acento) 12%, transparent); font-weight: 650; }
+.fila-barra .detalle { font-size: 0.8rem; color: var(--tinta-2); margin-top: 2px; font-weight: 400; }
+.fila-barra.atenuada { opacity: 0.55; }
+.pano-fila { margin-bottom: 8px; }
+.res-vacio { color: var(--tinta-2); margin: 8px 0; }
+@media (max-width: 760px) { .res-grid { grid-template-columns: minmax(0, 1fr); } .res-titular { padding: 16px; } }

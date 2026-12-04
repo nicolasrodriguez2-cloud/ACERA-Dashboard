@@ -27,7 +27,7 @@ async function abrir(navegador, url, opciones = {}) {
   const dialogos = [];
   pagina.on("console", (m) => { if (m.type() === "error") errores.push(m.text()); });
   pagina.on("pageerror", (e) => errores.push(String(e)));
-  pagina.on("request", (r) => { if (r.url() !== url) peticiones.push(r.url()); });
+  pagina.on("request", (r) => { if (r.url() !== url.split("#")[0]) peticiones.push(r.url()); });
   pagina.on("dialog", (d) => { dialogos.push(d.message()); d.dismiss(); });
   await pagina.goto(url);
   return { pagina, errores, peticiones, dialogos };
@@ -41,7 +41,8 @@ test("humo navegador", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "humo-"));
   const navegador = await chromium.launch();
   t.after(async () => { await navegador.close(); rmSync(dir, { recursive: true, force: true }); });
-  const url = generar(dir);
+  const urlR = generar(dir);
+  const url = urlR + "#detalle";
 
   await t.test("carga sin errores ni red y con las cifras del fixture", async () => {
     const { pagina, errores, peticiones, dialogos } = await abrir(navegador, url);
@@ -126,7 +127,7 @@ test("humo navegador", async (t) => {
 
   await t.test("la capacidad corregida lleva † con la nota como title y sin cambiar los totales", async () => {
     for (const flags of [[], ["--sin-interno"]]) {
-      const { pagina, errores, dialogos } = await abrir(navegador, generar(dir, ...flags));
+      const { pagina, errores, dialogos } = await abrir(navegador, generar(dir, ...flags) + "#detalle");
       const marcadas = await pagina.$$eval("#tabla tbody td[title]", (ns) => ns.map((n) => [n.textContent, n.getAttribute("title")]));
       assert.deepEqual(marcadas, [
         ["160†", "Corregido: el mapa dice 200 MWh."], // fuente "javascript:" descartada
@@ -203,7 +204,11 @@ test("humo navegador", async (t) => {
   });
 
   await t.test("sin interno no menciona datos internos", async () => {
-    const { pagina, errores } = await abrir(navegador, generar(dir, "--sin-interno"));
+    const urlSI = generar(dir, "--sin-interno");
+    const { pagina, errores } = await abrir(navegador, urlSI);
+    assert.doesNotMatch(await texto(pagina), /intern/i); // Resumen
+    assert.doesNotMatch(await pagina.locator("#vista-resumen").innerHTML(), /intern/i);
+    await pagina.click("#ver-detalle");
     assert.doesNotMatch(await texto(pagina), /intern/i);
     const prov = await pagina.locator("#t-proveedores").locator("..").innerText();
     assert.match(prov, /66,7 %/); // 600 / 900: sin el BYD interno
@@ -293,6 +298,67 @@ test("humo navegador", async (t) => {
     const { ancho, vista } = await pagina.evaluate(() => ({
       ancho: document.documentElement.scrollWidth, vista: window.innerWidth }));
     assert.ok(ancho <= vista, `scrollWidth ${ancho} > ${vista}`);
+    assert.deepEqual(errores, []);
+    await pagina.close();
+  });
+  await t.test("abre en Resumen por defecto, con titular y sin errores", async () => {
+    const { pagina, errores, peticiones } = await abrir(navegador, urlR);
+    assert.equal(await pagina.locator("#vista-resumen").isVisible(), true);
+    assert.equal(await pagina.locator("#vista-detalle").isVisible(), false);
+    assert.equal(await pagina.locator("#ver-resumen").getAttribute("aria-pressed"), "true");
+    assert.match(await pagina.locator("#res-titular").innerText(), /MWh de almacenamiento/);
+    assert.deepEqual(errores, []);
+    assert.deepEqual(peticiones, []);
+    await pagina.close();
+  });
+
+  await t.test("#detalle abre el Detalle con las tarjetas de siempre", async () => {
+    const { pagina, errores } = await abrir(navegador, urlR + "#detalle");
+    assert.equal(await pagina.locator("#vista-detalle").isVisible(), true);
+    assert.equal(await pagina.locator("#vista-resumen").isVisible(), false);
+    assert.deepEqual(await valores(pagina), ["7", "610MW", "255MW", "900MWh"]);
+    assert.deepEqual(errores, []);
+    await pagina.close();
+  });
+
+  await t.test("un hash desconocido abre Resumen sin errores y el botón atrás vuelve", async () => {
+    const { pagina, errores } = await abrir(navegador, urlR + "#cualquier-cosa");
+    assert.equal(await pagina.locator("#vista-resumen").isVisible(), true);
+    await pagina.click("#ver-detalle");
+    assert.equal(await pagina.locator("#vista-detalle").isVisible(), true);
+    assert.match(pagina.url(), /#detalle$/);
+    await pagina.goBack();
+    await pagina.locator("#vista-resumen").waitFor({ state: "visible" });
+    assert.equal(await pagina.evaluate(() => document.activeElement.id), "h-resumen");
+    assert.deepEqual(errores, []);
+    await pagina.close();
+  });
+
+  await t.test("clic en un proveedor de la cuota abre el Detalle con la búsqueda aplicada", async () => {
+    const { pagina, errores } = await abrir(navegador, urlR);
+    await pagina.locator("#res-cuota button.fila-barra", { hasText: "BYD" }).first().click();
+    assert.equal(await pagina.locator("#vista-detalle").isVisible(), true);
+    assert.equal(await pagina.inputValue("#busqueda"), "BYD");
+    assert.deepEqual(errores, []);
+    await pagina.close();
+  });
+
+  await t.test("solo En Operación: oportunidades dice sin cartera; sin estados no hay NaN", async () => {
+    const { pagina, errores } = await abrir(navegador, urlR);
+    const chips = pagina.locator("#res-estados button");
+    const n = await chips.count();
+    for (let i = 0; i < n; i++) {
+      const c = chips.nth(i);
+      const quiere = (await c.innerText()).startsWith("En Operación");
+      if ((await c.getAttribute("aria-pressed") === "true") !== quiere) await c.click();
+    }
+    assert.match(await pagina.locator("#res-oportunidades").innerText(), /sin cartera en los estados elegidos/);
+    for (let i = 0; i < n; i++) {
+      const c = pagina.locator("#res-estados button").nth(i);
+      if (await c.getAttribute("aria-pressed") === "true") await c.click();
+    }
+    const cuerpo = await pagina.locator("#vista-resumen").innerText();
+    assert.doesNotMatch(cuerpo, /NaN|undefined|Infinity/);
     assert.deepEqual(errores, []);
     await pagina.close();
   });

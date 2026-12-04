@@ -760,6 +760,7 @@
     dibujarExplicacion();
     dibujarMapa(sel);
     dibujarTabla();
+    dibujarResumen();
     if (clave) {
       const nodo = [...document.querySelectorAll("[data-clave]")].find((n) => n.getAttribute("data-clave") === clave);
       if (nodo) nodo.focus({ preventScroll: true });
@@ -781,6 +782,49 @@
     clearTimeout(espera);
     espera = setTimeout(render, 150);
   });
+
+  // --- vistas Resumen / Detalle -------------------------------------------------------------
+  const vistaDesdeHash = (hash) => (String(hash || "").replace(/^#/, "") === "detalle" ? "detalle" : "resumen");
+
+  function mostrarVista(v) {
+    $("vista-resumen").hidden = v !== "resumen";
+    $("vista-detalle").hidden = v !== "detalle";
+    for (const n of ["resumen", "detalle"]) $("ver-" + n).setAttribute("aria-pressed", n === v ? "true" : "false");
+  }
+
+  function cambiarVista(v) {
+    if (vistaDesdeHash(location.hash) === v && (v === "detalle" || !location.hash)) { mostrarVista(v); return; }
+    location.hash = v === "detalle" ? "detalle" : "resumen"; // el botón atrás vuelve con hashchange
+    alCambiarHash();
+  }
+
+  function alCambiarHash() {
+    const v = vistaDesdeHash(location.hash);
+    mostrarVista(v);
+    if (alCambiarHash.listo) $("h-" + v).focus({ preventScroll: true });
+    alCambiarHash.listo = true;
+  }
+
+  function irADetalle({ estados, proveedor, grupo }) {
+    if (estados) estado.estados = new Set(estados);
+    estado.tecnologia = null;
+    estado.busqueda = proveedor || grupo || "";
+    estado.limite = POR_PAGINA;
+    $("busqueda").value = estado.busqueda;
+    render();
+    cambiarVista("detalle");
+  }
+
+  function dibujarResumen() {
+    window.Resumen.dibujar({ proyectos, estado, irADetalle,
+      ayudantes: { el, vaciar, $, colorDeProveedor, esAlmacenamiento, conInterno: !!datos.con_interno,
+        estados: datos.estados, render } });
+  }
+
+  $("ver-resumen").addEventListener("click", () => cambiarVista("resumen"));
+  $("ver-detalle").addEventListener("click", () => cambiarVista("detalle"));
+  window.addEventListener("hashchange", alCambiarHash);
+  alCambiarHash();
 
   dibujarPie();
   render();

@@ -14,6 +14,48 @@
   </header>
   <!--AVISO-->
 
+  <nav class="vistas" aria-label="Vista">
+    <button type="button" class="chip" id="ver-resumen" data-clave="vista:resumen" aria-pressed="true">Resumen</button>
+    <button type="button" class="chip" id="ver-detalle" data-clave="vista:detalle" aria-pressed="false">Detalle</button>
+  </nav>
+
+  <main id="vista-resumen">
+    <h2 id="h-resumen" class="sr-only" tabindex="-1">Resumen ejecutivo</h2>
+    <div class="fila-filtros">
+      <span class="rotulo-filtro" id="res-rot-estados">Estado</span>
+      <div id="res-estados" class="chips" role="group" aria-labelledby="res-rot-estados"></div>
+    </div>
+    <p id="res-aviso-filtros" class="aviso-filtros" role="status" hidden></p>
+    <section class="res-titular" aria-labelledby="t-res-titular">
+      <h3 id="t-res-titular" class="sr-only">Titular</h3>
+      <div id="res-titular"></div>
+    </section>
+    <div class="res-grid">
+      <section class="tarjeta-grafico" aria-labelledby="t-res-oportunidades">
+        <h3 id="t-res-oportunidades">Oportunidades</h3>
+        <p class="ayuda">Proyectos en cartera con MWh y sin proveedor público identificado, por generadora. Haz clic en una generadora para verla en el Detalle.</p>
+        <div id="res-oportunidades"></div>
+      </section>
+      <section class="tarjeta-grafico" aria-labelledby="t-res-cuota">
+        <h3 id="t-res-cuota">Cuota de proveedores</h3>
+        <p class="ayuda" id="res-ayuda-cuota"></p>
+        <div id="res-cuota"></div>
+      </section>
+    </div>
+    <section class="tarjeta-grafico" aria-labelledby="t-res-panorama">
+      <h3 id="t-res-panorama">Panorama por estado</h3>
+      <p class="ayuda">MW de generación y MWh de almacenamiento del Mapa ACERA. El boletín mensual mide solo lo instalado (En Operación). Haz clic en un estado para verlo en el Detalle.</p>
+      <div id="res-panorama"></div>
+    </section>
+    <section class="tarjeta-grafico" aria-labelledby="t-res-generadoras">
+      <h3 id="t-res-generadoras">Generadoras clave</h3>
+      <p class="ayuda">Las 5 con más MW de generación en los estados elegidos (sociedades de una misma marca sumadas). Haz clic para verlas en el Detalle.</p>
+      <div id="res-generadoras"></div>
+    </section>
+  </main>
+
+  <div id="vista-detalle" hidden>
+    <h2 id="h-detalle" class="sr-only" tabindex="-1">Detalle</h2>
   <section class="filtros" aria-labelledby="t-filtros">
     <h2 id="t-filtros" class="sr-only">Filtros</h2>
     <div class="fila-filtros">
@@ -109,6 +151,7 @@
     <p id="pie-tabla" class="nota" hidden>† Capacidad corregida respecto al mapa de ACERA; pasa el cursor para ver el valor original y la fuente.</p>
     <button type="button" id="mostrar-mas" class="boton" hidden>Mostrar más</button>
   </section>
+  </div>
 
   <footer class="pie">
     <p id="pie-fuente"></p>
