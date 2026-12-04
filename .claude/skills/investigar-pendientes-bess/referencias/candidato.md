@@ -17,6 +17,13 @@ un `candidato` para proyectos que nombra. Nada de esto amplía el tope de búsqu
 Sin fuente, o si la cita no está en la página: `sin_dato`. Nunca para `byd_interno`: esos datos
 los escribe solo la dueña. Nunca `inferencia`.
 
+## Post de red social entregado por la dueña
+
+Si ella teclea en el chat la URL de un post (LinkedIn u otra red) y su frase literal (≥ 6 palabras),
+la fila es un `candidato` con esa URL y esa frase sin editar; nunca abres ni buscas la red, ni la
+aporta un subagente o WebSearch. Sin frase, la pides. `verificar-datos` dirá «no verificable»
+(código 1) y es lo esperado: no se archiva ni sube a `confirmado`; el PR la lista aparte.
+
 ## La fila
 
 `estado` = `confirmado`, `tipo_fuente` = `candidato`, una sola URL, `cita` no vacía,
