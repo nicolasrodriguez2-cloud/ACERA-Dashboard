@@ -18,7 +18,10 @@
   function oportunidades(proyectos, estadosSel) {
     const estados = ESTADOS_CARTERA.filter((e) => Array.isArray(estadosSel) && estadosSel.includes(e));
     const res = { vacio: estados.length === 0, mwhTotal: 0, proyectosTotal: 0,
-      notaEtapas: estados.includes("Aprobado") || estados.includes("En Calificación"), grupos: [] };
+      notaEtapas: false, grupos: [] };
+    // la nota («aún sin proveedor identificado») solo se afirma si los datos lo dicen: ninguno identificado en esas etapas
+    const etapas = proyectos.filter((p) => (p.estado === "Aprobado" || p.estado === "En Calificación") && estados.includes(p.estado));
+    res.notaEtapas = etapas.length > 0 && !etapas.some((p) => M.identificado(p.bateria));
     const grupos = new Map();
     for (const p of proyectos) {
       if (!estados.includes(p.estado) || !positivo(p.mwh) || M.identificado(p.bateria)) continue;
@@ -114,7 +117,7 @@
     }
     const c = cuota(M.filtrar(proyectos, { estados: estadosSel }));
     const pct = c.cobertura.pctMwh;
-    if (pct != null && c.filas.length > 0) {
+    if (pct != null && (c.filas.length > 0 || c.cobertura.mwhTotal > 0)) {
       if (pct < 0.5) {
         frases.push(`Cobertura insuficiente para comparar proveedores (${M.fmtPct(pct)} de los MWh con proveedor identificado).`);
       } else {

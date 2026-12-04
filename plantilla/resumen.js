@@ -67,7 +67,7 @@
         co.append(fila(el, { nombre: g.grupo, cifra: `${fmt0(g.mwh)} MWh`, frac: g.mwh / max,
           detalle: `${fmt0(g.proyectos)} proyecto${g.proyectos === 1 ? "" : "s"} · ${g.estados.join(", ")}`,
           etiqueta: `${g.grupo}: ${fmt0(g.mwh)} MWh sin proveedor identificado. Ver en el Detalle`,
-          alPulsar: () => irADetalle({ grupo: g.grupo, estados: estadosSel }) }));
+          alPulsar: () => irADetalle({ grupo: g.grupo, estados: estadosSel.filter((e) => E.ESTADOS_CARTERA.includes(e)) }) }));
       }
     }
 

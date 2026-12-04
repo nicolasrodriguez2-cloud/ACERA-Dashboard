@@ -31,7 +31,7 @@
       if (tecnologia && p.tecnologia !== tecnologia) return false;
       if (soloAlmacenamiento && !tieneAlmacenamiento(p)) return false;
       if (aguja) {
-        const campos = [p.nombre, p.titular, p.region, p.bateria && p.bateria.valor,
+        const campos = [p.nombre, p.titular, p.grupo, p.region, p.bateria && p.bateria.valor,
           p.epc && p.epc.valor, p.bop && p.bop.valor];
         if (!campos.some((c) => norm(c).includes(aguja))) return false;
       }

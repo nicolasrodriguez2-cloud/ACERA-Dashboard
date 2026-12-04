@@ -131,3 +131,22 @@ test("titular: sin estados o sin datos devuelve []", () => {
   assert.deepEqual(E.titular(proyectos, []), []);
   assert.deepEqual(E.titular([], ["En Operación"]), []);
 });
+
+// --- pasada final de revisión ----------------------------------------------------------------
+test("filtrar: la búsqueda encuentra por grupo aunque el titular no lo nombre", () => {
+  const ps = [{ id: "G1", nombre: "Planta X", titular: "Sociedad Uno SpA", grupo: "Marca Grande", estado: "Aprobado", mwh: 10 }];
+  assert.equal(M.filtrar(ps, { estados: ["Aprobado"], busqueda: "marca grande" }).length, 1);
+});
+
+test("oportunidades: la nota de etapas solo sale si Aprobado/En Calificación no tienen ningún proveedor identificado", () => {
+  const sin = { id: "A", nombre: "A", titular: "T", estado: "Aprobado", mwh: 10, bateria: null };
+  const con = { id: "B", nombre: "B", titular: "T", estado: "Aprobado", mwh: 20,
+    bateria: { valor: "BYD", tipo: "prensa", estado: "confirmado" } };
+  assert.equal(E.oportunidades([sin], ["Aprobado"]).notaEtapas, true);
+  assert.equal(E.oportunidades([sin, con], ["Aprobado"]).notaEtapas, false);
+});
+
+test("titular: con cobertura 0 y MWh dice cobertura insuficiente", () => {
+  const ps = [{ id: "A", nombre: "A", titular: "T", estado: "Aprobado", mwh: 100, mw: 10, tecnologia: "BESS", bateria: null }];
+  assert.ok(E.titular(ps, ["Aprobado"]).some((f) => /Cobertura insuficiente/.test(f)));
+});
