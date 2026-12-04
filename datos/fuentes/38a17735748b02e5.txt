@@ -1,0 +1,604 @@
+url: https://www.coordinador.cl/wp-content/uploads/2025/09/EE-EN-2024-1105-RB-Informe_Final_SSCC_CPF_BESS_El_Manzano.pdf
+via: firecrawl
+fecha_descarga: 2026-12-04
+sha256_texto: 8b61e2fa4cb9476dcb6e5ef5fb2ab3d95c1cdb623f8dbafde8914f6f7e0792af
+
+**Empresa**
+**País**
+**Proyecto**
+**Descripción**
+[Image: Image23]
+
+Enel Green Power
+Chile
+BESS El Manzano
+Informe final de SSCC - Control 
+Primario de Frecuencia
+[Image: Image25]
+[Image: Image5]
+
+enel
+Green Power
+
+**CÓDIGO DE PROYECTO** EE-2023-186
+**CÓDIGO DE INFORME** EE-EN-2024-1105
+**REVISIÓN** B
+[Image: Image18] [Image: Image20]
+
+---
+
+Este documento **EE-EN-2024-1105-RB** fue preparado para Enel Green Power por el Grupo Estudios 
+Eléctricos.
+
+Para consultas técnicas respecto del contenido del presente comunicarse con:
+
+## Ing. Claudio Celman
+
+##### Ing. Andrés Capalbo
+
+Sub-Gerente Dpto. Ensayos
+andres.capalbo@estudios-electricos.com
+[Image: Image33]
+
+Sub-Gerente Dpto. Ensayos
+claudio.celman@estudios-electricos.com
+
+**Ing. Pablo Rifrani**
+
+Gerente Dpto. Ensayos
+
+pablo.rifrani@estudios-electricos.com
+[Image: Image33]
+
+Informe realizado en colaboración con todas las empresas del grupo: **_Estudios Eléctricos S.A.,_** 
+**_Estudios Eléctricos Chile, Estudios Eléctricos Colombia_** y **_Electrical Studies Corp._**
+
+Este documento contiene 90 páginas y ha sido guardado por última vez el 19/08/2024 por Matías Parra; sus 
+versiones y firmantes digitales se indican a continuación:
+[Image: Image29]
+
+| Revisión | Fecha | Comentarios | Realizó | Revisó | Aprobó |
+| --- | --- | --- | --- | --- | --- |
+| A | 14.08.2024 | Para presentar. | MP/JA | GE | PR |
+| B | 19.08.2024 | Observaciones según cliente. | MP | GE | PR |
+|  |  |  |  |  |  |
+
+Todas las firmas digitales pueden ser validadas y autentificadas a través de la web de Estudios Eléctricos; 
+http://www.estudios-electricos.com/certificados.
+
+---
+
+### Contenido
+
+**1 INTRODUCCIÓN....................................................................................4**
+1.1 Descripción de los participantes................................................................................................................5
+1.2 Nomenclatura....................................................................................................................................................6
+**2 REQUERIMIENTO NORMATIVO ...........................................................7**
+2.1 Control de frecuencia.....................................................................................................................................7
+2.2 Control primario de frecuencia...................................................................................................................9
+2.2.1 Definición.............................................................................................................................................9
+2.2.2 Requerimientos asociados a la prestación......................................................................... 10
+**3 PREPARACIÓN DE LOS ENSAYOS...................................................11**
+3.1 Procedimiento de pruebas........................................................................................................................ 11
+3.2 Instrumental utilizado para la adquisición de datos........................................................................ 11
+3.2.1 Mediciones a nivel planta........................................................................................................... 11
+3.3 Registro de señales con equipos de planta....................................................................................... 13
+3.4 Metodología general de los ensayos.................................................................................................... 13
+3.4.1 Control de frecuencia.................................................................................................................. 13
+**4 EVALUACIÓN DE VERIFICACION DE CONTROL PRIMARIO DE** 
+**FRECUENCIA.................................................................................................14**
+4.1 Respuesta ante variaciones tipo escalón........................................................................................... 17
+4.2 Respuesta ante variaciones normales de la frecuencia del SEN............................................. 54
+4.3 Análisis del control primario de frecuencia......................................................................................... 59
+4.3.1 Determinaciones a partir de ensayos de respuesta al escalón.................................. 59
+4.3.2 Determinaciones a partir de ensayos de variaciones normales de la frecuencia del 
+SEN 67
+4.3.3 Determinación del retardo inicial y tiempo de establecimiento.................................. 72
+4.3.4 Resumen de aportes................................................................................................................... 77
+**5 ANALISIS Y CONCLUSIONES.............................................................82**
+**6 ANEXOS...............................................................................................83**
+6.1 Características de los inversores........................................................................................................... 83
+6.2 Archivos adjuntos entregados................................................................................................................. 84
+6.3 Acta de pruebas SSCC BESS El Manzano....................................................................................... 86
+6.4 Certificado de calibración del equipamiento utilizado.................................................................... 88
+[Image: Image29] [Image: Image29]
+
+---
+
+## 1 INTRODUCCIÓN
+
+El presente documento resume los resultados del proceso de Verificación de Servicios Complementarios 
+(SSCC) del **BESS El Manzano.** Se incluye el servicio de **Control Primario de Frecuencia** (CPF) con el objeto de 
+dar cumplimiento a las exigencias establecidas en la Norma Técnica de Servicios Complementarios vigente. 
+Las verificaciones anteriormente señaladas se realizan siguiendo los lineamientos estipulados en las “Guías 
+de Verificación de Servicios Complementarios” expedida por el Coordinador Eléctrico Nacional.
+
+Los ensayos se realizaron siguiendo el procedimiento elaborado por Estudios Eléctricos S.A. según el 
+documento **“EE-EN-2023-0303-RC_Procedimiento_Ensayos_SSCC_BESS_El_Manzano”** y aprobado por 
+el Coordinador Eléctrico Nacional.
+
+El BESS El Manzano, ubicado en la localidad de Quilapilún, región metropolitana, se compone de veintitrés 
+(23) contenedores de baterías Wärsrsilä, modelo GridSolv Quantum. A su vez, se compone de veintitrés (23) 
+inversores, marca SMA de 660 V, modelo 3800 UP, con una potencia de 3.8 MVA @ 25°C.
+
+El parque está constituido por veintitrés (23) centros de transformación, cada uno cuenta con un 
+transformador de bloque con dos devanados de relación 0.66 kV / 33 kV (±2 x 2.5%) de 3.8 MVA.
+
+La red colectora de media tensión del BESS se compone de tres (3) circuitos, los cuales se encuentran 
+agrupados de a dos grupos de ocho (8) inversores y el restante de siete (7) inversores, acometiendo a una 
+barra de 33 kV en la S/E Huertos Familiares (punto de conexión). Esta subestación se conecta con la S/E El 
+Manzano a través de una línea subterránea de 33 kV. Allí, mediante un transformador elevador de relación 
+33 kV / 220 kV y 120/150 MVA (ONAN / ONAF) de potencia nominal, elevan la tensión a 220 kV para 
+finalmente evacuar la potencia generada al SEN.
+[Image: Image29]
+
+El parque cuenta con un control conjunto de planta marca Wärsrsilä. Este módulo permite al parque operar 
+con los modos de control de potencia reactiva, factor de potencia y potencia activa.
+
+---
+
+### 1.1 Descripción de los participantes
+
+| Empresa | Personal | Cargo |
+| --- | --- | --- |
+| Estudios Eléctricos | Cesar Colignon | Experto Técnico |
+| Estudios Eléctricos | Joaquín Aedo | Experto Técnico |
+| Enel Green Power | Mauricio Segovia | Commissioning Manager |
+| Wärsrsilä | Aman Fatma | System Engineer |
+
+Tabla 1.1 – Personal participante
+
+Las pruebas se llevaron a cabo los días 25 y 26 de julio de 2024.
+
+|
+
+---
+
+### 1.2 Nomenclatura
+
+| Tag | Descripción |
+| --- | --- |
+| UBUS | Tensión en el punto de interconexión |
+| PBUS | Potencia eléctrica activa en el punto de interconexión |
+| QBUS | Potencia eléctrica reactiva en el punto de interconexión |
+| FREC | Frecuencia eléctrica |
+| POI | Punto de interconexión (de sus siglas en inglés “Point Of Interconnection”) |
+| SS/AA | Servicios Auxiliares |
+| PPC | Control conjunto de planta (de sus siglas en inglés “Power Plant Controller”) |
+| AT | Nivel de alta tensión (220 kV) |
+| MT | Nivel de media tensión (33 kV) |
+| CEN | Coordinador Eléctrico Nacional |
+| SEN | Sistema Eléctrico Nacional |
+| EE | Estudios Eléctricos |
+| CPF | Control primario de frecuencia |
+| TC | Transformador de corriente |
+| TP | Transformador de potencial |
+| Pmax | Potencia activa neta máxima en el POI ( ± 60 MW) |
+| Pmin | Potencia activa neta correspondiente al mínimo técnico en el POI (0.0 MW) |
+| P1_CF | Despacho de la central a mínimo técnico más bloque de reserva |
+| P2_CF | Despacho de la central a (P5_CF + 2*P1_CF) /3 |
+| P4_CF | Despacho de la central a (2*P5_CF + P1_CF) /3 |
+| P5_CF | Despacho de la central a potencia máxima menos bloque de reserva |
+
+$$
+P1\_CF
+$$
+
+$$
+P2\_CF
+$$
+
+$$
+P_{4\_C F}
+$$
+
+$$
+P5\_CF
+$$
+
+Tabla 1.2 - Nomenclatura empleada
+
+---
+
+## 2 REQUERIMIENTO NORMATIVO
+
+### 2.1 Control de frecuencia
+
+El objetivo de esta sección es citar los requerimientos mínimos que debe cumplir cada una de las 
+instalaciones interconectadas al SEN para verificar las capacidades para prestar el servicio de control de 
+frecuencia, específicamente control rápido de frecuencia (CRF), control primario de frecuencia (CPF), control 
+secundario de frecuencia (CSF) y control terciario de frecuencia según la Norma Técnica de Servicios 
+Complementarios (NTSSCC), y el Anexo Técnico “Verificación de Instalaciones para la Prestación de SSCC”.
+
+En líneas generales, las instalaciones deberán ser a los menos capaces de:
+
+▪ Operar de manera estable en forma permanente en el rango de frecuencia comprendido entre 49 y 51 
+Hz, para tensiones comprendidas entre 0.95 y 1.05 por unidad de la tensión nominal.
+
+▪ No reducir en más de un 10% su potencia activa entregada en estado normal de operación al SEN en su 
+punto de conexión para frecuencias estabilizadas en el rango de 47.5 Hz y 49.5 Hz.
+
+▪ Soportar cambios de frecuencia de hasta 2 Hz/s sin desconectarse del SEN. Para ello, la tasa de cambio 
+de la frecuencia debe ser medida durante un período de 500 ms, según lo señalado en el artículo 3-11 
+de la NTSyCS.
+
+En la Figura 2.1 se muestra la interpretación temporal de como intervienen las diferentes subcategorías de 
+SSCC referidas al control de frecuencia según el Coordinador:
+
+| Category | Intervalo temporal (segundos) |
+| --- | --- |
+| CRF | 1 |
+| CPF | 10 |
+| CSF | 5 |
+| CTF | 5 |
+| CI | 30 |
+
+Figura 2.1 - Control de Frecuencia – Subcategorías según intervalo temporal
+
+|
+
+---
+
+En la Figura 2.2 se presenta la interpretación de los distintos tiempos involucrados en cada subcategoría de 
+SSCC de control de frecuencia de manera referencial.
+
+| Category | Recurso Técnico Comprometido (Cantidad del Recurso Técnico) |
+| --- | --- |
+| Tiempo de Inicio de Activación | 0 |
+| Tiempo de Entrega | 1 |
+| Tiempo Total de Activación | 0 |
+
+Figura 2.2 - Control de Frecuencia – Subcategorías según intervalo temporal
+
+Donde:
+
+▪ <u><strong>Tiempo de inicio de activación:</strong></u> Período en que se inicia la prestación del “Recurso Técnico 
+Comprometido”, contado desde que es requerido el respectivo Servicio Complementario. Se entenderá 
+que el respectivo Servicio Complementario es requerido cuando se produzca una condición operativa en 
+el SEN, que active automatismos locales; a través del envío de la consigna tratándose de servicios 
+automáticos centralizados; o desde la instrucción, en la operación en tiempo real, del Coordinador 
+tratándose de Servicios Complementarios cuyo modo de activación no es mediante automatismos, 
+según corresponda.
+
+▪ <u><strong>Tiempo total de activación:</strong></u> Período en que se entrega la totalidad del “Recurso Técnico Comprometido”, 
+incluyendo el “Tiempo de inicio de activación”.
+
+▪ <u><strong>Tiempo de entrega:</strong></u> Período en que las instalaciones deberán ser capaces de mantener el total del 
+“Recurso Técnico Comprometido”, contando desde el momento en que transcurrió el “Tiempo total de 
+activación”.
+
+---
+
+Lo presentado anteriormente en ambas figuras se puede resumir en la siguiente tabla:
+
+| Subcategoría | Modo de activación | Tiempo de inicio de activación | Tiempo total de activación | Mínimo tiempo de entrega | Máximo tiempo de entrega |
+| --- | --- | --- | --- | --- | --- |
+| CRF | Automático local | - | 1 s | 5 min | - |
+| CPF | Automático local | - | 10 s | 5 min | - |
+| CSF | Automático centralizado | - | 5 min | 15 min | - |
+| CTF | Por instrucción, en la operación en tiempo real, del CEN | 5 min | 15 min | - | 1 hs |
+| CI | Por instrucción, en la operación en tiempo real, del CEN | - | 30 min | 2 hs | - |
+
+Tabla 2.1 - Tiempos comprometidos por subcategoría – SSCC Control de frecuencia
+
+### 2.2 Control primario de frecuencia
+
+#### 2.2.1 Definición
+
+Corresponde a acciones de control automáticas locales orientadas a contener y corregir las desviaciones de 
+frecuencia del sistema eléctrico.
+
+El Tiempo Total de Activación del servicio CPF será de 10 [s], y su mínimo Tiempo de Entrega será de 5 [min].
+
+La presentación de esta categoría de servicio se realizará a través de bandas de regulación simétricas, es 
+decir, la reserva para subfrecuencia será igual que la reserva por sobrefrecuencia.
+[Image: Image29] [Image: Image29]
+
+|
+
+---
+
+#### 2.2.2 Requerimientos asociados a la prestación
+
+En Estado Normal de operación del Sistema, es necesario contar con reservas de potencia activa para 
+enfrentar las variaciones de la demanda respecto del valor programado para el despacho, con el fin de 
+disminuir el error de frecuencia del Sistema con respecto a su valor nominal. Se considerarán como 
+variaciones normales, las desviaciones que se encuentren dentro de la banda de ± 0.2 [Hz].
+
+Considerando lo anterior, y dadas las exigencias de la NTSyCS vigente, en especial lo dispuesto en el artículo 
+3-17, para la prestación de este servicio se considerará la participación de unidades de tipo sincrónica en el 
+caso de CPF+ y CPF-. En el caso de las unidades del tipo ERV, serán consideradas en la medida que cumplan 
+con los requerimientos indicados por el Coordinador.
+
+Los parque eólicos y fotovoltaicos que participen de la regulación primaria deberán contar con las 
+características técnicas asociadas al Controlador de Carga/Velocidad, según lo dispuesto en el artículo 3-17 
+de la NTSyCS. Este controlador deberá cumplir con las siguientes exigencias mínimas:
+
+a) El retardo inicial del sistema de carga/velocidad deberá ser inferior a dos segundos, desde la 
+detección de la sub- o sobrefrecuencia, hasta el comienzo de la acción.
+
+b) En caso de sobrefrecuencia, la acción del controlador de frecuencia / potencia dará lugar a una 
+reducción proporcional de la producción de potencia con un gradiente de hasta el 55 %de la potencia 
+activa disponible por cada Hertz de desviación de frecuencia, a partir de los 50,2 [Hz] hasta 51,5 [Hz].
+[Image: Image29]
+
+a) En caso de subfrecuencia, el estatismo permanente será ajustable dentro del rango del 2% al 8%.
+
+b) La banda muerta será de ±200 [mHz].
+
+c) El funcionamiento del controlador de frecuencia / potencia de los parques eólicos y fotovoltaicos 
+estará limitado por la disponibilidad del recurso primario.
+
+---
+
+## 3 PREPARACIÓN DE LOS ENSAYOS
+
+### 3.1 Procedimiento de pruebas
+
+El procedimiento de pruebas se informa en el documento técnico **“EE-EN-2024-0303-
+RC_Procedimiento_Ensayos_SSCC_BESS_El_Manzano”,** el cual fue elaborado por Estudios Eléctricos S.A. 
+y aprobado por el Coordinador Eléctrico Nacional.
+
+Las pruebas realizadas en el **BESS El Manzano** se llevaron a cabo de acuerdo con los procedimientos ya 
+mencionados.
+
+### 3.2 Instrumental utilizado para la adquisición de datos
+
+#### 3.2.1 Mediciones a nivel planta
+
+Para realizar los ensayos se utilizó un equipo de adquisición de datos (propiedad de EE). Sus principales 
+características se presentan en la Tabla 3.1.
+
+| Denominación | Marca / Modelo | N° serie | Certificado de calibración |
+| --- | --- | --- | --- |
+| Analizador de calidad de energía | Blackbox / G4500 | 00-60-35-2D-E8-4F | Ver Anexo 6.4 |
+
+Tabla 3.1 - Característica de los equipos de adquisición
+
+Para la medición de las variables eléctricas a nivel planta, al equipo se conectan las tres tensiones (fases A, 
+B y C) y el neutro, junto con las tres corrientes (fases A, B y C) y sus respectivos retornos en el punto el punto 
+de red de media tensión, a saber, en la S/E Huertos familiares. En el recuadro **rojo** de la Figura 3.1 se remarca 
+los TP y TC utilizados para la medición de las señales.
+[Image: Image29] [Image: Image29]
+
+|
+
+---
+
+3PFEB Ur=45KV-UC=36KV
+P2
+N3 1A
+EST. Y ALAR. 89FB-1T
+EST. Y ALAR. 89FB-1
+EST. Y ALAR. 52FB
+B.P.
+3TCFB-1
+3000/1 - 1/1A
+N1: CL.02Fs10 - 2.5VA
+N2: SP20 - 15VA
+N3: SP20 - 15VA
+SPEB SEMENS / 75082
+50/50N 87L
+51/51N 67/67N
+DSC/UCF 59/59N
+50BF 51G 81 Z7
+B.P.
+TRP BMT
+CORRENTES REMOTAS
+PRESTIGIOS DE LOCA SI
+INTERCONEXION 220/33W
+(1 B. P. F. Monomodo)
+N1 1A
+R
+In-15 Ohm, 1.5 VA
+(MWS 30)
+FACT/FB SCHNEIDER
+ION B650-MB850A4C0H5E180A
+A V F MVAH
+W VA A MVH
+B.P.
+TRIP 86MT
+RTU
+52FB
+36KV/3150A/31.5KA
+52 FB
+BD
+ESTADO Y ALARMA HACIA
+PFB
+OPERACIÓN C/A
+DESDE PFB
+M
+89FB-1T
+
+REPOSICIÓN
+RESET DESDE B6T
+DESDE PF8, 50BF
+DESDE PF1, 50BF
+DESDE PF2, 50BF
+DESDE PF3, 50BF
+DESDE PF4, 50BF
+DESDE PF5A, 50BF
+DESDE PF6, 50BF
+DESDE PF7, 50BF
+86MT
+TRP Y BL0QUEU 52F8
+TRP Y BL0QUEU 52F1
+TRP Y BL0QUEU 52F2
+TRP Y BL0QUEU 52F3
+TRP Y BL0QUEU 52F4
+TRP Y BL0QUEU 52F5
+TRP Y BL0QUEU 52F6
+TRP Y BL0QUEU 52F7
+A RTU
+
+DAMPING RESISTOR
+FZAS400x80X25-25
+25 0hm, S1, A,
+800W
+
+3TPFB1
+MARCA/MODELO
+S3
+P S1 S2 S3
+34.5 0.115 0.115KV
+√3 √3 √3 3
+S1: CL.0.2-10VA
+S2: CL.0.5-10VA
+S3: 3P-50VA
+
+Figura 3.1 – Punto de conexión a nivel planta en la S/E Huertos Familiares
+
+La conexión de las corrientes es tomada desde el medidor Schneider ION 8650 de la celda F8, 
+correspondiente al devanado secundario del transformador de medición 3TCF8-1 de relación 3000/1 A. A su 
+vez, la conexión de las tensiones corresponde al devanado secundario del transformador de medición 
+3TPFB1 de relación 34.5/0.115 kV.
+
+---
+
+### 3.3 Registro de señales con equipos de planta
+
+Adicionalmente, se registran señales de interés con el sistema de adquisición de planta. Los registros son 
+exportados en formato .csv.
+
+Las señales registradas fueron:
+
+• Potencia activa en red MT
+
+• Potencia reactiva en red MT
+
+• Tensión en red MT
+
+• Frecuencia en red MT
+
+• Corriente en red MT
+
+### 3.4 Metodología general de los ensayos
+
+#### 3.4.1 Control de frecuencia
+
+Para realizar los ensayos correspondientes al control primario de frecuencia, se realizan cambios de consigna 
+en la referencia de frecuencia vista por el controlador del parque mediante los comandos dispuestos en el 
+SCADA de planta. En la Figura 3.2 se observan las variables a configurar en el SCADA de planta, en el recuadro 
+**verde** se observa el valor del estatismo en su valor modificado y en el recuadro **rojo** el valor de la banda 
+muerta modificada para los ensayos.
+[Image: Image29] [Image: Image29]
+
+CONFIGURATION
+Dynamic Max Power Enabled No
+Frequency Deadband 0.025 Hz
+Generator-Only Frequency Response Enabled No
+Maximum Real Power 60.000 MW
+Nominal Frequency 50.000 Hz
+Over Frequency Droop Percentage 8.0%
+Over Frequency Max Power Percentage -58.5%
+Power Expression Enabled Yes
+Reactive Power Ramp Rate 0.000 VAr/s
+Real Power Ramp Rate 0.000 W/s
+Under Frequency Droop Percentage 8.0%
+Under Frequency Max Power Percentage 100.0%
+Update Interval 1.000 s
+
+Edit Configuration
+
+Figura 3.2 – SCADA para configuración de variables del BESS
+
+|
+
+---
+
+## 4 EVALUACIÓN DE VERIFICACION DE CONTROL PRIMARIO DE FRECUENCIA
+
+El objetivo de estos ensayos es verificar la respuesta del controlador potencia/frecuencia del parque ante 
+grandes y pequeñas variaciones de la frecuencia vista por el control, considerando los requerimientos 
+definidos en la NT SSCC vigente, y teniendo en consideración su comportamiento para condición en estado 
+normal y contingencia.
+
+Considerando un bloque de reserva en función del estatismo configurado **(4%),** la potencia máxima (60.0 MW) 
+y los escalones a aplicar (±0.2 Hz y ±0.7 Hz), se proponen los despachos de potencia activa mostrados en la 
+Tabla 4.1 para el segmento de **generación** del BESS y los despachos mostrados en la Tabla 4.2 para el 
+segmento de **consumo** del BESS.
+[Image: Image29]
+
+| Despacho de Potencia Activa | Despacho de potencia activa para escalón ± 0.2 Hz [MW] | Despacho de potencia activa para escalón ± 0.7 Hz [MW] |
+| --- | --- | --- |
+| P1_CPF | 5.20 | 20.2 |
+| P2_CPF | 21.8 | 26.8 |
+| P3_CPF | 38.2 | 33.2 |
+| P4_CPF | 54.8 | 39.8 |
+
+$$
+P2_{-}CPF
+$$
+
+Tabla 4.1 – Despachos de potencia activa en el POI para las pruebas CPF con estatismo 4% - Zona de generación
+
+| Despacho de Potencia Activa | Despacho de potencia activa para escalón ± 0.2 Hz [MW] | Despacho de potencia activa para escalón ± 0.7 Hz [MW] |
+| --- | --- | --- |
+| P1_CPF | -5.20 | -20.2 |
+| P2_CPF | -21.8 | -26.8 |
+| P3_CPF | -38.2 | -33.2 |
+| P4_CPF | -54.8 | -39.8 |
+
+Tabla 4.2 – Despachos de potencia activa en el POI para las pruebas CPF con estatismo 4% - Zona de consumo
+
+Adicionalmente, considerando un bloque de reserva en función de un estatismo adicional **(8%),** la potencia 
+máxima (60.0 MW) y los escalones a aplicar (±0.2 Hz y ±0.7 Hz), se proponen los despachos de potencia 
+activa mostrados en la Tabla 4.4 para el segmento de **generación** del BESS y los despachos mostrados en la 
+para el segmento de **consumo** del BESS.
+
+---
+
+| Despacho de Potencia Activa | Despacho de potencia activa para escalón ± 0.2 Hz [MW] | Despacho de potencia activa para escalón ± 0.7 Hz [MW] |
+| --- | --- | --- |
+| P1_CPF | 2.60 | 10.1 |
+| P2_CPF | 20.9 | 23.4 |
+| P3_CPF | 39.1 | 36.6 |
+| P4_CPF | 57.4 | 49.9 |
+
+$$
+P2_{-}CPF
+$$
+
+$$
+P3_{-}CPF
+$$
+
+$$
+P4_{-}CPF
+$$
+
+Tabla 4.3 – Despachos de potencia activa en el POI para las pruebas CPF con estatismo 8% - Zona de generación
+
+| Despacho de Potencia Activa | Despacho de potencia activa para escalón ± 0.2 Hz [MW] | Despacho de potencia activa para escalón ± 0.7 Hz [MW] |
+| --- | --- | --- |
+| P1_CPF | -2.60 | -10.1 |
+| P2_CPF | -20.9 | -23.4 |
+| P3_CPF | -39.1 | -36.6 |
+| P4_CPF | -57.4 | -49.9 |
+
+$$
+P1_{-}CPF
+$$
+
+$$
+P3_{-}CPF
+$$
+
+$$
+P4_{-}CPF
+$$
+
+Tabla 4.4 – Despachos de potencia activa en el POI para las pruebas CPF con estatismo 8% - Zona de consumo
+
+Por último, se proponen pruebas adicionales en el despacho P2_CPF con el fin de evaluar el umbral de 
+activación de la banda muerta en su configuración actual de ±200 mHz. Los escalones por aplicar son de ±0.2 
+Hz y ±0.25 Hz tanto en la zona de generación como en la zona de consumo del BESS.
+
+Los registros de potencia activa presentados de la Tabla 4.1 a la Tabla 4.4 presentan una diferencia, debido 
+a que los puntos de medición de tensión y corriente fueron tomados desde el medidor Schneider ION 8650 
+correspondiente a la celda F8, tal como se señala en el recuadro **naranjo** de la Figura 4.1. Por otra parte, la 
+medición del Virtual Power Meter que comanda al BESS es tomada desde las celdas Incoming de cada 
+alimentador, tal como se señala en el recuadro **rojo** de la Figura 4.1.
+[Image: Image29] [Image: Image29]
+
+|

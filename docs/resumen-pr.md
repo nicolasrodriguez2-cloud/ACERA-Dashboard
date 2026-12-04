@@ -153,7 +153,7 @@ _Ninguno._
 
 ## Fuentes archivadas (revisar a mano)
 
-11 fila(s) en 7 fuente(s) tienen copia archivada en `datos/fuentes/`: el texto lo transcribió Claude porque robots.txt bloquea la descarga, y `verificar-datos` compara la cita contra esa copia solo cuando eso ocurre. Abre cada URL y compara la cita a mano.
+15 fila(s) en 11 fuente(s) tienen copia archivada en `datos/fuentes/`: el texto lo transcribió Claude porque robots.txt bloquea la descarga, y `verificar-datos` compara la cita contra esa copia solo cuando eso ocurre. Abre cada URL y compara la cita a mano.
 
 - https://info.fluenceenergy.com/hubfs/Case-Study_How-Energy-Storage-is-Powering_Chiles-Sustainable-Future_CS-012-01-EN.pdf · P0052 Andes IV (bateria), P1052 PFV Andes Solar IIb (bateria), P0083 BESS Bolero (bateria), P0078 BESS Arenales (bateria)
 - https://www.energy-storage.news/engie-chile-commissions-48mw-264mwh-bess-capricornio-in-antofagasta/ · P0084 BESS - Capricornio (bateria)
@@ -162,8 +162,12 @@ _Ninguno._
 - https://www.energy-storage.news/contourglobal-brings-online-231mw-solar-1-3gwh-bess-in-chile/ · P1622 Quillagua BESS 95MW (bateria)
 - https://www.prnewswire.com/news-releases/trina-storage-powers-latin-americas-energy-transition-as-flagship-gwh-scale-project-ships-to-chile-302526370.html · P0060 Arena BESS (bateria)
 - https://www.coordinador.cl/novedades/coordinador-electrico-engie-y-huawei-realizan-primer-piloto-en-terreno-de-ensayos-de-la-tecnologia-grid-forming-en-bess-los-loros-2/ · P0113 BESS Los Loros (bateria)
+- https://www.coordinador.cl/wp-content/uploads/2024/12/EE-EN-2024-1720-RB_Informe_MT_PF_Andes_Solar_IIA_BESS.pdf · P0054 Andes Solar IIA Baterías (bateria)
+- https://www.coordinador.cl/wp-content/uploads/2025/09/EE-EN-2024-1416-RA_Informe_Final_SSCC_CTF_BESS_Don_Humberto.pdf · P0121 BESS Parque Fotovoltaico Don Humberto (bateria)
+- https://www.coordinador.cl/wp-content/uploads/2025/09/EE-EN-2024-1105-RB-Informe_Final_SSCC_CPF_BESS_El_Manzano.pdf · P0122 BESS Parque Fotovoltaico El Manzano (bateria)
+- https://www.coordinador.cl/wp-content/uploads/2025/02/EE-EN-2024-1670-RB_Minimo_Tecnico_BESS_Piloto_Punta_Sierra.pdf · P1123 Piloto BESS 3MW/6MWh (bateria)
 
-## Candidatos por orden de la dueña (revisar) (31)
+## Candidatos por orden de la dueña (revisar) (35)
 
 Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y URL de una fuente que nombra al proveedor, pero las reglas mecánicas no la confirman. Cuentan en la cobertura (≈). Abre cada URL; para rechazar una, dilo en el PR.
 
@@ -198,6 +202,10 @@ Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y 
 - P0087 BESS Cochrane · bateria GS Yuasa · https://www.gs-yuasa.com/en/newsrelease/article.php?ucode=gs170314395128_350 · «GS Yuasa Corporation (Tokyo Stock Exchange: 6674; “GS Yuasa”) announced today that its lithium-ion storage battery system was delivered to the Cochrane coal-fired power plant\*1 in Chile and its installation was completed in January 2017.»
 - P0112 BESS Los Andes · bateria A123 Systems · https://www.sustainablebusiness.com/2009/11/aes-installs-a123-energy-storage-system-in-chile-46019/ · «AES Energy Storage and A123 Systems (Nasdaq: AONE) announced the commercial operation of a 12-MW frequency regulation and spinning reserve project at AES Gener’s Los Andes substation in the Atacama Desert, Chile.»
 - P0054 Andes Solar IIA Baterías · epc Agrosonda · https://www.agrosonda.cl/proyectos/sistema-de-almacenamiento-andes-ii/ · «Sistema de Almacenamiento Andes II EPC por Sistema de Baterías BESS para PV Andes Solar en la Región de Antofagasta.»
+- P0054 Andes Solar IIA Baterías · bateria CATL · https://www.coordinador.cl/wp-content/uploads/2024/12/EE-EN-2024-1720-RB_Informe_MT_PF_Andes_Solar_IIA_BESS.pdf · «Cada inversor cuenta con 15 cubículos de baterías, cada uno de los cuales se compone de 2 racks de 7 módulos de baterías cada uno. Los módulos son de marca CATL, modelo M52280-E de 46.6 kWh de energía cada uno.»
+- P0121 BESS Parque Fotovoltaico Don Humberto · bateria Wärtsilä · https://www.coordinador.cl/wp-content/uploads/2025/09/EE-EN-2024-1416-RA_Informe_Final_SSCC_CTF_BESS_Don_Humberto.pdf · «El BESS Don Humberto, ubicado en la localidad de Huertos Familiares en la comuna de Tiltil, región Metropolitana, se compone de veintitrés (23) contenedores de baterías de la marca Wärtsilä, modelo GridSolv Quantum.»
+- P0122 BESS Parque Fotovoltaico El Manzano · bateria Wärtsilä · https://www.coordinador.cl/wp-content/uploads/2025/09/EE-EN-2024-1105-RB-Informe_Final_SSCC_CPF_BESS_El_Manzano.pdf · «El BESS El Manzano, ubicado en la localidad de Quilapilún, región metropolitana, se compone de veintitrés (23) contenedores de baterías Wärsrsilä, modelo GridSolv Quantum.»
+- P1123 Piloto BESS 3MW/6MWh · bateria Hyperstrong · https://www.coordinador.cl/wp-content/uploads/2025/02/EE-EN-2024-1670-RB_Minimo_Tecnico_BESS_Piloto_Punta_Sierra.pdf · «A cada inversor de la planta se conecta a un contenedor de baterías marca HYPER STRONG, modelo CG/HSL8AD-20H2981A de potencia nominal de 1.49094 MW cada uno, totalizando dos (2) contenedores de baterías de capacidad de 2.982 MW durante un periodo de dos horas.»
 
 ## Muestra para auditar
 
