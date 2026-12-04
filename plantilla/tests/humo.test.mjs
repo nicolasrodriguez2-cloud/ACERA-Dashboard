@@ -362,4 +362,43 @@ test("humo navegador", async (t) => {
     assert.deepEqual(errores, []);
     await pagina.close();
   });
+  await t.test("la cuota de BYD del Resumen coincide con la del Panel BYD bajo los mismos estados", async () => {
+    const { pagina, errores } = await abrir(navegador, urlR);
+    const fila = await pagina.locator("#res-cuota button.fila-barra.destacada").first().innerText();
+    const pctResumen = fila.match(/(\d+,\d) %/)[1];
+    await pagina.click("#ver-detalle");
+    const panel = await pagina.locator("#panel-byd").innerText();
+    assert.ok(panel.includes(pctResumen + " %"), `Panel BYD no trae ${pctResumen} %: ${panel}`);
+    assert.deepEqual(errores, []);
+    await pagina.close();
+  });
+
+  await t.test("el Resumen de la versión sin interno no menciona datos internos", async () => {
+    const { pagina, errores } = await abrir(navegador, generar(dir, "--sin-interno"));
+    assert.doesNotMatch(await pagina.locator("#vista-resumen").innerText(), /intern/i);
+    assert.deepEqual(errores, []);
+    await pagina.close();
+  });
+
+  await t.test("a 390 px el Resumen no desborda en horizontal", async () => {
+    const { pagina, errores } = await abrir(navegador, urlR, { viewport: { width: 390, height: 844 } });
+    const { ancho, vista } = await pagina.evaluate(() => ({ ancho: document.documentElement.scrollWidth, vista: window.innerWidth }));
+    assert.ok(ancho <= vista, `scrollWidth ${ancho} > ${vista}`);
+    assert.deepEqual(errores, []);
+    await pagina.close();
+  });
+
+  await t.test("Cómo leer estas cifras está en el Detalle y no en el Resumen", async () => {
+    const { pagina, errores } = await abrir(navegador, urlR);
+    assert.equal(await pagina.locator("#como-leer").isVisible(), false);
+    assert.equal(await pagina.locator("#vista-resumen #como-leer").count(), 0);
+    await pagina.click("#ver-detalle");
+    const c = await pagina.locator("#como-leer").innerText();
+    assert.match(c, /Cómo leer estas cifras/);
+    assert.match(c, /proyectos con almacenamiento tienen proveedor identificado/);
+    assert.match(c, /Fuentes:/);
+    assert.equal(await pagina.locator("#como-leer #conciliacion").count(), 1);
+    assert.deepEqual(errores, []);
+    await pagina.close();
+  });
 });

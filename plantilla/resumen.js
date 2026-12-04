@@ -97,12 +97,11 @@
     // panorama (siempre los cinco estados, no depende de la selección)
     const pano = E.panorama(proyectos);
     const cp = vaciar($("res-panorama"));
-    const maxMw = Math.max(1, ...pano.map((f) => f.mw));
     const maxMwh = Math.max(1, ...pano.map((f) => f.mwh));
     for (const f of pano) {
       cp.append(el("div", { class: "pano-fila" },
         fila(el, { nombre: f.estado, cifra: `${fmt0(f.mw)} MW · ${fmt0(f.mwh)} MWh`, frac: f.mwh / maxMwh, color: "var(--s1)",
-          detalle: `${fmt0(f.n)} proyecto${f.n === 1 ? "" : "s"} · generación ${fmt0(f.mw)} MW (${Math.round((f.mw / maxMw) * 100)} % del mayor estado)`,
+          detalle: `${fmt0(f.n)} proyecto${f.n === 1 ? "" : "s"}`,
           atenuada: !estado.estados.has(f.estado), etiqueta: `${f.estado}: ${fmt0(f.mw)} MW, ${fmt0(f.mwh)} MWh. Ver en el Detalle`,
           alPulsar: () => irADetalle({ estados: [f.estado] }) })));
     }

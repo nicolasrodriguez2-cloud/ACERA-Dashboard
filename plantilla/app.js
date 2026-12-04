@@ -444,6 +444,11 @@
     return `${fmt0(c.proyectosConDato)} de ${fmt0(c.proyectosTotal)} proyectos con almacenamiento tienen ${sustantivo} identificado ${FUENTE}.`;
   }
 
+  function dibujarComoLeer(sel) {
+    $("como-leer-cobertura").textContent = sinEstados() ? "" : textoCobertura(M.cobertura(sel, "bateria"), "proveedor") +
+      " Lo que falta se deja «sin dato público»; nunca se estima.";
+  }
+
   function dibujarProveedores(sel) {
     $("ayuda-proveedores").textContent = `MWh de almacenamiento por proveedor identificado ${FUENTE}.`;
     const cont = vaciar($("proveedores"));
@@ -757,6 +762,7 @@
     dibujarPanelBYD(sel);
     dibujarMatriz();
     dibujarConciliacion();
+    dibujarComoLeer(sel);
     dibujarExplicacion();
     dibujarMapa(sel);
     dibujarTabla();
