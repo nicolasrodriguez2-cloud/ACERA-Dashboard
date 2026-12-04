@@ -163,7 +163,7 @@ _Ninguno._
 - https://www.energy-storage.news/contourglobal-brings-online-231mw-solar-1-3gwh-bess-in-chile/ · P1622 Quillagua BESS 95MW (bateria)
 - https://www.prnewswire.com/news-releases/trina-storage-powers-latin-americas-energy-transition-as-flagship-gwh-scale-project-ships-to-chile-302526370.html · P0060 Arena BESS (bateria)
 
-## Candidatos por orden de la dueña (revisar) (19)
+## Candidatos por orden de la dueña (revisar) (20)
 
 Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y URL de una fuente que nombra al proveedor, pero las reglas mecánicas no la confirman. Cuentan en la cobertura (≈). Abre cada URL; para rechazar una, dilo en el PR.
 
@@ -186,6 +186,7 @@ Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y 
 - P0133 BESS Uribe Solar · bateria Saft · https://www.europapress.es/economia/noticia-elio-instalara-primer-proyecto-baterias-planta-solar-fotovoltaica-uribe-chile-20220609121132.html · «En concreto, el proyecto consiste en un sistema de almacenamiento de energía totalmente integrado de iones de litio de 5 MWh, suministrado por Saft, filial de TotalEnergies, con dos contenedores Intensium Max High Energy, además de sistemas de conversión de energía y transformadores de media tensión.»
 - P0077 BESS Angamos · bateria A123 Systems · https://www.power-eng.com/coal/plant-decommissioning/battery-storage-system-integrated-into-thermal-power-plant-in-chile/ · «A123 Systems (NASDAQ: AONE) supplied the energy storage systems for the project, and the power controls modules were provided by ABB (NYSE: ABB).»
 - P0080 BESS Arica II · epc CJR Renewables · https://www.cjr-renewables.com/en/cjr-renewables-chosen-to-build-arica-ii-bess-project-30-mw168-mwh/ · «CJR Renewables has been selected by Engie to undertake the construction of the Arica BESS (Battery Energy Storage System) project in Chile.»
+- P1623 Quillagua II: Parque Fotovoltaico + BESS de 105 MW · bateria BYD · https://www.ess-news.com/2024/09/12/byd-to-supply-3-gwh-of-battery-storage-for-grenergys-oasis-de-atacama/ · «After signing the supply deal for the first two phases of Oasis de Atacama totalling 1.1 GWh»
 
 ## Muestra para auditar
 
