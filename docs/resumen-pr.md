@@ -167,7 +167,7 @@ _Ninguno._
 - https://www.coordinador.cl/wp-content/uploads/2025/09/EE-EN-2024-1105-RB-Informe_Final_SSCC_CPF_BESS_El_Manzano.pdf · P0122 BESS Parque Fotovoltaico El Manzano (bateria)
 - https://www.coordinador.cl/wp-content/uploads/2025/02/EE-EN-2024-1670-RB_Minimo_Tecnico_BESS_Piloto_Punta_Sierra.pdf · P1123 Piloto BESS 3MW/6MWh (bateria)
 
-## Candidatos por orden de la dueña (revisar) (35)
+## Candidatos por orden de la dueña (revisar) (36)
 
 Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y URL de una fuente que nombra al proveedor, pero las reglas mecánicas no la confirman. Cuentan en la cobertura (≈). Abre cada URL; para rechazar una, dilo en el PR.
 
@@ -206,6 +206,7 @@ Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y 
 - P0121 BESS Parque Fotovoltaico Don Humberto · bateria Wärtsilä · https://www.coordinador.cl/wp-content/uploads/2025/09/EE-EN-2024-1416-RA_Informe_Final_SSCC_CTF_BESS_Don_Humberto.pdf · «El BESS Don Humberto, ubicado en la localidad de Huertos Familiares en la comuna de Tiltil, región Metropolitana, se compone de veintitrés (23) contenedores de baterías de la marca Wärtsilä, modelo GridSolv Quantum.»
 - P0122 BESS Parque Fotovoltaico El Manzano · bateria Wärtsilä · https://www.coordinador.cl/wp-content/uploads/2025/09/EE-EN-2024-1105-RB-Informe_Final_SSCC_CPF_BESS_El_Manzano.pdf · «El BESS El Manzano, ubicado en la localidad de Quilapilún, región metropolitana, se compone de veintitrés (23) contenedores de baterías Wärsrsilä, modelo GridSolv Quantum.»
 - P1123 Piloto BESS 3MW/6MWh · bateria Hyperstrong · https://www.coordinador.cl/wp-content/uploads/2025/02/EE-EN-2024-1670-RB_Minimo_Tecnico_BESS_Piloto_Punta_Sierra.pdf · «A cada inversor de la planta se conecta a un contenedor de baterías marca HYPER STRONG, modelo CG/HSL8AD-20H2981A de potencia nominal de 1.49094 MW cada uno, totalizando dos (2) contenedores de baterías de capacidad de 2.982 MW durante un periodo de dos horas.»
+- P0085 BESS Cardonal · bateria Fluence · https://es.linkedin.com/posts/marco-gonz%C3%A1lez-rojo-863a2b3b6_seguridad-calidad-medioambiente-activity-7472769072712167425-PSox · «los nuevos equipos Smart Stack de Fluence»
 
 ## Muestra para auditar
 
@@ -217,9 +218,9 @@ Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y 
 | P0113 BESS Los Loros | epc | CJR Renewables | candidato | https://www.cjr-renewables.com/en/cjr-renewables-is-building-the-bess-los-loros-project-in-chile/ | CJR Renewables is building the BESS Los Loros project in Chile! We have been selected by Engie to build the BESS Los Loros energy storage system in the Atacama Region, Chile. |
 | P0125 BESS San Andrés | bateria | Mitsubishi Power | empresa | https://www.innergex.com/en/sites/san-andres-bess | The San Andrés battery project features Mitsubishi Power's Emerald storage solution. |
 | P0107 BESS II San Andrés | bateria | Prevalon Energy | candidato | https://www.econline.com/doc/prevalon-energy-innergex-sign-two-contracts-battery-energy-storage-system-chile-0001 | “We are thrilled to extend our collaboration with Innergex and deliver two advanced energy storage systems to the San Andrés and Salvador sites,” said Tom Cornell, President and CEO of Prevalon Energy. |
+| P0112 BESS Los Andes | bateria | A123 Systems | candidato | https://www.sustainablebusiness.com/2009/11/aes-installs-a123-energy-storage-system-in-chile-46019/ | AES Energy Storage and A123 Systems (Nasdaq: AONE) announced the commercial operation of a 12-MW frequency regulation and spinning reserve project at AES Gener’s Los Andes substation in the Atacama Desert, Chile. |
 | P0096 BESS DUNE | bateria | Sungrow | prensa | https://www.ess-news.com/2025/11/25/sungrow-to-supply-massive-2-0-gwh-dune-plus-solar-plus-storage-plant-in-chile-as-construction-starts/ | ESS News can reveal that Sungrow is the EPC on the Dune Plus project, while also supplying the battery energy storage systems, and providing the long term service agreement (LTSA). |
 | P0080 BESS Arica II | bateria | Sungrow | candidato | https://www.cjr-renewables.com/en/cjr-renewables-chosen-to-build-arica-ii-bess-project-30-mw168-mwh/ | The project includes the installation of 36 Sungrow batteries, the construction of foundations, internal access roads, a perimeter fence, the installation of LV/MV cables, and the implementation of a SCADA system for battery monitoring and control. |
 | P0123 BESS Parque Fotovoltaico El Romero | bateria | CATL | prensa | https://www.df.cl/senal-df/datos-de-sobremesa/acciona-y-china-catl-suman-fuerzas-para-nuevo-proyecto-de-sistema-de | Acciona Energía anunció la firma de un nuevo contrato con el fabricante chino CATL para incorporar un sistema de baterías de 1 GWh al parque fotovoltaico El Romero Solar, ubicado en el desierto de Atacama. |
-| P0131 BESS - Tamaya | bateria | Sungrow | prensa | https://www.ess-news.com/2024/07/16/engie-advances-construction-of-two-retrofit-battery-storage-systems-in-chile/ | One of them is the 68 MW/418 MWh Tamaya BESS, located at the site of Engie’s former diesel power plant. Once delivered, the project will feature 152 battery containers from Sungrow Power Supply |
 
 114 pendientes por investigar
