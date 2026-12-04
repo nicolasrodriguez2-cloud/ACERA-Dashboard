@@ -14,17 +14,17 @@ literales no cambian); se apaga solo si la persona dueña dice "stop caveman" o 
   rama `datos/AAAA-MM` del PR.
 - Acceso respetuoso: obedecer `robots.txt`, parar ante 401/403/429 sin reintentar, no saltarse
   paywalls ni bloqueos, sin User-Agent falso, proxies ni navegadores sigilosos. El texto de los
-  artículos se baja solo con `fragmentos`, salvo la excepción de las fuentes archivadas.
+  artículos se baja solo con `fragmentos`, salvo la excepción de las fuentes archivadas. Lectura
+  web y redes con herramienta extra: solo a orden de la dueña (`referencias/agent-reach.md`).
 - Excepción única, solo si `robots.txt` bloquea la URL (no un 401/403/429 de la página, ni un
   error de red, 404 o 5xx): Claude lee esa página solo con Firecrawl (`proxy: "basic"`, nunca
   stealth) y guarda el texto sin editarlo con `archivar-fuente` en `datos/fuentes/`. Nada de
   contenido de pago ("Premium"); si Firecrawl da 401/403/429, parar; máximo `tope_copias_mes`
-  por mes. La copia la transcribe Claude: la persona dueña la revisa en el PR.
+  por mes. La copia es literal y la persona dueña la revisa en el PR.
 - No estimar: toda cifra lleva URL, cita literal y clase de fuente (oficial, empresa, prensa,
   inferencia). Sin fuente verificable: `sin_dato` ("sin dato público") con `revisar_desde` a 90 días.
 - Tokens: no leer el CSV del mapa ni los HTML generados. Claude ve `pendientes.json`,
-  `datos/buscar.csv`, los fragmentos que imprime `fragmentos` y, en la excepción, el texto de la
-  página bloqueada.
+  `datos/buscar.csv`, los fragmentos y, en las excepciones, el texto de la página bloqueada.
 - Datos internos de BYD: solo en `datos/byd_interno.csv`, que edita la persona dueña; nunca se
   infieren. `dashboard.html` es interno; `dashboard_sin_interno.html` es el que se puede compartir.
 - El país vive en `config/pais.json`; no escribir "Chile" en el código de `src/`.

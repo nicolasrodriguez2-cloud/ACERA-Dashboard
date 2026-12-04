@@ -220,7 +220,7 @@ eres quien escribe `proveedores.csv`, solo siguiendo el "Orden de trabajo por fi
 ## Prohibido
 
 - Navegadores sigilosos, herramientas anti-bot o de evasión: Scrapling, StealthyFetcher.
-- Agent-Reach y cualquier acceso a redes sociales con cuentas del usuario.
+- Agent-Reach y redes sociales con cuentas del usuario, salvo `referencias/agent-reach.md` (orden de la dueña).
 - El feed RSS de Google News (su `robots.txt` lo prohíbe).
 - Firecrawl (`firecrawl_*`) y cualquier servicio de scraping de pago o con créditos, salvo la
   excepción de «Fuentes archivadas» (solo para guardar copias, con esos parámetros).
@@ -229,7 +229,7 @@ eres quien escribe `proveedores.csv`, solo siguiendo el "Orden de trabajo por fi
   mismo comunicado en otro sitio para sortear un bloqueo está prohibida; otra fuente
   independiente con su propio texto es válida.
 - User-Agent falso o inventado, proxies (salvo el `proxy: "basic"` de «Fuentes archivadas»),
-  cabeceras de otro navegador, cookies o sesiones.
+  cabeceras de otro navegador, cookies o sesiones (salvo la cuenta de la dueña en la excepción de Agent-Reach).
 - Saltarse un paywall, un captcha o un bloqueo (cachés, archivos web, copias en otro sitio);
   «Fuentes archivadas» solo cubre robots.txt, nunca paywall, captcha ni 401/403/429.
 - Estimar, interpolar o "completar" un proveedor; escribir en `datos/byd_interno.csv`; alias que

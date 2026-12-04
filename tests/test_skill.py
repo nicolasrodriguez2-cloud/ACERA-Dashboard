@@ -566,3 +566,15 @@ def test_correcciones_de_la_revision_del_deducido():
     assert "copia archivada" in ref and "`# `" in ref
     readme = (REPO / "README.md").read_text(encoding="utf-8")
     assert "datos/rechazos.csv" in readme and "hosts_proveedor" in readme
+
+
+def test_excepcion_de_redes_sociales_acotada_y_solo_a_orden_de_la_duena():
+    ref = " ".join((CARPETA / "referencias" / "agent-reach.md").read_text(
+        encoding="utf-8").split())
+    for clave in ("Agent-Reach", "dueña", "archivar-fuente", "tope_copias_mes", "401/403/429",
+                  "Nunca las pides", "Fuentes leídas con Agent-Reach (revisar)"):
+        assert clave in ref, clave
+    prohibido = SKILL.read_text(encoding="utf-8")
+    prohibido = prohibido[prohibido.index("## Prohibido"):]
+    assert "referencias/agent-reach.md" in prohibido and "orden de la dueña" in prohibido
+    assert "agent-reach" in CLAUDE_MD.read_text(encoding="utf-8")
