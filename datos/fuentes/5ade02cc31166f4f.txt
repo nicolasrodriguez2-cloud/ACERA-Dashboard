@@ -1,0 +1,558 @@
+url: https://www.coordinador.cl/wp-content/uploads/2025/09/EE-EN-2024-1416-RA_Informe_Final_SSCC_CTF_BESS_Don_Humberto.pdf
+via: firecrawl
+fecha_descarga: 2026-12-04
+sha256_texto: 0e5b97638f8efab2f64ed235a65117bee5634a10b5c2049a1c34abbfe64402c1
+
+**Empresa**
+**País**
+**Proyecto**
+**Descripción**
+[Image: Image19]
+
+Enel Green Power
+Chile
+BESS Don Humberto
+Informe final de SSCC - Control 
+Terciario de Frecuencia
+[Image: Image21]
+[Image: Image5]
+
+enel
+Green Power
+
+**CÓDIGO DE PROYECTO** EE-2023-186
+**CÓDIGO DE INFORME** EE-EN-2024-1416
+**REVISIÓN** A
+[Image: Image23] [Image: Image29]
+
+---
+
+Este documento **EE-EN-2024-1416-RA** fue preparado para Enel Green Power por el Grupo Estudios 
+Eléctricos.
+[Image: Image33]
+
+Para consultas técnicas respecto del contenido del presente comunicarse con:
+
+###### Ing. Claudio Celman
+
+Sub-Gerente Dpto. Ensayos
+claudio.celman@estudios-electricos.com
+[Image: Image37]
+
+###### Ing. Andrés Capalbo
+
+Sub-Gerente Dpto. Ensayos
+andres.capalbo@estudios-electricos.com
+[Image: Image37]
+
+###### Ing. Pablo Rifrani
+
+Gerente Dpto. Ensayos
+pablo.rifrani@estudios-electricos.com
+[Image: Image37]
+
+Informe realizado en colaboración con todas las empresas del grupo: **Estudios Eléctricos S.A., Estudios** 
+**Eléctricos Chile, Estudios Eléctricos Colombia** y **Electrical Studies Corp.**
+
+Este documento contiene 35 páginas y ha sido guardado por última vez el 23/09/2024 por César Colignon;
+sus versiones y firmantes digitales se indican a continuación:
+
+| Revisión | Fecha | Comentarios | Realizó | Revisó | Aprobó |
+| --- | --- | --- | --- | --- | --- |
+| A | 23.09.2024 | Para presentar. | PG | CiC | AC |
+|  |  |  |  |  |  |
+|  |  |  |  |  |  |
+
+Todas las firmas digitales pueden ser validadas y autentificadas a través de la web de Estudios Eléctricos; 
+http://www.estudios-electricos.com/certificados.
+
+---
+
+### ÍNDICE
+
+**1 INTRODUCCIÓN...................................................................................................................... 4**
+1.1 Descripción de los participantes...................................................................................................................5
+1.2 Nomenclatura.....................................................................................................................................................5
+**2 REQUERIMIENTO NORMATIVO................................................................................................ 6**
+2.1 Control de frecuencia........................................................................................................................................6
+2.2 Control terciario de frecuencia.......................................................................................................................8
+2.2.1 Definición..............................................................................................................................................8
+2.2.2 Requerimientos asociados a la prestación.................................................................................9
+**3 PREPARACIÓN DE LOS ENSAYOS .......................................................................................... 10**
+3.1 Procedimiento de pruebas........................................................................................................................... 10
+3.2 Instrumental utilizado para la adquisición de datos............................................................................. 10
+3.3 Registro de señales con equipos de planta............................................................................................. 12
+3.4 Metodología general de los ensayos........................................................................................................ 12
+**4 Reserva en giro .................................................................................................................... 13**
+4.1.1 Incrementos de carga del BESS.................................................................................................. 15
+4.1.2 Bajada de carga del BESS............................................................................................................. 19
+4.1.3 Análisis del control terciario de frecuencia reserva en giro................................................. 23
+**5 ANALISIS Y CONCLUSIONES.................................................................................................. 25**
+**6 ANEXOS............................................................................................................................... 26**
+6.1 Medidas complementarias.......................................................................................................................... 26
+6.2 Diagrama unilineal.......................................................................................................................................... 27
+6.3 Registro de potencia activa - Virtual Power Meter.............................................................................. 28
+6.4 Archivos adjuntos entregados.................................................................................................................... 30
+6.5 Acta de pruebas SSCC BESS Don Humberto.......................................................................................... 31
+6.6 Certificado de calibración del equipamiento utilizado.......................................................................... 33
+[Image: Image48] [Image: Image48]
+
+---
+
+## 1 INTRODUCCIÓN
+
+El presente documento resume los resultados del proceso de Verificación de Servicios Complementarios 
+(SSCC) del **BESS Don Humberto.** En el mismo se incluye el servicio de **Control Terciario de Frecuencia**
+(reserva en giro) con el objeto de dar cumplimiento a las exigencias establecidas en la Norma Técnica de 
+Servicios Complementarios vigente. Las verificaciones anteriormente señaladas se realizan siguiendo los 
+lineamientos estipulados en las “Guías de Verificación de Servicios Complementarios” expedida por el 
+Coordinador Eléctrico Nacional.
+[Image: Image33]
+
+Los ensayos se realizaron siguiendo el procedimiento elaborado por Estudios Eléctricos S.A. según el 
+documento **“EE-EN-2024-0305-RC_Procedimiento_Ensayos_SSCC_BESS_Don_Humberto”** y aprobado 
+por el Coordinador Eléctrico Nacional.
+
+El BESS Don Humberto, ubicado en la localidad de Huertos Familiares en la comuna de Tiltil, región 
+Metropolitana, se compone de veintitrés (23) contenedores de baterías de la marca Wärtsilä, modelo 
+GridSolv Quantum. A su vez, se compone de veintitrés (23) inversores, marca SMA de 660 V, modelo 3800 
+UP, con una potencia de 3.8 MVA @ 25°C.
+
+La red colectora de media tensión del BESS se compone de tres (3) circuitos (FB1, FB2 y FB3), los cuales se 
+encuentran agrupados de ocho (8), ocho (8) y siete (7) inversores, respectivamente, acometiendo a una barra 
+de 33 kV en la S/E Don Humberto, donde se eleva la tensión a 110 kV y se interconecta al sistema a través 
+de una línea de transmisión hacia S/E Punta Peuco 110 kV.
+
+---
+
+### 1.1 Descripción de los participantes
+
+Las pruebas se llevaron a cabo el 3 de septiembre de 2024, y el personal involucrado se presenta en la Tabla 
+1.1.
+[Image: Image48] [Image: Image48]
+
+| Empresa | Personal | Cargo |
+| --- | --- | --- |
+| Estudios Eléctricos | Cesar Colignon | Experto Técnico |
+| Enel Green Power | Mauricio Segovia | Commissioning Manager |
+| Wärtsilä | Gabriel Talavera | System Engineer |
+
+Tabla 1.1 – Personal participante
+
+### 1.2 Nomenclatura
+
+| Tag | Descripción |
+| --- | --- |
+| UBUS | Tensión en el punto de interconexión |
+| PBUS | Potencia eléctrica activa en el punto de interconexión |
+| QBUS | Potencia eléctrica reactiva en el punto de interconexión |
+| FREC | Frecuencia eléctrica |
+| POI | Punto de interconexión (de sus siglas en inglés “Point Of Interconnection”) |
+| SS/AA | Servicios Auxiliares |
+| PPC | Control conjunto de planta del BESS (de sus siglas en inglés “Power Plant Controller”) |
+| AT | Nivel de alta tensión (220 kV) |
+| MT | Nivel de media tensión (33 kV) |
+| BT | Nivel de baja tensión (0.69 kV) |
+| CEN | Coordinador Eléctrico Nacional |
+| SEN | Sistema Eléctrico Nacional |
+| EE | Estudios Eléctricos |
+| CTFg | Control terciario de frecuencia en giro |
+| TC | Transformador de corriente |
+| TP | Transformador de potencial |
+| NTSSCC | Norma Técnica de Servicios Complementarios |
+| Pmax | Potencia activa neta máxima del BESS ( ± 60 MW) |
+| Pmin | Potencia activa neta correspondiente al mínimo técnico en el POI (0 MW) |
+
+Tabla 1.2 – Nomenclatura empleada
+
+---
+
+## 2 REQUERIMIENTO NORMATIVO
+
+### 2.1 Control de frecuencia
+
+El objetivo de esta sección es citar los requerimientos mínimos que debe cumplir cada una de las 
+instalaciones interconectadas al SEN para verificar las capacidades para prestar el servicio de control de 
+frecuencia, específicamente control rápido de frecuencia (CRF), control primario de frecuencia (CPF), control 
+secundario de frecuencia (CSF) y control terciario de frecuencia según la Norma Técnica de Servicios 
+Complementarios (NTSSCC), y el Anexo Técnico “Verificación de Instalaciones para la Prestación de SSCC”.
+
+En líneas generales, las instalaciones deberán ser a los menos capaces de:
+
+▪ Operar de manera estable en forma permanente en el rango de frecuencia comprendido entre 49 
+y 51 Hz, para tensiones comprendidas entre 0.95 y 1.05 por unidad de la tensión nominal.
+
+▪ No reducir en más de un 10% su potencia activa entregada en estado normal de operación al SEN 
+en su punto de conexión para frecuencias estabilizadas en el rango de 47.5 Hz y 49.5 Hz.
+
+▪ Soportar cambios de frecuencia de hasta 2 Hz/s sin desconectarse del SEN. Para ello, la tasa de 
+cambio de la frecuencia debe ser medida durante un período de 500 ms, según lo señalado en el 
+artículo 3-11 de la NTSyCS.
+
+En la Figura 2.1 se muestra la interpretación temporal de como intervienen las diferentes subcategorías de 
+SSCC referidas al control de frecuencia según el Coordinador:
+
+| Category | Intervalo temporal (segundos) | Intervalo temporal (minutos) | Intervalo temporal (horas) |
+| --- | --- | --- | --- |
+| CRF | 1 | 5 |  |
+| CPF | 10 | 5 |  |
+| CSF |  | 5 | 15 |
+| CTF |  | 5 | 1 |
+| CI |  | 30 | 2 |
+
+Figura 2.1 - Control de Frecuencia – Subcategorías según intervalo temporal
+
+---
+
+En la Figura 2.2 se presenta la interpretación de los distintos tiempos involucrados en cada subcategoría de 
+SSCC de control de frecuencia de manera referencial
+
+| Category | Recurso Técnico Comprometido |
+| --- | --- |
+| Tiempo de Inicio de Activación | 0 |
+| Tiempo de Entrega | 1 |
+| Tiempo Total de Activación | 0 |
+
+Figura 2.2 - Control de Frecuencia – Subcategorías según intervalo temporal
+
+###### Donde:
+
+▪ <u><strong>Tiempo de inicio de activación:</strong></u> Período en que se inicia la prestación del “Recurso Técnico 
+Comprometido”, contado desde que es requerido el respectivo Servicio Complementario. Se 
+entenderá que el respectivo Servicio Complementario es requerido cuando se produzca una 
+condición operativa en el SEN, que active automatismos locales; a través del envío de la consigna 
+tratándose de servicios automáticos centralizados; o desde la instrucción, en la operación en 
+tiempo real, del Coordinador tratándose de Servicios Complementarios cuyo modo de activación 
+no es mediante automatismos, según corresponda.
+
+▪ <u><strong>Tiempo total de activación:</strong></u> Período en que se entrega la totalidad del “Recurso Técnico 
+Comprometido”, incluyendo el “Tiempo de inicio de activación”.
+
+▪ <u><strong>Tiempo de entrega:</strong></u> Período en que las instalaciones deberán ser capaces de mantener el total 
+del “Recurso Técnico Comprometido”, contando desde el momento en que transcurrió el “Tiempo 
+total de activación”.
+
+---
+
+Lo presentado anteriormente en ambas figuras se puede resumir en la siguiente tabla:
+
+| Subcategoría | Modo de activación | Tiempo de inicio de activación | Tiempo total de activación | Mínimo tiempo de entrega | Máximo tiempo de entrega |
+| --- | --- | --- | --- | --- | --- |
+| CRF | Automático local | - | 1 s | 5 min | - |
+| CPF | Automático local | - | 10 s | 5 min | - |
+| CSF | Automático centralizado | - | 5 min | 15 min | - |
+| CTF | Por instrucción, en la operación en tiempo real, del CEN | 5 min | 15 min | - | 1 hs |
+| CI | Por instrucción, en la operación en tiempo real, del CEN | - | 30 min | 2 hs | - |
+
+Tabla 2.1 - Tiempos comprometidos por subcategoría – SSCC Control de frecuencia
+
+### 2.2 Control terciario de frecuencia
+
+#### 2.2.1 Definición
+
+Corresponde a acciones de control activadas por instrucción del Coordinador en la operación en tiempo real, 
+destinadas a restablecer las reservas del Control Secundario de Frecuencia o incorporar reservas adicionales 
+con el objeto de preparar el SEN para responder a desequilibrios respecto de los cuales las reservas por otras 
+categorías de Control de Frecuencia sean insuficientes.
+[Image: Image33]
+
+Esta categoría de servicio considera las subcategorías de Control Terciario por Subfrecuencia (CTF+) y de 
+Control Terciario por Sobrefrecuencia (CTF-).
+
+El Tiempo de Inicio de Activación del CTF será de cinco (5) minutos a partir de la instrucción del Coordinador, 
+y su máximo Tiempo de Entrega será de una (1) hora.
+
+---
+
+#### 2.2.2 Requerimientos asociados a la prestación
+
+Dentro de las consideraciones que se deberán tomar para la prestación de este servicio, y para mantener la 
+coherencia con la cadena de reservas que se da entre los distintos controles, se deberá considerar el 100% 
+de la entrega de reserva comprometida en un tiempo máximo de quince (15) minutos, medidos desde que el 
+Coordinador entrega la instrucción al Centro de Control, de manera que el CTF reemplace la acción ejercida 
+previamente por el CSF.
+[Image: Image48] [Image: Image48]
+
+En el caso que este servicio sea prestado por usuarios finales, éstos deberán cumplir con los siguientes 
+requisitos adicionales:
+
+**a)** Integrar al SCADA del Coordinador las señales de Potencia Activa, Potencia Reactiva, Tensión y 
+Frecuencia en la barra de retiro.
+
+**b)** Disponer de un Centro de Control validado por el Coordinador, que permita cumplir las 
+instrucciones dadas por el Coordinador en los tiempos que el servicio requiere.
+
+**c)** En el caso que uno o más usuarios finales participen de la prestación del servicio a través de un 
+Agregador, este último deberá cumplir con los requisitos anteriores, de modo de realizar las labores 
+de comunicación, entrega de información y coordinación de las acciones necesarias para la correcta 
+prestación del servicio correspondiente.
+
+---
+
+## 3 PREPARACIÓN DE LOS ENSAYOS
+
+### 3.1 Procedimiento de pruebas
+
+El procedimiento de pruebas se informa en el documento técnico **“EE-EN-2024-0305-
+RC_Procedimiento_Ensayos_SSCC_BESS_Don_Humberto”,** el cual fue elaborado por Estudios Eléctricos 
+S.A. y aprobado por el Coordinador Eléctrico Nacional.
+
+### 3.2 Instrumental utilizado para la adquisición de datos
+
+Para realizar los ensayos se utilizó un equipo de adquisición de datos (propiedad de EE). Sus principales 
+características se presentan en la Tabla 3.1.
+
+| Denominación | Marca / Modelo | N° serie | Certificado de calibración |
+| --- | --- | --- | --- |
+| Analizador de calidad de energía | BlackBox / G4500 | 00-60-35-2D-E8-4F | Ver Anexo 6.6 |
+
+Tabla 3.1 – Característica de los equipos de adquisición
+
+Para la medición de las variables eléctricas a nivel planta, al equipo se conectan las tres tensiones (fases A, 
+B y C) y el neutro, junto con las tres corrientes (fases A, B y C) y sus respectivos retornos en el punto el punto 
+de red de media tensión, a saber, en la S/E Don Humberto. El recuadro **rojo** de la Figura 3.1 enmarca el 
+medidor de facturación, los TP y TC correspondientes son utilizados para la medición de las señales.
+[Image: Image33]
+
+---
+
+RESISTENCA P 108,90
+JTLC
+2007/1 A
+SP20 10VA
+
+TRANSFORMADOR ZG-24G
+PROTECTOR DE TRANSITO SS/AA
+ARMA A SP27
+MARINADE SMP A
+V11
+BPAND A SP27
+
+HACIA SISTEMA SS/AA C.A.
+(REC. EEC.D.99.CP.P.13969.H6.135)
+
+TRANSFORMADOR SS/AA
+33/04.4-0.35V - 200VA
+DYN11
+
+TRANSFORMADOR SS/AA
+33/04.4-0.35V - 200VA
+DYN11
+
+A LAMNA 1
+HT1
+MUFA 33KV
+1T2T1-2
+S0T1A
+SP10
+2VA
+
+DISPARD 3SNT1
+(LAMNA 1)
+
+MUFA 33KV
+1T2T1-2
+S0T1A
+SP10
+2VA
+
+DISPARD 3SNT1
+(LAMNA 1)
+
+MUFA 33KV
+1T2T1-2
+S0T1A
+SP10
+2VA
+
+SWITCHEAR 33 kV
+
+1T2T1-1
+1000-2000/1-1-1-1A
+N1.CL.SP02-5VA
+N2.CL.SP02-5VA
+N3.CL.SP02-5VA
+
+SPPT1-2
+S0T1R
+29kV
+
+1T2T1-1
+1000-2000/1-1-1-1A
+N1.CL.SP02-5VA
+N2.CL.SP02-5VA
+N3.CL.SP02-5VA
+
+SPPT1-2
+S0T1R
+29kV
+
+1T2T1-1
+1000-2000/1-1-1-1A
+N1.CL.SP02-5VA
+N2.CL.SP02-5VA
+N3.CL.SP02-5VA
+
+EQUIPO FACTURADO
+UNN850
+
+SPPT1A - SEMENS T582
+V.A.HZ.WK.WNM.
+50 S1 51 59 60
+50N 51N 51N 27 67
+67N 81 11T
+
+ESTADOS Y ANAS
+SPPT1A
+33/04.5-10W
+N2.SV4 SP20
+
+ESTADOS Y ANAS
+SPPT1A
+33/04.5-10W
+N2.SV4 SP20
+
+BARRA NY 33KV 2500 A 25 VA
+
+BARRA NY 33KV 2500 A 25 VA
+
+Figura 3.1 – Punto de conexión a nivel planta en la S/E Don Humberto
+
+La conexión de las corrientes es tomada desde el medidor Schneider ION 8650 de la celda HT1, 
+correspondiente al devanado secundario del transformador de medición 3TCFT1-1 de relación 2000/1 A. A 
+su vez, la conexión de las tensiones corresponde al devanado secundario del transformador de medición 
+3TPFB1 de relación 33 kV /0.115 kV.
+
+---
+
+### 3.3 Registro de señales con equipos de planta
+
+Adicionalmente, se registran señales de interés con el sistema de adquisición de planta. Los registros son 
+exportados en formato .csv. Las señales registradas fueron:
+
+▪ Potencia activa en red MT
+
+▪ Potencia reactiva en red MT
+
+▪ Tensión en red MT
+
+▪ Frecuencia en red MT
+
+▪ Corriente en red MT
+
+▪ Estado de carga medio de las baterías
+
+### 3.4 Metodología general de los ensayos
+
+Para realizar los ensayos correspondientes al control terciario de frecuencia en giro, se realizan cambios de 
+consigna en la referencia de potencia activa del BESS mediante los comandos dispuesto en el SCADA de 
+planta. En la Figura 3.2 se observan las variables a configurar en el SCADA de planta, en el recuadro **verde** se 
+observa variable para configurar la rampa de potencia activa.
+
+CONFIGURATION
+
+Dynamic Max Power Enabled No
+Frequency Deadband 0.025 Hz
+Generator-Only Frequency Response Enabled No
+Maximum Real Power 60.000 MW
+Nominal Frequency 50.000 Hz
+Over Frequency Droop Percentage 8.0%
+Over Frequency Max Power Percentage -58.5%
+Power Expression Enabled Yes
+Reactive Power Ramp Rate 0.000 VAr/s
+Real Power Ramp Rate 0.000 W/s
+Under Frequency Droop Percentage 8.0%
+Under Frequency Max Power Percentage 100.0%
+Update Interval 1.000 s
+
+Edit Configuration
+
+Figura 3.2 – SCADA para configuración de variables del BESS
+
+---
+
+## 4 Reserva en giro
+
+Con el fin de verificar la capacidad del BESS para participar en el servicio complementario de CTFg, se ejecutan 
+los ensayos descritos en este subcapítulo.
+
+Para estas pruebas se presentan las siguientes señales:
+
+▪ Potencia activa en POI (señal PBUS).
+
+▪ Tensión y potencia reactiva en POI (señales UBUS y QBUS, respectivamente).
+
+▪ Frecuencia eléctrica (señal FREC).
+
+En la Tabla 4.1 se resumen los ensayos de incremento con la tasa obtenida y en la Tabla 4.2 se resumen los 
+ensayos de bajada de carga con la tasa obtenida.
+
+| Despacho Inicial de Potencia Activa [MW] | Potencia Activa alcanzada [MW] | Tasa de toma de carga [MW/min] |
+| --- | --- | --- |
+| -60.0 | 60.10 | 12.0 |
+| -60.0 | 60.03 | 6.0 |
+
+Tabla 4.1 – Ensayos de control terciario de frecuencia para toma de carga
+
+| Potencia Activa inicial disponible [MW] | Despacho Final de Potencia Activa [MW] | Tasa de bajada de carga [MW/min] |
+| --- | --- | --- |
+| 60.0 | -60.07 | -12.0 |
+| 60.0 | -60.04 | -6.0 |
+
+Tabla 4.2 – Ensayos de control terciario de frecuencia para bajada de carga
+
+Los registros de potencia activa presentados en las Tabla 4.1 y Tabla 4.2 poseen una diferencia, debido a que 
+los puntos de medición de tensión y corriente fueron tomados desde el medidor Schneider ION 8650 
+correspondiente a la celda FT1, tal como se señala en el recuadro **naranja** de la Figura 4.1. Por otra parte, la 
+medición del ‘Virtual Power Meter’ que comanda al BESS corresponde a una medición virtual que considera 
+los paños asociados a los alimentadores del BESS, tal como se señala en el recuadro **rojo** de la Figura 4.1.
+[Image: Image48] [Image: Image48]
+
+---
+
+Medición de registros paño HT1
+Barra MT 33 kV
+Medición Virtual Power Meter
+BESS
+PFV
+
+Figura 4.1 – Punto de medición de VPM y medición de registros
+
+En base a lo anterior, se produce una diferencia entre estas mediciones, atribuible a las pérdidas de la red 
+colectora y consumos del Parque Fotovoltaico Don Humberto, dado que este último se interconecta con el 
+BESS en el punto de medición de los registros (Celda FT1).En base a lo anterior, se produce una diferencia 
+entre estas mediciones, atribuible a las pérdidas de la red colectora y consumos del Parque Fotovoltaico Don 
+Humberto, dado que este último se interconecta con el BESS en el punto de medición de los registros (Celda 
+HT1).
+
+De forma complementaria, en el Anexo 6.3 se encuentran los registros brindando por el ‘Virtual Power Meter’, 
+en donde se observa que la medición no presenta diferencia con respecto a la consigna dada en ±60 MW.De 
+forma complementaria, en el Anexo 6.3 se encuentran los registros brindando por el ‘Virtual Power Meter’, 
+en donde se observa que la medición no presenta diferencia con respecto a la consigna dada en ±60 MW.
+
+---
+
+#### 4.1.1 Incrementos de carga del BESS
+
+Se realiza la prueba con la tasa de toma de carga configurada actualmente en el BESS y con una adicional.
+
+Para verificar el gradiente de toma de carga (MW/min) del BESS, se comienza el ensayo operando en zona 
+de consumo a potencia máxima, disminuyendo el consumo e incrementando la generación hasta alcanzar 
+potencia máxima disponible, a través de un <u><strong>único</strong></u> cambio en la referencia de potencia activa.
+
+##### Toma de carga desde consumo a generación con tasa actual
+
+Se modifica la consigna de potencia activa del BESS desde un valor inicial de -60.0 MW a un valor final de 
+60.0 MW, considerando una configuración de gradiente de toma de carga de 12.0 MW/min.
+
+| Tiempo [s] | Series 1 (unlabelled) (PBUS, MW) | Series 2 (unlabelled) (PBUS, MW) | Series 3 (unlabelled) (PBUS, MW) |
+| --- | --- | --- | --- |
+| 0 | -60 | 60 | -60 |
+| 100 | -49 | 60 | -60 |
+| 200 | -30 | 60 | -60 |
+| 300 | -10 | 60 | -60 |
+| 400 | 10 | 60 | -60 |
+| 500 | 30 | 60 | -60 |
+| 600 | 50 | 60 | -60 |
+
+Figura 4.2 – Toma de carga con tasa actual – Potencia activa

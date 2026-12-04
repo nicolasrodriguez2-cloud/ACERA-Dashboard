@@ -1,0 +1,563 @@
+url: https://www.coordinador.cl/wp-content/uploads/2025/02/EE-EN-2024-1670-RB_Minimo_Tecnico_BESS_Piloto_Punta_Sierra.pdf
+via: firecrawl
+fecha_descarga: 2026-12-04
+sha256_texto: 2c23bea15f942fee5671b6936b72a64f9928666ded984d3f120a5d07b540777a
+
+ESTUDIOS
+ELECTRICOS
+
+Empresa
+País
+Proyecto
+Descripción
+Pacific Hydro Chile
+Chile
+BESS Piloto Punta Sierra
+Informe de Mínimo Técnico
+
+CÓDIGO DE PROYECTO EE-2024-004
+CÓDIGO DE INFORME EE-EN-2024-1670
+REVISIÓN B
+
+PacificHydro
+
+17 ene. 25
+
+---
+
+Este documento **EE-EN-2024-1670-RB** fue preparado para Pacific Hydro Chile por el Grupo Estudios 
+Eléctricos.
+
+Para consultas técnicas respecto del contenido del presente comunicarse con:
+
+##### Ing. Claudio Celman
+
+Sub-Gerente Dpto. Ensayos
+claudio.celman@estudios-electricos.com
+[Image: Image42]
+
+##### Ing. Andrés Capalbo
+
+Sub-Gerente Dpto. Estudios
+andres.capalbo@estudios-electricos.com
+[Image: Image42]
+
+**Ing. Pablo Rifrani**
+
+Gerente Dpto. Estudios
+
+pablo.rifrani@estudios-electricos.com
+[Image: Image42]
+
+Informe realizado en colaboración con todas las empresas del grupo: **Estudios Eléctricos S.A., Estudios** 
+**Eléctricos Chile, Estudios Eléctricos Colombia** y **Electrical Studies Corp.**
+
+Este documento contiene 44 páginas y ha sido guardado por última vez el 17/01/2025 por Matías Parra; sus 
+versiones y firmantes digitales se indican a continuación:
+
+| <u>Revisión</u> | Fecha | Comentarios | <u>Realizó</u> | Revisó | <u>Aprobó</u> |
+| --- | --- | --- | --- | --- | --- |
+| A | 05.11.2024 | Para presentar. | NS/JA | CiC | AC |
+| B | 17.01.2025 | Correcciones según observaciones CEN. | MP | CiC | AC |
+|  |  |  |  |  |  |
+
+Todas las firmas digitales pueden ser validadas y autentificadas a través de la web de Estudios Eléctricos; 
+http://www.estudios-electricos.com/certificados.
+[Image: Image34]
+
+---
+
+### CONTENIDO
+
+**1 INTRODUCCIÓN...................................................................................................................... 5**
+1.1 Descripción del personal participante.........................................................................................................6
+1.2 Mediciones utilizadas.......................................................................................................................................6
+1.3 Definiciones y Nomenclatura.........................................................................................................................6
+**2 ASPECTOS NORMATIVOS........................................................................................................ 8**
+2.1 Centrales renovables con capacidad de almacenamiento.....................................................................8
+**3 DESCRIPCIÓN DE PLANTA..................................................................................................... 10**
+3.1 Unifilar de planta............................................................................................................................................. 11
+3.2 Datos de las unidades................................................................................................................................... 12
+3.2.1 Inversores BESS.............................................................................................................................. 12
+3.2.2 Cálculo de Autoconsumo............................................................................................................... 13
+3.2.1 Aerogeneradores............................................................................................................................. 15
+3.3 Datos de las baterías..................................................................................................................................... 17
+3.4 Datos de los transformadores de bloque................................................................................................ 19
+3.4.1 Transformador de bloque del BESS........................................................................................... 19
+3.4.1 Transformador de bloque de los aerogeneradores............................................................... 19
+3.5 Datos del transformador principal............................................................................................................. 20
+3.6 Determinación de consumos de SSAA de planta.................................................................................. 20
+3.7 Operación normal de planta........................................................................................................................ 20
+**4 DETERMINACIÓN DEL MÍNIMO TÉCNICO................................................................................ 22**
+4.1 Ensayo MT 1 – Mínimo Técnico – Descarga.......................................................................................... 24
+4.1.1 Potencia Bruta................................................................................................................................. 25
+4.1.2 Potencia de Servicios Auxiliares.................................................................................................. 26
+4.1.3 Potencia de Pérdidas en la central............................................................................................. 26
+4.1.4 Potencia Neta................................................................................................................................... 28
+4.1.5 Resultados........................................................................................................................................ 28
+4.2 Ensayo MT 2 – Mínimo técnico Parque Eólico....................................................................................... 29
+4.3 Ensayo MT 3 – Mínimo Técnico – Carga desde ERNC......................................................................... 30
+4.3.1 Potencia Neta................................................................................................................................... 31
+4.3.2 Potencia de Servicios Auxiliares.................................................................................................. 31
+4.3.3 Potencia de Pérdidas en la central............................................................................................. 32
+[Image: Image51]
+
+---
+
+**5**
+**6**
+
+4.3.4 Potencia Bruta................................................................................................................................. 33
+4.3.5 Resultados........................................................................................................................................ 34
+4.4 Ensayo MT 4 – Mínimo técnico generación conjunta.......................................................................... 35
+**CONCLUSIONES.................................................................................................................... 36**
+**ANEXOS............................................................................................................................... 37**
+6.1 Registro por inversor..................................................................................................................................... 37
+6.1.1 Modo Descarga................................................................................................................................ 37
+6.1.2 Modo carga....................................................................................................................................... 39
+6.2 Especificaciones Técnicas............................................................................................................................ 41
+6.3 Pruebas de fábrica de baterías................................................................................................................... 43
+6.4 Carta de aprobación Mínimo Técnico del Parque Eólico Punta Sierra............................................. 44
+[Image: Image34]
+
+---
+
+## 1 INTRODUCCIÓN
+
+El presente Informe Técnico documenta el procedimiento y los resultados obtenidos al determinar el Mínimo 
+Técnico del BESS Piloto Punta Sierra de acuerdo con lo establecido en el “Anexo Técnico: Determinación de 
+Mínimos Técnicos en Unidades Generadoras” y a lo recomendado en la Guía técnica DCO: “Recomendaciones 
+para la elaboración de los Informes de Determinación de Parámetros Operacionales de Unidades 
+Generadoras no Convencionales y Sistemas de Almacenamiento de Energía”, cuyos aspectos más relevantes 
+se destacan en la Sección 2.
+
+El BESS Piloto Punta Sierra tiene una capacidad instalada en AC de 3.15 MW y está constituido por 2
+inversores marca NR Electric CO, modelo PCS-9567, de 1.575 MVA de capacidad nominal y 690 V de tensión 
+nominal. Cuenta con un (1) transformador de bloque de dos devanados de relación 0.69 kV / 31.5 kV y 3.15
+MVA de potencia aparente nominal.
+
+A cada inversor de la planta se conecta a un contenedor de baterías marca HYPER STRONG, modelo 
+CG/HSL8AD-20H2981A de potencia nominal de 1.49094 MW cada uno, totalizando dos (2) contenedores de 
+baterías de capacidad de 2.982 MW durante un periodo de dos horas. Por lo tanto, por el lado DC el BESS 
+Piloto Punta Sierra cuenta con una capacidad instalada de 5.964 MWh.
+
+El BESS Piloto Punta Sierra está inmerso en una instalación mayor que también contempla el Parque Eólico 
+Punta Sierra. Dicha instalación cuenta con una barra principal de 31.5 kV, a la cual acometen 7 colectores de 
+media tensión, cinco (5) de ellos correspondan a la red colectora del Parque Eólico Punta Sierra, uno (1) a la 
+red colectora del BESS Piloto y uno (1) asociado a un banco de condensadores de 10 MVAr de capacidad 
+nominal. Desde allí, el transformador elevador de 220 kV / 31.5 kV con capacidad nominal de 72/96/120 
+MVA (ONAN/ONAF1/ONAF2) permite la vinculación al SEN en 220 kV en la S/E Punta Sierra.
+[Image: Image51]
+
+Se aclara que el BESS Piloto Punta Sierra cuenta con un Sistema de Gestión de Energía (EMS por sus siglas 
+en inglés) con el cual es posible dar consignas de forma centralizada y controlar la carga/descarga del BESS.
+Mientras que el Parque Eólico cuenta con su propio controlador de planta (PPC) con el cual es posible 
+controlar las principales variables eléctricas en el Punto de Interconexión (POI), correspondiente al lado de 
+alta tensión del transformador principal del parque.
+
+Los resultados del presente informe referido al BESS Piloto Punta Sierra se basan en ensayos realizados el 
+día 9 de octubre de 2024. Adicionalmente, para dar contexto de una operación conjunta entre el BESS y el 
+Parque Eólico Punta Sierra, se consideran los resultados de Mínimo Técnico emitido por el CEN en la carta
+**DE05616-19** para el Parque Eólico.
+
+---
+
+### 1.1 Descripción del personal participante
+
+| Personal | Fecha |
+| --- | --- |
+| Ing. Gonzalo Espinoza Ing. Matías Parra | 9 de octubre de 2024 |
+
+Tabla 1.1 – Nómina del personal participante durante los ensayos
+
+### 1.2 Mediciones utilizadas
+
+Con el objetivo de determinar la **Potencia Bruta** en bornes de cada inversor, se cuenta con los datos 
+recabados por los propios inversores y adquiridos por personal del parque. Estos registros cuentan con una 
+tasa de muestreo de 1 segundo.
+[Image: Image34]
+
+Para el registro de **Estado de Carga (SOC)** y otras variables de interés para el BESS, se cuenta con datos 
+adquiridos mediante el SCADA de la central el cual cuenta con una tasa de muestreo de 1 minuto para todas 
+las mediciones.
+
+No se cuenta con registro de **Potencia Neta** y este valor fue determinado a partir de las mediciones de los 
+inversores y las características técnicas del único transformador de bloque de la instalación.
+
+### 1.3 Definiciones y Nomenclatura
+
+La Figura 1.1 muestra un sistema equivalente genérico de conexión de un sistema de almacenamiento, el 
+cual nos permite identificar y definir los siguientes elementos:
+
+---
+
+$ \textcircled{1} $ $ P_{bruta} $
+AC DC
+4
+MT $ \textcircled{11} $
+AT $ \textcircled{12} $
+10
+P1
+16
+SEN
+2
+AC DC
+6
+ERV P2
+3
+P2
+8 7
+SS.AA.
+ERV BESS
+9 5
+
+Figura 1.1 – Sistema equivalente de conexión de BESS
+
+**1.** Generador equivalente BESS.
+
+**2.** Generador equivalente ERV (fotovoltaica o eólica).
+
+**3.** Generador equivalente sincrónico.
+
+**4.** Sistema colector equivalente BESS: Perdidas del sistema colector del sistema BESS.
+
+**5.** Servicios auxiliares BESS: Cargas asociadas con la operación de un BESS.
+
+**6.** Sistema colector ERV: Pérdidas del sistema colector del sistema ERV.
+
+**7.** Servicios auxiliares ERV.
+
+**8.** Servicios auxiliares Generador síncrono.
+
+**9.** SSAA generales.
+
+**10.** Transformador de poder de salida de Alta tensión (Perdidas del transformador).
+
+**11.** Barra media tensión.
+
+**12.** Barra de alta tensión.
+
+**13.** Medido en 1: Potencia bruta del BESS. (generador o ERV).
+
+**14.** P1 potencia Neta de la central medida en el lado de Alta tensión de su transformador de salida.
+
+**15.** P2: Potencia inyectada (absorbida) por el BESS.  o conjunto central generadora, inyectada en su barra 
+de media tensión.
+
+**16.** Punto de conexión: Se define el punto de conexión para un BESS o conjunto central generadora el 
+correspondiente a la barra de alta tensión de sus transformadores de poder.
+
+Cabe destacar que el presente informe considera únicamente la operación del BESS, desde los inversores del 
+sistema de almacenamiento hasta su punto de interconexión en la barra principal de 31.5 kV.
+
+---
+
+## 2 ASPECTOS NORMATIVOS
+
+El “**Anexo Técnico:** Determinación de Mínimo Técnico en Unidades Generadoras” establece cómo determinar 
+e informar la potencia activa bruta mínima con la cual una unidad puede operar en forma permanente, segura 
+y estable inyectando energía al sistema. Este mínimo deberá obedecer sólo a restricciones técnicas de 
+operación de la unidad.
+
+La “Guía Técnica DCO N°01-2024: Recomendaciones para la elaboración de los informes de Determinación 
+de los Parámetros Operacionales de Unidades Generadoras Renovables no Convencionales y Sistemas de 
+Almacenamiento de Energía” indica directrices y sugerencias para dar completitud a los ensayos e informes 
+de las pruebas de mínimo técnico. En el caso particular del BESS, se destaca el capítulo 8.2 mostrado a 
+continuación.
+[Image: Image34]
+
+### 2.1 Centrales renovables con capacidad de almacenamiento
+
+En el caso de centrales renovables con capacidad de almacenamiento, que inicien su proceso como una nueva 
+instalación o sea una ampliación de una central existente, se deben realizar las pruebas en terreno al sistema 
+completo de la central y su sistema de almacenamiento operando en conjunto en sus distintos modos de 
+operación:
+
+1. <u><strong>Modo carga:</strong></u> Sistema de almacenamiento cargándose desde la central renovable o desde la red.
+
+2. <u><strong>Modo descarga:</strong></u> Sistema de almacenamiento inyectando energía al sistema.
+
+3. <u><strong>Modo Generación Directa:</strong></u> Planta renovable inyectando energía a la red.
+
+En este caso, el Mínimo Técnico se define como la mínima potencia que la instalación puede sostener de 
+forma continua durante la Cantidad de Horas de Almacenamiento.
+
+Dada la simultaneidad de los Modos de Descarga del sistema de almacenamiento y Generación Directa 
+(Unidad generadora), estos deberán ser considerados en la determinación de los parámetros operacionales 
+mediante la realización de una prueba conjunta.
+
+El periodo de la prueba comprometido para carga y descarga del sistema de almacenamiento corresponderá 
+a lo definido en el proyecto como tiempo de inyección y tiempo de carga. En el caso de ampliación de 
+centrales, para el modo Generación Directa, podrán ser utilizado los ensayos de parámetros previamente 
+establecidos por el Coordinador, incorporando los principales resultados en el informe.
+
+---
+
+Adicionalmente considerando la simultaneidad de estos modos de operación, a efectos de realizar las 
+pruebas, se establecen los siguientes modos operaciones de Centrales Renovables con Capacidad de 
+Almacenamiento:
+
+##### 1. Generación directa (Solo Central Renovable)
+
+Esta prueba consiste en la inyección de potencia mínima del parque, en la barra de alta tensión del 
+transformador elevador, considerando como fuente primaria la generación directa de los paneles 
+fotovoltaicos o aerogeneradores según corresponda en consistencia con lo indicado en las secciones 8.1.
+
+##### 2. Sistema de almacenamiento Modo Descarga y Carga
+
+Se considera mantener una inyección o carga a potencia mínima del sistema de almacenamiento en la barra 
+principal del parque durante las horas de duración del almacenamiento.
+
+##### 3. Central renovable + Sistema de almacenamiento en Modo Carga
+
+Esta prueba consiste en la carga del almacenamiento desde la central renovable, a la mínima potencia 
+posible, mientras que la central renovable se encuentre en operación, inyectando el excedente de generación 
+ERV a la red. El período de prueba estará sujeto a las condiciones de las pruebas de la central renovable (ver 
+sección 8.1).
+
+##### 4. Central renovable + Sistema de almacenamiento en Modo Descarga
+
+Esta prueba consiste en la inyección conjunta en la barra principal de la generación proveniente de la central 
+renovable y del sistema de almacenamiento. En este contexto, se hace necesario conocer la capacidad del 
+parque para un despacho conjunto de Central + Sistema de almacenamiento. El período de prueba estará 
+sujeto a las condiciones de las pruebas de la central renovable (ver secciones 8.1 y 8.2). 
+[Image: Image51]
+
+Adicionalmente, el informe deberá incluir el parámetro C-Rate del sistema de almacenamiento y la eficiencia 
+de carga y descarga de este. De igual forma, se solicita incluir el Round Trip Efficiency del sistema de 
+almacenamiento para su carga y descarga.
+
+---
+
+## 3 DESCRIPCIÓN DE PLANTA
+
+El BESS Piloto Punta Sierra se ubica en la comuna de Ovalle, región de Coquimbo. Está constituido por dos 
+(2) inversores marca NR Electric CO modelo PCS-9567 de 1.575 MVA de capacidad nominal y 690 V de 
+tensión nominal.
+
+La red colectora del parque está compuesta por siete (7) circuitos colectores que acometen en la barra 
+principal de 31.5 kV. En particular, el Centro de Transformación que corresponde al BESS es el siguiente:
+
+▪ Circuito 7 (F8): Inversores PCS-1 y PCS-2.
+
+Los dos inversores se agrupan a una barra común en baja tensión, la cual cuenta con su transformador de 
+bloque de 3.15 MVA y de relación 0.69 kV / 31.5 kV. Finalmente, la potencia generada desde el BESS es 
+evacuada en la celda F8 en la barra principal del parque en 31.5 kV.
+
+En lo que respecta al parque eólico, este se compone de 32 aerogeneradores marca Goldwind, modelo 
+GW121 de tipo full-converter de 2.55 MW de capacidad nominal, totalizando una capacidad instalada de 81.6 
+MW.
+
+La instalación en su conjunto cuenta con una barra principal de 31.5 kV, a la cual acometen 7 colectores de 
+media tensión, cinco (5) de ellos correspondan a la red colectora del Parque Eólico Punta Sierra, uno (1) a la 
+red colectora del BESS Piloto y uno (1) asociado a un banco de condensadores de 10 MVAr de capacidad 
+nominal. Desde allí, el transformador elevador de 220 kV / 31.5 kV con capacidad nominal de 72/96/120 
+MVA (ONAN/ONAF1/ONAF2) permite la vinculación al SEN en 220 kV en la S/E Punta Sierra.
+
+En lo que se refiere a la operación conjunta, el BESS Piloto Punta Sierra cuenta con un sistema de gestión de 
+almacenamiento de energía que permite el control de las variables eléctricas de cada inversor en el lado 
+alterna de baja tensión. Además, el Parque Eólico cuenta con su propio controlador de planta (PPC) el cual le 
+permite controlar las principales variables eléctricas en el Punto de Interconexión (POI) en el lado de alta 
+tensión del transformador elevador principal.
+[Image: Image34]
+
+---
+
+### 3.1 Unifilar de planta
+
+En la Figura 3.1 se muestra la barra principal de 31.5 kV del Parque Eólico Punta Sierra. El recuadro **rojo** se 
+remarca la celda F8 por el cual se conectan los inversores PCS-1 y PCS-2 correspondientes al BESS. El marco 
+**verde** muestra el transformador de SSAA de la central, los cuales son abastecidos por el Parque Eólico. Por 
+otra parte, las líneas segmentadas **amarilla** y **azul,** muestran los puntos de medición de la Potencia Bruta y 
+Neta respectivamente.
+
+OUTPUT CASE CONTROL
+
+Figura 3.1 – Diagrama unilineal barra principal de 31.5 kV del BESS Piloto Punta Sierra
+
+---
+
+### 3.2 Datos de las unidades
+
+#### 3.2.1 Inversores BESS
+
+El BESS está constituido por dos (2) inversores NR Electric CO PCS-9567, de 1.575 MVA de capacidad 
+nominal y 690 V de tensión de operación nominal. Los parámetros nominales del inversor se presentan en la
+Figura 3.2
+[Image: Image34]
+
+| PARAMETER OF PCS |  |
+| --- | --- |
+| Type | PCS9567-1575 |
+| DC side |  |
+| DC input voltage range (V) | 1050~1,500 |
+| Max. DC input current (A) | 1833 |
+| DC voltage ripple | < 1% |
+| DC current ripple | < 3% |
+| AC side |  |
+| Nominal output power (kW) | 1575 |
+| Max. AC power (kW) | 1650 |
+| Nominal operating voltage (V) | 690 |
+| Operating voltage range (V) | 630~760 |
+| Max. AC output current (A) | 1588 |
+| Nominal frequency (Hz) | 50 |
+| Operating frequency range (Hz) | 45~55 |
+| Total harmonic distortion rate | < 3% |
+| Nominal power factor | > 0.99 |
+| Power factor range | 0.9 (leading) ~ 0.9 (lagging) |
+| Wiring method | Three-phase three-wire system |
+| System parameter |  |
+| Weight (kg) | 1600 |
+| Dimensions (mm) | 1200*2350*1400 |
+| Cooling method | Forced air cooling |
+| Max. operating altitude (m) | 6,000 (> 3,000 derating) |
+| Isolation method | Transformerless |
+| Operating temperature range (°C) | -35~60 (>45 derating) |
+| Environment humidity | 0~95%, no condensation |
+| Protection level | IP65 |
+| Communication ports | CAN/RS485/RJ45/optical fiber port |
+| Supported protocol | CAN / Modbus / IEC60870-103 / IEC61850,etc. |
+| PCS efficiency (rectifier) | Av. 98.03% |
+| PCS efficiency (Inverter) | Av. 98.26% |
+| PCS container efficiency (charging) | 97.07% |
+| PCS container efficiency (discharging) | 97.3% |
+
+Figura 3.2 – Datos de inversor NR Electric CO PCS-9567
+
+---
+
+La curva de capacidad de los inversores se presenta en la Figura 3.3.
+
+**Figura 3.3 - Curva de capacidad de módulo inversor PCS-9567**
+
+| Category | P=110%Pn (P, kW) | P=104.5%Pn (P, kW) | 1.0Vn&1.05Vn&1.1Vn (Q, kwar) | 0.95Vn (Q, kwar) | 0.9Vn (Q, kwar) | P=99%Pn (P, kW) | P=45.8%Pn, PF=0.417 (Q, kwar) | Q=100%Pn (Q, kwar) | Q=95%Pn (Q, kwar) | Q=90%Pn (Q, kwar) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Discharge | 110 | 104.5 | 1.1 | 0.95 | 0.9 | 99 | 45.8 | 100 | 90 |  |
+| Charge | 110 | 104.5 | 1.1 | 0.95 | 0.9 | 99 | 45.8 | 100 | 90 |  |
+
+Figura 3.3 - Curva de capacidad de módulo inversor PCS-9567
+
+#### 3.2.2 Cálculo de Autoconsumo
+
+Cómo es posible apreciar en la Figura 3.2, no se cuenta con un dato de fabricante para el autoconsumo del 
+inversor descrito. Para determinar este valor, se utilizará como referencia el valor de consumo de un inversor 
+de similares características. En este caso, ambos inversores del BESS Piloto Punta Sierra totalizan una 
+potencia de 3.15 MVA y 690V los que serán contrastados con un inversor Sungrow SH3125 -MV-30 de 3.125 
+MVA y 600V nominales.
+
+Los datos del inversor SUNGROW modelo SG3125HV-MV-30 se presentan en la Figura 3.4 y Figura 3.5.
+
+---
+
+| Type designation | SG3125HV-30 |
+| --- | --- |
+| Input (DC) |  |
+| Max. PV input voltage | 1500 V |
+| Min. PV input voltage / Startup input voltage | 875 V / 915 V (875 V – 1300V settable) |
+| MPP voltage range | 875 – 1300 V |
+| No. of independent MPP inputs | 2 |
+| No. of DC inputs | 20 (floating) |
+| Max. PV input current | 3997 A |
+| Max. DC short-circuit current | 10000 A |
+| Output (AC) |  |
+| AC output power | 3437 kVA @ 45 °C / 3125 kVA @ 50 °C |
+| Max. AC output current | 3308 A |
+| Nominal AC voltage | 600 V |
+| AC voltage range | 510 – 660 V |
+| Nominal grid frequency / Grid frequency range | 50 Hz / 45 – 55 Hz |
+| Harmonic (THD) | < 3 % (at nominal power) |
+| DC current injection | < 0.5 % In |
+| Power factor at nominal power / Adjustable power factor | > 0.99 / 0.8 leading – 0.8 lagging |
+| Feed-in phases / AC connection | 3 / 3-PE |
+| Efficiency |  |
+| Max. efficiency / European efficiency | 99.0 % / 98.7 % |
+| Protection |  |
+| DC input protection | Load break switch + fuse |
+| AC output protection | Circuit breaker |
+| Surge protection | DC Type I + II / AC Type I+II |
+| Grid monitoring / Ground fault monitoring | Yes / Yes |
+| Insulation monitoring | Yes |
+| Overheat protection | Yes |
+| Q at night function | Yes |
+| General Data |  |
+| Dimensions (W*H*D) | 2280 * 2280 * 1600 mm |
+| Weight | 3.2 T |
+| Topology | Transformerless |
+| Degree of protection | IP65 |
+| Night power consumption | < 200 W |
+| Operating ambient temperature range | -35 to 60 °C (> 50 °C derating) |
+| Allowable relative humidity range | 0 – 100 % |
+| Cooling method | Temperature controlled forced air cooling |
+| Max. operating altitude | 4000 m (> 3000 m derating) |
+| Display | Touch screen |
+| Communication | Standard: RS485, Ethernet |
+| Compliance | CE, IEC 62109, IEC 61727, IEC 62116 |
+| Grid support | Q at night function, L/HVRT, active &amp; reactive power control and power ramp rate control |
+
+$$
+(>50\ ^{\circ}C
+$$
+
+Figura 3.4 – Hoja de datos de inversor Sungrow SG3125-HV-30
+
+Se aprecia en la Figura 3.5, que el consumo interno de cada inversor en máxima carga de operación se estima 
+en 4.105 kW y se considerará dicho valor en el cálculo de consumos de Servicios Auxiliares del parque.
+[Image: Image34]
+
+---
+
+| SG3125HV |  | Max self-consumption-in- operation (W) | Standby Consumption (W) |
+| --- | --- | --- | --- |
+| Inverters | Control-power-consumption | 312 | 200 |
+| Inverters | Fans consumption@full power | 3508 | 0 |
+| LV cabinet | Monitoring | 15 | 15 |
+| LV cabinet | Light | 0 | 0 |
+| LV cabinet | Fans of container activated @>40C ambient Temp. | 0 | 0 |
+| LV cabinet | Fans of LV cabinet | 64 | 0 |
+| LV cabinet | Aux. transformer 6.4KVA | 206 | 200 |
+| Max. in total |  | 4105 | 415 |
+
+Figura 3.5 – Detalle de consumos propios de inversor Sungrow SG3125-HV-30.
+
+#### 3.2.1 Aerogeneradores
+
+El Parque Eólico Punta Sierra cuenta con 32 aerogeneradores marca Goldwind, modelo GW121. Los 
+aerogeneradores son de tipo full-converter. Las aspas de la unidad giran solidarias a un generador de imanes 
+permanentes (PMG). El número de polos del PMG permite evitar el uso de cajas de transmisión (gearbox).
+
+El generador es controlado por dos convertidores back-to-back en configuración paralelo, de 1500 kVA cada 
+uno. La salida del convertidor, en 690V, es elevada por medio de un transformador de bloque 690V/31.5 kV, 
+2750 kVA instalado en la SUT.
+
+GENERATOR SIDE BREAKER
+PMDD GENERATOR
+
+ACTIVE RECTIFIER (IGBT)
+DC LINK
+AC DC + DC AC
+
+GRID SIDE INVERTER (IGBT)
+
+GRID SIDE BREAKER
+GRID SIDE FUSES
+
+UTILITY MEASUREMENT
+
+MAIN TRANSFORMER
+690V / xkV
+
+CHOPPER HIGH VOLTAGE PROTECTION (LVRT)
+
+LC-FILTER
+
+LC-FILTER
+
+POWER SUPPLY SUB SYSTEMS
+
+NACELLE
+
+INSIDE TOWER
+
+OUTSIDE TOWER
+
+Figura 3.6 – Circuito esquemático de la turbina GW121

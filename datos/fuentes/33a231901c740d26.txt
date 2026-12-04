@@ -1,0 +1,30 @@
+url: https://www.coordinador.cl/novedades/coordinador-electrico-engie-y-huawei-realizan-primer-piloto-en-terreno-de-ensayos-de-la-tecnologia-grid-forming-en-bess-los-loros-2/
+via: firecrawl
+fecha_descarga: 2026-12-04
+sha256_texto: 32ab885aae841e82f7187f9c66b883324c1a9da1a6e468a058597e188f9a6d85
+
+![](https://www.coordinador.cl/wp-content/uploads/2026/09/20260921-piloto-tecnologia-grid-forming-bess-los-loros.webp)
+
+**Santiago, 21 de septiembre de 2026.-** En el marco del trabajo para una incorporación segura de nuevas tecnologías al Sistema Eléctrico Nacional, el Coordinador Eléctrico Nacional, ENGIE Chile y Huawei realizaron las primeras pruebas piloto en terreno destinadas a implementar tecnologías Grid Forming (GFM), en condiciones reales de operación, mediante ensayos definidos que permitan identificar los desafíos prácticos de su ejecución.
+
+Las pruebas se realizaron sobre el Power Block N°1 del sistema de almacenamiento (BESS) Los Loros de Engie en la Región de Atacama, cuyos equipos de conversión de potencia fueron suministrados por Huawei y habilitados para operar en modo Grid Forming mediante una actualización de firmware.
+
+El objetivo del piloto fue obtener experiencia práctica sobre la habilitación y operación de esta tecnología en una instalación real, evaluar las maniobras y condiciones necesarias para su ensayo en terreno y generar antecedentes técnicos que permitan el desarrollo de los criterios de verificación aplicables a instalaciones Grid Forming.
+
+La tecnología Grid Forming es una de las soluciones que se están desarrollando internacionalmente para que instalaciones basadas en inversores, como sistemas de almacenamiento y generación renovable, puedan aportar capacidades relevantes para la estabilidad y fortaleza de los sistemas eléctricos con alta participación de recursos basados en electrónica de potencia, como el chileno.
+
+Durante las pruebas se realizaron maniobras de desenergización y energización controlada, operación del Power Block en modo Grid Forming conectado al sistema y, posteriormente, la formación de una isla eléctrica. Una vez formada la isla, el Power Block mantuvo estable la tensión y la frecuencia de la red aislada.
+
+La experiencia se realiza en el contexto del desarrollo de una Guía para la Verificación de Instalaciones Basadas en Inversores Grid Forming (IBR GFM) publicada para observaciones por el Coordinador Eléctrico en mayo de 2026. El piloto contribuyó a obtener experiencia de la implementación de estos ensayos en terreno e identificar desafíos prácticos para futuras verificaciones.
+
+Para concretar esta iniciativa, equipos técnicos ENGIE, Huawei y del Coordinador Eléctrico trabajaron conjuntamente en la preparación de las maniobras, condiciones operacionales, configuración de los equipos y esquemas de medición necesarios para realizar las pruebas en condiciones controladas.
+
+“Esta experiencia representa un paso importante porque nos permite llevar a terreno capacidades que hasta ahora hemos abordado principalmente desde los estudios y simulaciones en tiempo real en nuestro laboratorio. El aprendizaje obtenido nos permitirá seguir perfeccionando los procedimientos de prueba y los criterios con que evaluaremos estas tecnologías en el Sistema Eléctrico Nacional”, señaló Rodrigo Espinoza, gerente de Operación del Coordinador Eléctrico Nacional.
+
+“Este trabajo colaborativo refuerza el liderazgo de ENGIE en el desarrollo de soluciones innovadoras para acelerar la transición hacia un sistema energético más flexible, resiliente y sustentable”, señaló Julio Saintard, Gerente Técnico de Renovables y Baterías de ENGIE Chile.
+
+Por su parte, Chen Jun, Director de Huawei Digital Power, señaló: “Los resultados de las pruebas de grid forming confirman el enorme potencial de esta tecnología. Pudimos comprobar en la práctica cómo esta solución es capaz de sostener y dar forma a la red eléctrica por sí misma. Esto cobra especial relevancia para Chile, donde el grid forming se perfila como una tecnología clave en el mediano plazo para las baterías. Estos resultados son un insumo clave para la guía de verificación de grid forming publicada por el Coordinador Eléctrico Nacional, aportando información real que les permite seguir avanzando en el despliegue y testeo de esta nueva tecnología. En Huawei estamos muy orgullosos de haber aportado con esta tecnología a un hito tan relevante para el desarrollo del sistema eléctrico chileno”.
+
+* * *
+
+El Coordinador Eléctrico Nacional está encargado de coordinar la operación del Sistema Eléctrico Nacional, que va entre Arica y Chiloé, con una extensión de más de 3.100 kilómetros de longitud. Fue creado por la Ley 20.936 como una Corporación Autónoma de Derecho Público sin fines de lucro, encargado de velar por la operación segura, a mínimo costo y con acceso abierto del sistema, entre otras funciones.
