@@ -1,4 +1,5 @@
 id_proyecto,campo,valor,fuente_url,aviso,fecha
+P0096,bateria,Sungrow,https://www.ess-news.com/2025/11/25/sungrow-to-supply-massive-2-0-gwh-dune-plus-solar-plus-storage-plant-in-chile-as-construction-starts/,"cifras de la fuente (509 MW, 2036 MWh) distintas de las del mapa (306,3 MW, 1.334,0 MWh)",2026-12-04
 P0102,bateria,BYD,https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/,"cifras de la fuente (2600 MWh, 241 MW, 939 MWh, 108 MW, 402 MW, 49 MW…) distintas de las del mapa (200,0 MW, 800,0 MWh)",2026-12-02
 P0129,bateria,BYD,https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/,"cifras de la fuente (2600 MWh, 241 MW, 939 MWh, 108 MW, 402 MW, 49 MW…) distintas de las del mapa (28,0 MW, 140,0 MWh)",2026-12-02
 P0858,bateria,BYD,https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/,"cifras de la fuente (2600 MWh, 241 MW, 939 MWh, 108 MW, 402 MW, 49 MW…) distintas de las del mapa (75,0 MW, 300,0 MWh)",2026-12-02
