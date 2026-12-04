@@ -1,0 +1,40 @@
+url: https://www.energy-storage.news/sungrow-to-supply-60mw-132mwh-bess-for-chile-pv-plant/
+via: firecrawl
+fecha_descarga: 2026-12-04
+sha256_texto: bbb07a99fdc3411fe9ff29d4a43acec4e76d3058a03a193fdfe422675eb62d00
+
+[Skip to content](https://www.energy-storage.news/sungrow-to-supply-60mw-132mwh-bess-for-chile-pv-plant/#content)
+
+[News](https://www.energy-storage.news/category/news/)
+
+# Sungrow to supply 60MW/132MWh BESS for Chile PV plant
+
+By [Cameron Murray](https://www.energy-storage.news/author/cameron-murray/)
+
+September 19, 2023
+
+[Americas](https://www.energy-storage.news/regions/americas/)
+
+[Grid Scale](https://www.energy-storage.news/market-segments/grid-scale/), [Connected Technologies](https://www.energy-storage.news/market-segments/connected-technologies/)
+
+[Business](https://www.energy-storage.news/subjects/business/)
+
+![](https://www.energy-storage.news/wp-content/uploads/2023/09/PNG-to-JPG-1024x596.jpg)Sungrow and WEG-4 signing the agreement. Image: Sungrow.
+
+Inverter and BESS company Sungrow will supply a 60MW/132MWh system for an operational PV plant in Chile.
+
+Sungrow will supply its liquid-cooled battery energy storage system (BESS) solution, the PowerTitan, for the 72.8MW Maria Elena Solar Park in Antofagasta, Chile. The BESS will provide renewable load shifting services, moving the solar PV generation from the day when it is abundant in Chile to the evening when it begins to tail off.
+
+The project is owned by the WEG-4 fund, managed by Santiago-headquartered investment manager WEG Capital.
+
+Eduardo Escaffi, partner from WEG-4 said: “We selected Sungrow as our dedicated ESS provider due to their proven track record in the energy storage market, and the competitive features of their products and services, securing the best performance of our assets in the long term.”
+
+Chile is targeting 70% renewable generation by 2030 and [passed a bill late last year](https://www.energy-storage.news/chile-passes-major-energy-storage-bill/) which gave standalone energy storage its own dedicated status to participate in the country’s electricity market, the National Electric System (NES).
+
+Because that has come relatively late, most projects in advanced development or in construction are co-located with solar PV or other generation sites sharing a single point of interconnection. multinational energy firms Enel and Engie started construction on [67MW](https://www.energy-storage.news/enel-green-power-starts-building-solar-plus-storage-with-67mw-bess-in-chile/) and [68MW BESS projects](https://www.energy-storage.news/engie-chile-starts-building-418mwh-bess-at-solar-pv-plant/) respectively at existing renewable generation plants, while AES [commissioned a 112MW co-located project in July](https://www.energy-storage.news/aes-andes-plugs-in-largest-battery-system-project-in-latin-america-with-112mw-560mwh-in-chile/).
+
+Developer Flexen partner Eduardo Tabbush claimed the firm has the most advanced standalone BESS projects of significant scale, with three totalling 1GW targeting ready-to-build (RTB) in Q1 2025, [in a recent interview](https://www.energy-storage.news/developer-flexen-puts-1gw-of-standalone-bess-into-interconnection-queue-in-chile/) with _Energy-Storage.news._
+
+The government still needs to approve a new capacity market regulation called DS62 which will ensure capacity market payments for standalone energy storage assets, a key pillar of the business case which is expected to account for 40% of BESS revenues.
+
+Two-hour duration energy storage systems will receive 70% of the headline capacity market tariff while four-hour ones will receive 95%, leading most new projects to be four-hour ones.

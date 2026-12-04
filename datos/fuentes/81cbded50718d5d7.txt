@@ -1,0 +1,527 @@
+url: https://www.coordinador.cl/wp-content/uploads/2024/12/EE-EN-2024-1720-RB_Informe_MT_PF_Andes_Solar_IIA_BESS.pdf
+via: firecrawl
+fecha_descarga: 2026-12-04
+sha256_texto: a77c5232bc8b633b856add0fe2c681cbde425ccfcc5dbdf71cf49dab4514fd7d
+
+ESTUDIOS
+ELECTRICOS
+
+Empresa
+País
+Proyecto
+Descripción
+AES Andes
+Chile
+PF Andes Solar IIA BESS
+Informe de Mínimo Técnico
+
+CÓDIGO DE PROYECTO EE-2023-191
+CÓDIGO DE INFORME EE-EN-2024-1720
+REVISIÓN B
+
+aes Andes
+
+21 nov. 24
+
+---
+
+Este documento **EE-EN-2024-1720-RB** fue preparado para AES Andes por el Grupo Estudios Eléctricos.
+
+Para consultas técnicas respecto del contenido del presente comunicarse con:
+
+Ing. Claudio Celman
+
+Sub-Gerente Dpto. Ensayos
+
+claudio.celman@estudios-electricos.com
+[Image: Image39]
+
+Ing. Andrés Capalbo
+
+Sub-Gerente Dpto. Estudios
+
+andres.capalbo@estudios-electricos.com
+[Image: Image39]
+
+Ing. Pablo Rifrani
+
+Gerente Dpto. Estudios
+
+pablo.rifrani@estudios-electricos.com
+[Image: Image39]
+
+Informe realizado en colaboración con todas las empresas del grupo: Estudios Eléctricos S.A., Estudios 
+Eléctricos Chile, Estudios Eléctricos Colombia y Electrical Studies Corp.
+
+Este documento contiene 78 páginas y ha sido guardado por última vez el 21/11/2024 por Joaquín Aedo; 
+sus versiones y firmantes digitales se indican a continuación:
+
+| Revisión | Fecha | Comentarios | Realizó | Revisó | Aprobó |
+| --- | --- | --- | --- | --- | --- |
+| A | 15/11/24 | Para presentar. | JA | CiC | AC |
+| B | 19/11/24 | Modificaciones según solicitud de cliente | NS/JA | CiC | AC |
+|  |  |  |  |  |  |
+
+Todas las firmas digitales pueden ser validadas y autentificadas a través de la web de Estudios Eléctricos; 
+http://www.estudios-electricos.com/certificados.
+[Image: Image33]
+
+---
+
+## ÍNDICE
+
+**1 INTRODUCCIÓN................................................................................................................... 5**
+1.1 Descripción de personal participante......................................................................................................6
+1.2 Equipamiento utilizado..................................................................................................................................6
+1.3 Definiciones y Nomenclatura......................................................................................................................7
+**2 Aspectos Normativos.......................................................................................................... 9**
+2.1 Centrales renovables con capacidad de almacenamiento.............................................................9
+**3 Descripción de la planta.................................................................................................... 11**
+3.1 Diagrama unilineal....................................................................................................................................... 11
+3.1.1 Subestación Andes y barra principal de 23 kV del parque.......................................... 11
+3.1.2 BESS Andes Solar IIA................................................................................................................. 14
+3.1.3 Parque Fotovoltaico Andes Solar IIA.................................................................................... 17
+3.2 Datos de los inversores............................................................................................................................. 19
+3.2.1 BESS Andes Solar IIA................................................................................................................. 19
+3.2.1 Parque Fotovoltaico Andes Solar IIA.................................................................................... 21
+3.3 Fuente primaria de generación............................................................................................................... 24
+3.3.1 BESS Andes Solar IIA................................................................................................................. 24
+3.3.2 Parque Fotovoltaico Andes Solar IIA.................................................................................... 26
+3.4 Datos del transformador de bloque....................................................................................................... 27
+3.4.1 BESS Andes Solar IIA................................................................................................................. 27
+3.4.2 Parque fotovoltaico Andes Solar IIA...................................................................................... 27
+3.5 Antecedentes del PPC............................................................................................................................... 28
+**4 DETERMINACIÓN DEL MÍNIMO TÉCNICO ....................................................................... 30**
+4.1 Prueba 1 – Mínimo Técnico Carga........................................................................................................ 32
+4.1.1 Consideraciones para el cálculo de la Potencia Bruta................................................... 35
+4.1.2 Potencia de Servicios Auxiliares............................................................................................. 38
+4.1.3 Potencia de pérdidas en la central......................................................................................... 38
+4.1.1 Determinación de la Potencia Bruta...................................................................................... 39
+4.1.2 Potencia Neta................................................................................................................................. 39
+4.1.3 Resultados....................................................................................................................................... 40
+4.2 Prueba 2 – Mínimo Técnico Descarga................................................................................................ 41
+4.2.1 Consideraciones para el cálculo de la Potencia Bruta................................................... 44
+4.2.2 Potencia de Servicios Auxiliares............................................................................................. 47
+[Image: Image48]
+
+---
+
+**5**
+**6**
+
+4.2.3 Potencia de pérdidas en la central......................................................................................... 48
+4.2.4 Determinación de la Potencia Bruta...................................................................................... 48
+4.2.5 Potencia Neta................................................................................................................................. 48
+4.2.6 Resultados....................................................................................................................................... 49
+4.3 Prueba 3 – Mínimo Técnico Carga desde ERNC............................................................................ 50
+4.3.1 Consideraciones para el cálculo de la Potencia Bruta................................................... 54
+4.3.2 Potencia de Servicios Auxiliares............................................................................................. 56
+4.3.3 Potencia de Pérdidas en la central........................................................................................ 57
+4.3.4 Determinación de la Potencia Bruta...................................................................................... 58
+4.3.5 Potencia Neta................................................................................................................................. 58
+4.3.6 Resultados....................................................................................................................................... 58
+4.4 Prueba 4 – Mínimo técnico PV Planta completa............................................................................. 59
+4.5 Prueba 5 – Mínimo técnico PV a único Inversor.............................................................................. 60
+4.6 Prueba 6 – Mínimo técnico de generación conjunta...................................................................... 61
+**Conclusiones..................................................................................................................... 62**
+**ANEXOS............................................................................................................................. 63**
+6.1 Certificado de calibración de medidor de energía........................................................................... 63
+6.2 Registro de inversores................................................................................................................................ 65
+6.2.1 Registro Prueba 3 – Carga desde Parque ERNC........................................................... 65
+6.3 Registro de mínimo técnico...................................................................................................................... 76
+[Image: Image33]
+
+---
+
+## 1 INTRODUCCIÓN
+
+El presente Informe Técnico documenta el procedimiento y los resultados obtenidos al determinar el Mínimo 
+Técnico del PF Andes Solar IIA BESS de acuerdo con lo establecido en el “Anexo Técnico: Determinación de 
+Mínimos Técnicos en Unidades Generadoras” y a lo recomendado en la Guía técnica DCO: “Recomendaciones 
+para la elaboración de los Informes de Determinación de Parámetros Operacionales de Unidades 
+Generadoras no Convencionales y Sistemas de Almacenamiento de Energía” , cuyos aspectos más relevantes 
+se destacan en la Sección 2.
+
+Los resultados del presente informe se basan en ensayos realizados los días 9 y 11 de octubre de 2024.
+
+El Parque Fotovoltaico Andes Solar IIA está ubicado a 200 km de la comuna de Antofagasta, en la Región de 
+Antofagasta. Está constituido por 21 inversores fotovoltaicos marca GPTECH, modelo 3MWD3-V620 con 
+una capacidad de generación de 80.0 MW declarada en su punto de interconexión.
+
+El presente informe aborda la incorporación de un sistema de almacenamiento de energía en baterías (BESS), 
+según se describe en el NUP 4369. La incorporación del BESS al Parque Fotovoltaico Andes Solar IIA (NUP 
+930) considera la instalación de nuevos inversores que tienen como fuente primaria de energía baterías. No 
+se realizan cambios en la configuración de los inversores en servicio asociados al parque fotovoltaico ni 
+modificaciones a la red de media tensión asociada. No obstante, el controlador de planta (PPC) es actualizado 
+para asumir el control conjunto de los inversores asociadas al parque fotovoltaico y al nuevo sistema BESS.
+[Image: Image48]
+
+El BESS se compone de 31 inversores marca GPTECH modelo PCS3MSWD3-V660 de 3.261 MVA de potencia 
+aparente nominal y 660 V de tensión nominal de operación. Cada inversor cuenta con 15 cubículos de 
+baterías, cada uno de los cuales se compone de 2 racks de 7 módulos de baterías cada uno. Los módulos son 
+de marca CATL, modelo M52280-E de 46.6 kWh de energía cada uno.
+
+Cada uno de los inversores cuenta con un transformador elevador de relación 0.66 kV / 23 kV (±2 x 2.5%) que 
+permite la inyección de su producción en la red de media tensión de 23 kV. La red colectora del BESS está 
+compuesta por 7 circuitos colectores, en 4 de ellos se interconectan 4 inversores y en los 3 restantes se 
+interconectan 5 inversores. Estos circuitos acometen a dos nuevas salas eléctricas de 23 kV, cada una de las 
+cuales se conecta a un paño disponible (celdas E1 y E11 del Switchgear existente) de la barra principal de 23 
+kV del Parque Fotovoltaico Andes Solar IIA.
+
+Desde la barra principal de 23 kV del Parque Fotovoltaico sale una línea subterránea de 0.8 km que permite 
+la interconexión de la instalación al SEN a través del enrollado terciario del transformador N°3 de S/E Andes 
+de relación 345/220/23 kV, este enrollado tiene una capacidad nominal de 85 MVA.
+
+---
+
+La prueba de mínimo técnico asociada a la operación del Parque Fotovoltaico Andes Solar IIA se muestra en 
+el documento: “EE-EN-2021-1424-RB_Minimo_Tecnico_PF_Andes_Solar_IIA”
+
+El presente documento muestra los registros y resultados asociados a las pruebas de mínimo técnico 
+considerando la operación únicamente de los inversores del BESS, así como las pruebas de operación 
+conjunta de la totalidad de unidades de generación.
+
+### 1.1 Descripción de personal participante
+
+| Personal | Fecha |
+| --- | --- |
+| Ing. Iñaki Cubillos Ing. Cesar Colignon | 9 y 11 de octubre de 2024 |
+
+Tabla 1.1 – Personal participante
+
+<u><strong>1.2 Equipamiento utilizado</strong></u>
+
+| Denominación | Marca | Modelo | N° Serie |
+| --- | --- | --- | --- |
+| Adquisidor | ELSPEC | Blackbox G4500 | 00-60-35-2D-E8-4F |
+
+Tabla 1.2 – Equipos Utilizados
+
+El equipo presentado en la Tabla 1.2 se utiliza para registrar la **Potencia Neta** inyectada en el punto de 
+interconexión, además de todas las variables eléctricas de interés (tensión, corriente, potencia reactiva y 
+frecuencia). Su certificado de calibración se encuentra disponible en el Anexo 6.1.
+
+Los registros de **Potencia Bruta** y **Estado de Carga (SoC)** de cada inversor son adquiridos mediante el SCADA 
+del parque con una tasa de muestreo de 1 segundo para todas las mediciones. De forma complementaria se 
+cuenta con el registro de potencia reactiva de cada inversor. En el Anexo 6.2 se presentan los registros 
+asociados a cada inversor en cada una de las pruebas realizadas. Cabe destacar que, para las pruebas de 
+mínimo técnico de carga y descarga no se han utilizado los registros mencionados, dado que se presentan 
+incongruencias con respecto a las mediciones de POI. En la sección 4.1y 4.2 se explaya acerca de este hito.
+[Image: Image33]
+
+En cuanto al registro de **Servicios Auxiliares,** son adquiridos mediante el SCADA del parque con una tasa de 
+muestro de 1 segundo para ambos transformadores.
+
+Por lo tanto, la totalidad de valores considerados en la determinación del mínimo técnico para las distintas 
+pruebas realizadas se obtienen de mediciones directas realizadas en la instalación.
+
+---
+
+### 1.3 Definiciones y Nomenclatura
+
+La Figura 1.1 muestra un sistema equivalente genérico de conexión de un sistema de almacenamiento, el 
+cual nos permite identificar y definir los siguientes elementos:
+
+$$
+P_{bruta}
+$$
+AC DC
+4
+MT $11$
+BESS P2
+10
+AT $12$
+P1
+16
+SEN
+2
+AC DC
+6
+ERV P2
+3
+P2
+8 7
+SS.AA.
+ERV
+BESS
+9 5
+
+Figura 1.1 – Sistema equivalente de conexión de BESS
+
+Media tensión 23 kV
+Alta tensión 220 kV
+Extrema Alta tensión 345 kV
+Transformador AT/AT/MT Principal
+Red Colectora Equivalente
+Transformador De bloque Equivalente
+Inversor Equivalente
+Media Tensión 23 kV
+Baja Tensión 0.62 kV
+Parque Fotovoltaico Andes Solar IIA
+BESS Andes Solar IIA
+
+Figura 1.2 – Sistema equivalente de PF Andes Solar IIA BESS
+
+**1.** Generador equivalente BESS
+
+**2.** Generador equivalente ERV (fotovoltaica o eólica)
+
+**3.** Generador equivalente sincrónico
+
+**4.** Sistema colector equivalente BESS: Perdidas del sistema colector del sistema BESS
+
+**5.** Servicios auxiliares BESS: Cargas asociadas con la operación de un BESS
+
+---
+
+**6.** Sistema colector ERV: Pérdidas del sistema colector del sistema ERV.
+
+**7.** Servicios auxiliares ERV.
+
+**8.** Servicios auxiliares Generador síncrono
+
+**9.** SSAA generales
+
+**10.** Transformador de poder de salida de Alta tensión (Perdidas del transformador).
+
+**11.** Barra media tensión
+
+**12.** Barra de alta tensión
+
+**13.** Medido en 1: Potencia bruta del BESS. (generador o ERV)
+
+**14.** P1 potencia Neta de la central medida en el lado de Alta tensión de su transformador de salida.
+
+**15.** P2: Potencia inyectada (absorbida) por el BESS.  o conjunto central generadora, inyectada en su 
+barra de media tensión.
+
+**16.** Punto de conexión: Se define el punto de conexión para un BESS o conjunto central generadora el 
+correspondiente a la barra de alta tensión de sus transformadores de poder.
+[Image: Image33]
+
+---
+
+## 2 Aspectos Normativos
+
+El “**Anexo Técnico:** Determinación de Mínimo Técnico en Unidades Generadoras” establece cómo determinar 
+e informar la potencia activa bruta mínima con la cual una unidad puede operar en forma permanente, segura 
+y estable inyectando energía al sistema. Este mínimo deberá obedecer sólo a restricciones técnicas de 
+operación de la unidad.
+
+La “Guía Técnica DCO N°01-2024: Recomendaciones para la elaboración de los informes de Determinación 
+de los Parámetros Operacionales de Unidades Generadoras Renovables no Convencionales y Sistemas de 
+Almacenamiento de Energía” indica directrices y sugerencias para dar completitud a los ensayos e informes 
+de las pruebas de mínimo técnico. En el caso particular del PFV + BESS, se destaca el capítulo 8.3 mostrado
+a continuación.
+[Image: Image48]
+
+### 2.1 Centrales renovables con capacidad de almacenamiento
+
+En el caso de centrales renovables con capacidad de almacenamiento, que inicien su proceso como una nueva 
+instalación o sea una ampliación de una central existente, se deben realizar las pruebas en terreno al sistema 
+completo de la central y su sistema de almacenamiento operando en conjunto en sus distintos modos de 
+operación:
+
+1. **Modo carga:** Sistema de almacenamiento cargándose desde la central renovable o desde la red.
+
+2. **Modo descarga:** Sistema de almacenamiento inyectando energía al sistema.
+
+3. **Modo Generación Directa:** Planta renovable inyectando energía a la red.
+
+En este caso, el Mínimo Técnico se define como la mínima potencia que la instalación puede sostener de 
+forma continua durante la Cantidad de Horas de Almacenamiento.
+
+Dada la simultaneidad de los Modos de Descarga del sistema de almacenamiento y Generación Directa 
+(Unidad generadora), estos deberán ser considerados en la determinación de los parámetros operacionales 
+mediante la realización de una prueba conjunta.
+
+El periodo de la prueba comprometido para carga y descarga del sistema de almacenamiento corresponderá 
+a lo definido en el proyecto como tiempo de inyección y tiempo de carga. En el caso de ampliación de 
+centrales, para el modo Generación Directa, podrán ser utilizado los ensayos de parámetros previamente 
+establecidos por el Coordinador, incorporando los principales resultados en el informe.
+
+---
+
+Adicionalmente considerando la simultaneidad de estos modos de operación, a efectos de realizar las 
+pruebas, se establecen los siguientes modos operaciones de Centrales Renovables con Capacidad de 
+Almacenamiento:
+
+##### 1. Generación directa (Solo Central Renovable)
+
+Esta prueba consiste en la inyección de potencia mínima del parque, en la barra de alta tensión del 
+transformador elevador, considerando como fuente primaria la generación directa de los paneles 
+fotovoltaicos o aerogeneradores según corresponda en consistencia con lo indicado en las secciones 8.1.
+
+##### 2. Sistema de almacenamiento Modo Descarga y Carga
+
+Se considera mantener una inyección o carga a potencia mínima del sistema de almacenamiento en la barra 
+principal del parque durante las horas de duración del almacenamiento
+
+##### 3. Central renovable + Sistema de almacenamiento en Modo Carga
+
+Esta prueba consiste en la carga del almacenamiento desde la central renovable, a la mínima potencia 
+posible, mientras que la central renovable se encuentre en operación, inyectando el excedente de generación 
+ERV a la red. El período de prueba estará sujeto a las condiciones de las pruebas de la central renovable (ver 
+sección 8.1).
+[Image: Image33]
+
+##### 4. Central renovable + Sistema de almacenamiento en Modo Descarga
+
+Esta prueba consiste en la inyección conjunta en la barra principal de la generación proveniente de la central 
+renovable y del sistema de almacenamiento. En este contexto, se hace necesario conocer la capacidad del 
+parque para un despacho conjunto de Central + Sistema de almacenamiento. El período de prueba estará 
+sujeto a las condiciones de las pruebas de la central renovable (ver secciones 8.1 y 8.2).
+
+Adicionalmente, el informe deberá incluir el parámetro C-Rate del sistema de almacenamiento y la eficiencia 
+de carga y descarga de este. De igual forma, se solicita incluir el Round Trip Efficiency del sistema de 
+almacenamiento para su carga y descarga.
+
+---
+
+## 3 Descripción de la planta
+
+El Parque Fotovoltaico Andes Solar IIA está ubicado a 200 km de la comuna de Antofagasta, en la Región de 
+Antofagasta. Está constituido por 21 inversores fotovoltaicos marca GPTECH, modelo 3MWD3-V620 con 
+una capacidad de generación de 80.0 MW declarada en su punto de interconexión.
+
+La incorporación del BESS al Parque Fotovoltaico Andes Solar IIA considera la instalación de 31 inversores 
+marca GPTECH modelo PCS3MSWD3-V660 de 3.261 MVA de potencia aparente nominal y 660 V de tensión 
+nominal de operación. Cada inversor cuenta con 15 cubículos de baterías, cada uno de los cuales se compone 
+de 2 racks de 7 módulos de baterías cada uno. Los módulos son de marca CATL, modelo M52280-E de 46.6 
+kWh de energía cada uno.
+
+Cada uno de los inversores cuenta con un transformador elevador de relación 0.66 kV / 23 kV (±2 x 2.5%) que 
+permite la inyección de su producción en la red de media tensión de 23 kV. La red colectora del BESS está 
+compuesta por 7 circuitos colectores, en 4 de ellos se interconectan 4 inversores y en los 3 restantes se 
+interconectan 5 inversores. Estos circuitos acometen a dos nuevas salas eléctricas de 23 kV, cada una de las 
+cuales se conecta a un paño disponible (celdas E1 y E11 desde el Switchgear existente) de la barra principal 
+de 23 kV del Parque Fotovoltaico Andes Solar IIA.
+[Image: Image48]
+
+Desde la barra principal de 23 kV del Parque Fotovoltaico sale una línea subterránea de 0.8 km que permite 
+la interconexión de la instalación al SEN a través del enrollado terciario del transformador N°3 de S/E Andes 
+de relación 345/220/23 kV, este enrollado tiene una capacidad nominal de 85 MVA.
+
+El controlador de planta (PPC) del parque fotovoltaico es actualizado para asumir el control conjunto de los 
+inversores asociados al parque fotovoltaico y los correspondientes al nuevo sistema BESS.
+
+### 3.1 Diagrama unilineal
+
+#### 3.1.1 Subestación Andes y barra principal de 23 kV del parque
+
+En la Figura 3.1 se presenta el diagrama unilineal de la S/E Andes. El recuadro **azul** muestra el 
+transformador elevador de tres devanados que permite la interconexión del PF Andes Solar IIA BESS al 
+Sistema Eléctrico Nacional mediante una línea subterránea de 0.8 km.
+
+En la Figura 3.2 se muestra la barra principal de 23 kV del Parque Fotovoltaico Andes Solar IIA. Los 
+recuadros **verdes** muestran las celdas E11 y E1, las cuales se conectan a las nuevas salas eléctricas 
+correspondientes al BESS. En tanto, el recuadro **azul** enmarca las celdas correspondientes al Parque 
+Fotovoltaico. Finalmente, el recuadro **rojo** enmarca el paño E6, correspondiente al punto de interconexión 
+de la instalación y el punto de medición de la Potencia Neta para las pruebas.
+
+---
+
+Figura 3.1 – Diagrama unilineal de S/E Andes
+
+---
+
+| SIMBOLCIGIA |  |  |  |
+| --- | --- | --- | --- |
+| INDICADORES CAPACTIVOS DE PRESENCIA DE TENSION TRANSFORMADOR DE CORRENTEE INTERRIPITOR TERMOMAGNETICO INTERRIPTOR DE POTENCIA |  |  |  |
+| SENSOR DE CORRENTEE |  |  |  |
+| SENSOR DE TENSION |  |  |  |
+| TRANSFORMAOOR DE POTENCIAL |  |  |  |
+| DESCONGECAOOR CON PIESTA A TIERRA |  |  |  |
+| BLOCK DE PRIERA MMG01 |  |  |  |
+| 89E7-T | 89E9-T |  |  |
+| -QZD | -QZD |  |  |
+| CLASE 244V, 1250A | CLASE 244V, 1250A |  |  |
+| 31.5kA - 50 Hz | 31.5kA - 50 Hz |  |  |
+| 52E7 | 52E9 |  |  |
+| CB-QAB | CB-QAB |  |  |
+| CLASE 244V, 1250A | CLASE 244V, 1250A |  |  |
+| 31.5kA - 50 Hz | 31.5kA - 50 Hz |  |  |
+| CE7-1 | CE7-1 |  |  |
+| -BC1.BC72.BC13 | -BC1.BC72.BC13 |  |  |
+| 500-1000/1A | 500-1000/1A |  |  |
+| 50A CL 0.2 | SWA CL 0.2 |  |  |
+| TCE7-2 | TCE7-2 |  |  |
+| BC51.BC52.BC53 | BC51.BC52.BC53 |  |  |
+| 80A/0.150V | 80A/0.150V |  |  |
+| CL 0.5/5P630 | CL 0.5/5P630 |  |  |
+| FRONT IND | FRONT IND |  |  |
+| WEGA 1.2 | WEGA 1.2 |  |  |
+| =E7 | =E8 |  |  |
+| =E9 | =E9 |  |  |
+| 8RF4-T |  | 8RF5-T |  |
+| QZD |  | QZD |  |
+| OAS | CLASE 24WV, 1250A 31.5kA - 50 Hz | CLASE 24WV, 1250A 31.5kA - 50 Hz | CLASE 24WV, 1250A 31.5kA - 50 Hz |
+| SZE4 |  | SZE5 |  |
+| CB-QAB |  | CB-QAB |  |
+| CLASE 24WV, 1250A 31.5kA - 50 Hz | CEF4-1 | CEF5-1 |  |
+| CEF4-1 | CEF4-1 | CEF5-1 |  |
+| BC1.BCT2.BC13 |  | BC1.BC12.BC13 |  |
+| 500-1000/1A |  | 500-1000/1A |  |
+| SVA CL 0.2 |  | SWA CL 0.2 |  |
+| TCE4-2 |  | TCE5-2 |  |
+| BCSI1.BCSI2.BCSI |  | BCSI1.BCSI2.BCSI |  |
+| 80A/0.150V |  | 80A/0.150V |  |
+| CL 0.5/5HzSD |  | CL 0.5/5HzSD |  |
+| -PPV1 |  | -PPV1 |  |
+| N2 |  | N2 |  |
+| NE |  | NE |  |
+| =EG INCOMING |  | =EG INCOMING |  |
+| CEF6 |  | CEF6 |  |
+| CLASE 24WV, 2500A 31.5kA - 50 Hz | 52E6 -QZD |  | 52E6 -QZD |
+| CLASE 24WV, 2500A 31.5kA - 50 Hz | 31.5kA - 50 Hz |  | 31.5kA - 50 Hz |
+| -QAB |  | -QAB |  |
+| CEF6 |  | CEF6 |  |
+| CEF4-1 |  | CEF4-1 |  |
+| CLASE 24WV, 1250A |  | CLASE 24WV, 1250A |  |
+| 31.5kA - 50 Hz |  | 31.5kA - 50 Hz |  |
+| -PPV1 |  | -PPV1 |  |
+| N2 |  | N2 |  |
+| NE |  | NE |  |
+| NE |  | NE |  |
+| =E3 |  | =E3 |  |
+| CEF4 |  | CEF4 |  |
+| FEEDER-1 (C1) |  | FEEDER-3 (C17) |  |
+| =SWITCHGEAR GIS ZX0.2 |  |  |  |
+|  |  |  |  |
+| BFE1-T | BFE2-T |  |  |
+| -QZD | -QZD |  |  |
+| CLASE 24WV, 1250A31.5kA - 50 Hz | 24WV, 1250AKA - 50 Hz |  |  |
+| SZE1 | SZE2 |  |  |
+| CB-QAB | CB-QAB |  |  |
+| CLASE 24WV, 1250A31.5kA - 50 Hz | 24WV, 1250AKA - 50 Hz |  |  |
+| TCE1-1 | TCE2-1 |  |  |
+| -BC11.BCT2.BCT3 | 1.BC12.BCT3 |  |  |
+| 1200/TA SVA CL 0.2 | D-1000/TA A A CL 0.2 |  |  |
+| SPE1 | SPE2 |  |  |
+| TCE1-2 | TCE2-2 |  |  |
+| -BCS1.BCS2.BCS3 | 1.BCS2.BCS3 |  |  |
+| BRIA/0.150V CL 0.5/SH630 | DA/0.150V 0.5/SH630 |  |  |
+| -PPV1 | -PPV1 |  |  |
+| FRONT IND WEGA 1.2 | FRONT IND WEGA 1.2 |  |  |
+| -E1 | =E2 |  |  |
+
+Figura 3.2 - Diagrama unilineal de barra principal de 23 kV del Parque Fotovoltaico Andes Solar IIA
+
+---
+
+#### 3.1.2 BESS Andes Solar IIA
+
+La Figura 3.3 muestra las nuevas barras de 23 kV que permiten la interconexión de los alimentadores del 
+BESS. En tanto, las Figura 3.4 y Figura 3.5 muestran la distribución de los centros de transformación del BESS 
+en los circuitos colectores, se enmarcan en recuadros **verdes** los transformadores de servicios auxiliares. En 
+los bornes de cada equipo inversor se realiza la medición de Potencia Bruta para las pruebas.
+
+SYSTEM DIAGRAM
+
+SYSTEM DIAGRAM
+
+Figura 3.3 – Diagrama unilineal de nuevas barras de 23 kV del BESS
+
+---
+
+Figura 3.4 – Diagrama unilineal de red colectora del BESS (1 de 2)
