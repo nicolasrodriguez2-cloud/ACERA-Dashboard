@@ -180,7 +180,7 @@ def hash_entradas(raiz: Path) -> str:
 # Render HTML
 # ---------------------------------------------------------------------------
 
-SCRIPTS = ("metricas.js", "mapa.js", "app.js")  # orden de inclusión; los ausentes se omiten
+SCRIPTS = ("metricas.js", "ejecutivo.js", "mapa.js", "resumen.js", "app.js")  # orden de inclusión; los ausentes se omiten
 _MARCADOR = re.compile(r"<!--(ESTILOS|AVISO|DATOS|SCRIPTS)-->")
 AVISO_INTERNO = ('<p class="aviso-interno" role="note">Versión con datos internos de BYD — '
                  'los valores marcados «interno» no son públicos</p>')

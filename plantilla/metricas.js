@@ -187,5 +187,5 @@
     return nota;
   }
 
-  return { conciliar, notaCorreccion, filtrar, tarjetas, cobertura, porProveedor, pesoBYD, esBYD, fmt, fmtPct, fmtNum };
+  return { identificado, conciliar, notaCorreccion, filtrar, tarjetas, cobertura, porProveedor, pesoBYD, esBYD, fmt, fmtPct, fmtNum };
 });
