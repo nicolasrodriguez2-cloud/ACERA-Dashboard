@@ -225,7 +225,7 @@ test("humo navegador", async (t) => {
     await pagina.getByRole("button", { name: /Aprobado/ }).click();
     assert.equal(await marcadores(), 9);
     // un filtro de tecnología reduce los marcadores: BESS = ids 2, 3, 5, 8 y 9
-    await pagina.locator('#dona-tecnologia [role=button][aria-label^="BESS"]').dispatchEvent("click");
+    await pagina.locator("#dona-tecnologia .chip-almacenamiento").click();
     assert.equal(await marcadores(), 5);
     await pagina.locator("#quitar-tecnologia").click();
     // sin estados no queda ningún marcador

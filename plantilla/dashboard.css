@@ -271,3 +271,10 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
 @media (forced-colors: active) {
   .chip[aria-pressed="true"] { border-width: 3px; }
 }
+
+.chip-almacenamiento { margin-top: .5rem; padding: .35rem .6rem; border: 1px solid var(--borde, #8884); border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.chip-almacenamiento[aria-pressed="true"] { outline: 2px solid currentColor; }
+.explicacion { margin: .5rem 0 0; padding-left: 1.1rem; }
+.explicacion li { margin: .3rem 0; }
+.tabla-scroll { overflow-x: auto; max-width: 100%; }
+#conciliacion table { font-size: .85rem; }

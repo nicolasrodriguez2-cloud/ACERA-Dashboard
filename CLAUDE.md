@@ -48,7 +48,7 @@ arriba y de su excepción).
 - `src/acera/`: pipeline y herramientas (`red.py` descarga respetuosa, `fragmentos.py`,
   `verificar.py`, `cli.py`); `tests/`: pytest; `plantilla/`: HTML del dashboard.
 - `entrada/`: CSV y boletines que sube la persona dueña; `entrada/links.txt`: links opcionales.
-- `datos/`: `proveedores.csv` (lo que escribe Claude), `byd_interno.csv`, `alias.csv`,
+- `datos/`: `proveedores.csv` (lo que escribe Claude), `byd_interno.csv`, `alias.csv`, `grupos_titular.csv` (sociedades de una misma marca que suman como un grupo de generadoras; solo por nombre),
   `buscar.csv` (proveedores a buscar), `matriz_energia.csv`, `fuentes/` (copias de texto de fuentes
   bloqueadas, tope `tope_copias_mes`). `estado/`: último mes aprobado.
 - `pendientes.json`: lo que hay que investigar (generado). `docs/superpowers/`: diseño y plan.

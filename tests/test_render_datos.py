@@ -56,7 +56,7 @@ def test_forma_general_y_json_roundtrip():
     assert d["proyectos"][0]["bateria"]["valor"] == "CATL"
     assert d["proyectos"][1]["epc"]["valor"] == "Acme"
     assert set(d["proyectos"][0]) == {"id", "nombre", "estado", "tecnologia", "mw", "mw_alm",
-                                      "mwh", "titular", "region", "bateria", "epc", "bop",
+                                      "mwh", "titular", "grupo", "region", "bateria", "epc", "bop",
                                       "mwh_mapa", "corregido", "fuente_url", "tipo_fuente"}
     assert "discrepancias" not in d and "sin_asociar" not in d
     assert json.loads(json.dumps(d, ensure_ascii=False)) == d
@@ -176,7 +176,7 @@ def test_el_json_de_la_pagina_no_lleva_discrepancias_ni_filas_sin_asociar():
         d = armar([fila()], [a, b], con_interno=con_interno)
         assert "discrepancias" not in d and "sin_asociar" not in d
         assert set(d) == {"generado", "con_interno", "estados", "estados_por_defecto",
-                          "proyectos", "matriz"}
+                          "categorias_boletin", "proyectos", "matriz"}
         assert json.loads(json.dumps(d, ensure_ascii=False)) == d
 
 
@@ -457,3 +457,38 @@ def test_render_datos_potencia_sin_generacion_bess_y_sin_potencia():
     assert d["matriz"]["potencia"]["total_mw"] == 40552.0
     assert armar([fila()], matriz={"periodo": "2026-08", "gwh_bess": 1.0, "pct_electricidad": 2.0}
                  )["matriz"]["potencia"] is None
+
+
+# --- grupos de generadoras ---------------------------------------------------------------------
+
+def test_las_sociedades_de_una_misma_marca_comparten_grupo():
+    from acera.generadoras import cargar_reglas
+    reglas = [("Enel", "prefijo", "enel green power")]
+    filas = [fila(2, titular="Enel Green Power del Sur SpA"), fila(3, titular="Enel Green Power Chile S.A."),
+             fila(4, titular="Otra Empresa SpA")]
+    d = armar(filas, reglas_grupo=reglas)
+    assert [p["grupo"] for p in d["proyectos"]] == ["Enel", "Enel", "Otra Empresa SpA"]
+    # la sociedad conserva su razón social
+    assert d["proyectos"][0]["titular"] == "Enel Green Power del Sur SpA"
+    assert callable(cargar_reglas)
+
+
+def test_grupo_de_prefijo_y_contiene(tmp_path):
+    from acera.generadoras import cargar_reglas, grupo_de
+    ruta = tmp_path / "g.csv"
+    ruta.write_text("grupo,modo,patron\nGrenergy,prefijo,gr\nVerano Energy,contiene,verano\n", encoding="utf-8")
+    r = cargar_reglas(ruta)
+    assert grupo_de("GR Huingan SpA", r) == "Grenergy"
+    assert grupo_de("Grupo Rural SpA", r) is None  # "gr" es palabra completa, no prefijo de letras
+    assert grupo_de("Callaqui de Verano SpA", r) == "Verano Energy"
+    assert grupo_de("Inversiones Veranito SpA", r) is None
+    ruta.write_text("grupo,modo,patron\nX,empieza,x\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        cargar_reglas(ruta)
+
+
+def test_el_csv_del_repo_agrupa_las_tres_sociedades_de_enel():
+    from acera.generadoras import cargar_reglas, grupo_de
+    r = cargar_reglas(Path(__file__).resolve().parent.parent / "datos" / "grupos_titular.csv")
+    for t in ("Enel Green Power Chile S.A.", "Enel Green Power del Sur SpA", "Enel Green Power SpA"):
+        assert grupo_de(t, r) == "Enel"
