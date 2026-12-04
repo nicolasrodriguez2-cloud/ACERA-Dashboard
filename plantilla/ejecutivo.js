@@ -49,5 +49,54 @@
     });
   }
 
-  return { ESTADOS, ESTADOS_CARTERA, oportunidades, panorama };
+  const norm = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+  // Cuota por proveedor de baterías (MWh con proveedor identificado). BYD cuenta `mwh_byd ?? mwh`,
+  // igual que el Panel BYD del Detalle. `puesto` por MWh (los empates comparten puesto).
+  function cuota(sel) {
+    const cobertura = M.cobertura(sel, "bateria");
+    const peso = M.pesoBYD(sel);
+    const aprox = new Set();
+    for (const p of sel) {
+      const d = p.bateria;
+      if (M.identificado(d) && (d.tipo === "deducido" || d.tipo === "candidato")) aprox.add(norm(d.valor));
+    }
+    const filas = M.porProveedor(sel, "bateria").map((f) => {
+      const esBYD = norm(f.valor) === "byd";
+      const mwh = esBYD && peso.mwhBYD > 0 ? peso.mwhBYD : f.mwh;
+      return { valor: f.valor, mwh, proyectos: f.proyectos, pct: cobertura.mwhConProveedor > 0 ? mwh / cobertura.mwhConProveedor : null,
+        puesto: 0, empate: false, esBYD, aproximado: aprox.has(norm(f.valor)) };
+    }).sort((a, b) => b.mwh - a.mwh || porNombre(a.valor, b.valor));
+    for (const f of filas) {
+      f.puesto = 1 + filas.filter((o) => o.mwh > f.mwh).length;
+      f.empate = filas.some((o) => o !== f && o.mwh === f.mwh);
+    }
+    const fb = filas.find((f) => f.esBYD);
+    const otro = fb && fb.empate ? filas.find((o) => !o.esBYD && o.mwh === fb.mwh) : null;
+    return { filas, cobertura,
+      byd: { mwh: fb ? fb.mwh : 0, pct: fb ? fb.pct : null, puesto: fb ? fb.puesto : null, empatadoCon: otro ? otro.valor : null } };
+  }
+
+  // Top `n` grupos por MW de generación (el almacenamiento puro no cuenta como generación).
+  function generadorasClave(sel, esAlmacenamiento, n = 5) {
+    const grupos = new Map();
+    for (const p of sel) {
+      if (!positivo(p.mw) || (esAlmacenamiento && esAlmacenamiento(p.tecnologia))) continue;
+      const nombre = p.grupo || p.titular || "(sin titular)";
+      let g = grupos.get(nombre);
+      if (!g) grupos.set(nombre, (g = { grupo: nombre, mw: 0, tec: new Map(), mwhPropio: 0 }));
+      g.mw += p.mw;
+      g.tec.set(p.tecnologia, (g.tec.get(p.tecnologia) || 0) + p.mw);
+    }
+    for (const p of sel) { // MWh de almacenamiento propio del grupo, incluidos sus proyectos BESS
+      const g = grupos.get(p.grupo || p.titular || "(sin titular)");
+      if (g) g.mwhPropio += num(p.mwh);
+    }
+    return [...grupos.values()].sort((a, b) => b.mw - a.mw || porNombre(a.grupo, b.grupo)).slice(0, n)
+      .map((g) => ({ grupo: g.grupo, mw: g.mw, mwhPropio: g.mwhPropio,
+        tecnologias: [...g.tec.entries()].sort((a, b) => b[1] - a[1] || porNombre(a[0], b[0]))
+          .map(([tecnologia, mw]) => ({ tecnologia, mw })) }));
+  }
+
+  return { ESTADOS, ESTADOS_CARTERA, oportunidades, panorama, cuota, generadorasClave };
 });
