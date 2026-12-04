@@ -1,0 +1,48 @@
+grupo,modo,patron
+Enel,prefijo,enel green power
+Enel,prefijo,enel generacion
+Enel,prefijo,enel distribucion
+Enel,prefijo,enel x
+Engie,prefijo,engie
+Colbún,prefijo,colbun
+AES Andes,prefijo,aes
+Acciona,prefijo,acciona
+Statkraft,prefijo,statkraft
+Sonnedix,prefijo,sonnedix
+Pacific Hydro,prefijo,pacific hydro
+Arauco,prefijo,arauco
+Arauco,prefijo,celulosa arauco
+Arauco,prefijo,paneles arauco
+Enlasa,prefijo,enlasa
+Orion Power,prefijo,orion power
+wpd,prefijo,wpd
+OPDE,prefijo,opde
+Solek,prefijo,solek
+Grenergy,prefijo,gr
+Grenergy,prefijo,grenergy
+Verano Energy,contiene,verano
+CVE,prefijo,cve
+PSF,prefijo,psf
+SPH,prefijo,sph
+KSR,prefijo,ksr
+Ibereólica,prefijo,ibereolica
+Windkraft,prefijo,windkraft
+Sybac,prefijo,sybac
+Tedlar,prefijo,tedlar
+CLD,prefijo,cld
+Blue Solar,prefijo,blue solar
+MVC Solar,prefijo,mvc solar
+Libertador Solar,prefijo,libertador solar
+Andina Solar,prefijo,andina solar
+Parsosy,prefijo,parsosy
+Impulso Solar,prefijo,impulso solar
+SAE Volcán,prefijo,sae volcan
+CMS SPV,prefijo,cms
+GPG,prefijo,gpg
+Fontus,prefijo,fontus
+SETF,prefijo,setf
+Farmdo,prefijo,farmdo
+Atlas,prefijo,atlas energia
+Mainstream,contiene,mainstream
+Solarpack,prefijo,solarpack
+EDF,prefijo,edf

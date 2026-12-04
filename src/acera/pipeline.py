@@ -18,6 +18,7 @@ from acera import capacidades, cruces, registro
 from acera.boletin import (actualizar_matriz, actualizar_potencia, ultima_potencia,
                            ultimo_valor)
 from acera.comparar import comparar
+from acera.generadoras import cargar_reglas
 from acera.datos import Dato, asociar_byd, cargar_avisos, resolver
 from acera.entradas import (NOMBRE_CSV, Entradas, ErrorDatos, o_error, preparar, totales)
 from acera.entradas import validar_entrada as _validar_entradas
@@ -114,13 +115,15 @@ def _ensamblar(raiz: Path, ent: Entradas, regs: list[Registro], pares: dict[int,
         lambda: asociar_byd(ruta_byd, regs, ent.alias) if ruta_byd.is_file() else ([], []))
     internos = canonizar_datos(internos, ent.alias)
     con_interno = bool(internos)
+    reglas_grupo = o_error("datos/grupos_titular.csv",
+                           lambda: cargar_reglas(raiz / "datos" / "grupos_titular.csv"))
     todos = ent.publicos + internos
 
     def variante(flag: bool) -> tuple[str, list[dict]]:
         resueltos, discrepancias = resolver(todos, flag)
         datos = construir_datos(
             ent.filas, regs, pares, resueltos, matriz, hoy, flag, config=ent.config,
-            alias=ent.alias, correcciones=aplicadas)
+            alias=ent.alias, correcciones=aplicadas, reglas_grupo=reglas_grupo)
         return render_html(datos, plantilla), discrepancias
 
     try:

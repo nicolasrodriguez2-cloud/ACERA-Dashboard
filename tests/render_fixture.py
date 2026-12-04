@@ -105,6 +105,7 @@ def datos_fixture(con_interno: bool = True, potencia: bool = True, hostil: bool 
         "con_interno": con_interno,
         "estados": ESTADOS,
         "estados_por_defecto": ["En Operación", "En Pruebas"],
+        "categorias_boletin": {"Solar fotovoltaica": "ernc", "Eólica": "ernc", "BESS": "almacenamiento"},
         "proyectos": proyectos,
         "matriz": {"periodo": "2026-08", "gwh": 562.0, "pct": 7.2,
                    "potencia": potencia_fixture(hostil) if potencia else None},

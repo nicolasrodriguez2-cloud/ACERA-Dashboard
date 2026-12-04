@@ -112,6 +112,39 @@
     };
   }
 
+  // --- conciliación del Mapa con el boletín ------------------------------------------------
+  // Suma los proyectos En Operación del Mapa por categoría del boletín (`mapeo`: tecnología ->
+  // clave) y la compara con la potencia instalada del boletín. Lo que el Mapa no lista (térmica,
+  // hidráulica grande) sale con `mapa: null`: no se estima. El almacenamiento compara los MW de
+  // almacenamiento (`mw_alm`) de los proyectos BESS; el acoplado a otras tecnologías va aparte.
+  function conciliar(proyectos, pot, mapeo) {
+    if (!Array.isArray(proyectos) || !pot || !Array.isArray(pot.por_tecnologia) || !mapeo) return null;
+    const suma = {};
+    const acoplado = { mw: 0, mwh: 0, n: 0 };
+    for (const p of proyectos) {
+      if (p.estado !== "En Operación") continue;
+      const c = mapeo[p.tecnologia];
+      if (c) {
+        const s = suma[c] || (suma[c] = { mw: 0, mwAlm: 0, mwh: 0, n: 0 });
+        s.n += 1; s.mw += num(p.mw); s.mwAlm += num(p.mw_alm); s.mwh += num(p.mwh);
+      }
+      if (c !== "almacenamiento" && tieneAlmacenamiento(p)) {
+        acoplado.n += 1; acoplado.mw += num(p.mw_alm); acoplado.mwh += num(p.mwh);
+      }
+    }
+    const filas = pot.por_tecnologia.map((t) => {
+      const s = suma[t.clave];
+      const alm = t.clave === "almacenamiento";
+      const mapa = s ? (alm ? s.mwAlm : s.mw) : null;
+      return {
+        clave: t.clave, nombre: t.nombre, boletin: t.mw, mapa, n: s ? s.n : 0,
+        dif: mapa == null ? null : mapa - t.mw, pct: mapa == null ? null : razon(mapa - t.mw, t.mw),
+        mwhMapa: alm && s ? s.mwh : null, mwhBoletin: alm && positivo(pot.almacenamiento_mwh) ? pot.almacenamiento_mwh : null,
+      };
+    });
+    return { periodo: pot.periodo, filas, acoplado };
+  }
+
   // --- formato (coma decimal, punto de miles) -----------------------------------------------
   function fmtNum(x, decimales = 0) {
     if (typeof x !== "number" || !Number.isFinite(x)) return SIN_DATO;
@@ -154,5 +187,5 @@
     return nota;
   }
 
-  return { notaCorreccion, filtrar, tarjetas, cobertura, porProveedor, pesoBYD, esBYD, fmt, fmtPct, fmtNum };
+  return { conciliar, notaCorreccion, filtrar, tarjetas, cobertura, porProveedor, pesoBYD, esBYD, fmt, fmtPct, fmtNum };
 });

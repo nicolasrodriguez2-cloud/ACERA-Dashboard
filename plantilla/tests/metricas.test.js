@@ -263,3 +263,32 @@ test("inferencia sigue fuera (regresión con deducido presente)", () => {
   assert.equal(c.mwhConProveedor, 0);
   assert.equal(c.mwhDeducido, 0);
 });
+
+test("conciliar compara En Operación del Mapa con el boletín y no inventa lo que el Mapa no lista", () => {
+  const mapeo = { "Solar fotovoltaica": "ernc", "Eólica": "ernc", "Eólica + H2": "ernc_h2", BESS: "almacenamiento" };
+  const pot = { periodo: "2026-10", total_mw: 1000, almacenamiento_mwh: 300, por_tecnologia: [
+    { clave: "termica", nombre: "Térmica", mw: 400, pct: 0.4 },
+    { clave: "ernc", nombre: "ERNC", mw: 205, pct: 0.205 },
+    { clave: "ernc_h2", nombre: "ERNC + H2", mw: 3, pct: 0.003 },
+    { clave: "almacenamiento", nombre: "Almacenamiento", mw: 50, pct: 0.05 }] };
+  const ps = [
+    { estado: "En Operación", tecnologia: "Solar fotovoltaica", mw: 150, mw_alm: 10, mwh: 40 },
+    { estado: "En Operación", tecnologia: "Eólica", mw: 50, mw_alm: 0, mwh: 0 },
+    { estado: "En Operación", tecnologia: "Eólica + H2", mw: 3 },
+    { estado: "En Operación", tecnologia: "BESS", mw: null, mw_alm: 80, mwh: 320 },
+    { estado: "En Pruebas", tecnologia: "Eólica", mw: 999 }, // no entra: el boletín no tiene En Pruebas
+    { estado: "En Operación", tecnologia: "Carbón", mw: 7 }]; // sin categoría: no suma
+  const c = M.conciliar(ps, pot, mapeo);
+  const f = Object.fromEntries(c.filas.map((x) => [x.clave, x]));
+  assert.equal(f.termica.mapa, null);
+  assert.equal(f.termica.dif, null);
+  assert.equal(f.ernc.mapa, 200);
+  assert.equal(f.ernc.dif, -5);
+  cerca(f.ernc.pct, -5 / 205);
+  assert.equal(f.ernc_h2.dif, 0);
+  assert.equal(f.almacenamiento.mapa, 80);
+  assert.equal(f.almacenamiento.mwhMapa, 320);
+  assert.equal(f.almacenamiento.mwhBoletin, 300);
+  assert.deepEqual(c.acoplado, { mw: 10, mwh: 40, n: 1 });
+  assert.equal(M.conciliar(ps, null, mapeo), null);
+});

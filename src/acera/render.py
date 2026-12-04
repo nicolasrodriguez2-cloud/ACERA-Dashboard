@@ -10,6 +10,7 @@ from pathlib import Path
 from acera.datos import CAMPOS, Dato
 from acera.identidad import Registro
 from acera.lectura import Fila
+from acera.generadoras import grupo_de
 from acera.normalizar import Alias, clave_titular, normalizar_region
 
 # ---------------------------------------------------------------------------
@@ -92,7 +93,7 @@ def _matriz_json(matriz: dict | None) -> dict | None:
 def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, str],
                     resueltos: dict[tuple[str, str], Dato], matriz: dict | None, hoy: date,
                     con_interno: bool, *, config: dict, alias: Alias | None = None,
-                    correcciones=()) -> dict:
+                    correcciones=(), reglas_grupo=()) -> dict:
     """Estructura JSON-segura que consume el dashboard; una entrada por fila del CSV.
 
     `pares` es fila -> id (de `asignar_ids`); `regs` se acepta por simetría con esa llamada y
@@ -114,6 +115,7 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
         titular = titulares[clave_titular(alias or Alias({}), f.titular)]
         p = {"id": id_, "nombre": f.nombre, "estado": f.estado, "tecnologia": f.tecnologia,
              "mw": f.mw, "mw_alm": f.mw_alm, "mwh": f.mwh, "titular": titular,
+             "grupo": grupo_de(titular, reglas_grupo) or titular,
              "region": normalizar_region(f.region)}
         c = por_id.get(id_)
         p.update(mwh_mapa=c.mwh_mapa if c else None, corregido=c is not None,
@@ -127,6 +129,7 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
         "con_interno": con_interno,
         "estados": list(config["estados"]),
         "estados_por_defecto": list(config["estados_por_defecto"]),
+        "categorias_boletin": dict(config.get("categorias_boletin", {})),
         "proyectos": proyectos,
         "matriz": _matriz_json(matriz),
     }
