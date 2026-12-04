@@ -672,14 +672,6 @@
     "motivo": "sin_proveedor_grande"
   },
   {
-    "id": "P0885",
-    "nombre": "Parque Fotovoltaico Sidon Solar",
-    "titular": "Sidon Solar SpA",
-    "mwh": 750.0,
-    "region": "Biobío",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
     "id": "P1243",
     "nombre": "Planta Solar La Hornilla",
     "titular": "LA HORNILLA SpA",

@@ -296,10 +296,10 @@ def test_sin_tope_en_la_config_es_error_claro(raiz, archivo, capsys):
     assert copias(raiz) == []
 
 
-def test_el_tope_del_repo_es_30():
+def test_el_tope_del_repo_es_60():
     config = json.loads((Path(__file__).resolve().parent.parent / "config" / "pais.json")
                         .read_text(encoding="utf-8"))
-    assert config["tope_copias_mes"] == 30
+    assert config["tope_copias_mes"] == 60  # subido de 30 por orden de la dueña (2026-12-04)
 
 
 # --- copias_validas --------------------------------------------------------------------------

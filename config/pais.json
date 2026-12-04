@@ -7,7 +7,7 @@
   "tolerancia_cifras": 0.15,
   "dias_revision": 90,
   "tope_busquedas": 600,
-  "tope_copias_mes": 30,
+  "tope_copias_mes": 60,
   "ventana_deducido": 700,
   "palabras_cartera": ["cartera", "portafolio", "portfolio", "proyectos", "projects", "plantas", "parques", "sistemas", "systems", "iniciativas", "sites"],
   "duracion_min": 0.5,

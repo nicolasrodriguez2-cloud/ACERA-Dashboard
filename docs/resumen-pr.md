@@ -34,7 +34,7 @@ _Ninguno._
 
 _Ninguno._
 
-## Proyectos grandes sin proveedor (113)
+## Proyectos grandes sin proveedor (112)
 
 - P0914 Parque fotovoltaico y línea de transmisión Pita Solar · Parque Fotovoltaico Pita Solar SpA · Tarapacá · 924,0 MWh
 - P0899 Parque Fotovoltaico Terrazas · Andes Mainstream SpA · Antofagasta · 907,4 MWh
@@ -56,7 +56,7 @@ _Ninguno._
 - P0728 Parque Fotovoltaico Corinto Solar · Corinto Solar SpA · Atacama · 672,0 MWh
 - P1006 Parque Solar Parral · PARRAL SOLAR SPA · Maule · 650,0 MWh
 - P1019 Parque Solar San Javier · Blue Light Energy SpA · Maule · 640,0 MWh
-- … y 93 más en pendientes.json
+- … y 92 más en pendientes.json
 
 ## Capacidades corregidas (revisar) (8)
 
@@ -154,7 +154,7 @@ _Ninguno._
 
 ## Fuentes archivadas (revisar a mano)
 
-10 fila(s) en 6 fuente(s) tienen copia archivada en `datos/fuentes/`: el texto lo transcribió Claude porque robots.txt bloquea la descarga, y `verificar-datos` compara la cita contra esa copia solo cuando eso ocurre. Abre cada URL y compara la cita a mano.
+11 fila(s) en 7 fuente(s) tienen copia archivada en `datos/fuentes/`: el texto lo transcribió Claude porque robots.txt bloquea la descarga, y `verificar-datos` compara la cita contra esa copia solo cuando eso ocurre. Abre cada URL y compara la cita a mano.
 
 - https://info.fluenceenergy.com/hubfs/Case-Study_How-Energy-Storage-is-Powering_Chiles-Sustainable-Future_CS-012-01-EN.pdf · P0052 Andes IV (bateria), P1052 PFV Andes Solar IIb (bateria), P0083 BESS Bolero (bateria), P0078 BESS Arenales (bateria)
 - https://www.energy-storage.news/engie-chile-commissions-48mw-264mwh-bess-capricornio-in-antofagasta/ · P0084 BESS - Capricornio (bateria)
@@ -162,8 +162,9 @@ _Ninguno._
 - https://www.energy-storage.news/innergex-and-prevalon-add-210mwh-new-capacity-to-existing-chile-bess/ · P0106 BESS II Salvador (bateria), P0107 BESS II San Andrés (bateria)
 - https://www.energy-storage.news/contourglobal-brings-online-231mw-solar-1-3gwh-bess-in-chile/ · P1622 Quillagua BESS 95MW (bateria)
 - https://www.prnewswire.com/news-releases/trina-storage-powers-latin-americas-energy-transition-as-flagship-gwh-scale-project-ships-to-chile-302526370.html · P0060 Arena BESS (bateria)
+- https://www.energy-storage.news/byd-to-supply-first-1-1gwh-of-bess-for-worlds-largest-energy-storage-project-in-chile · P1623 Quillagua II: Parque Fotovoltaico + BESS de 105 MW (bateria)
 
-## Candidatos por orden de la dueña (revisar) (20)
+## Candidatos por orden de la dueña (revisar) (21)
 
 Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y URL de una fuente que nombra al proveedor, pero las reglas mecánicas no la confirman. Cuentan en la cobertura (≈). Abre cada URL; para rechazar una, dilo en el PR.
 
@@ -186,7 +187,8 @@ Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y 
 - P0133 BESS Uribe Solar · bateria Saft · https://www.europapress.es/economia/noticia-elio-instalara-primer-proyecto-baterias-planta-solar-fotovoltaica-uribe-chile-20220609121132.html · «En concreto, el proyecto consiste en un sistema de almacenamiento de energía totalmente integrado de iones de litio de 5 MWh, suministrado por Saft, filial de TotalEnergies, con dos contenedores Intensium Max High Energy, además de sistemas de conversión de energía y transformadores de media tensión.»
 - P0077 BESS Angamos · bateria A123 Systems · https://www.power-eng.com/coal/plant-decommissioning/battery-storage-system-integrated-into-thermal-power-plant-in-chile/ · «A123 Systems (NASDAQ: AONE) supplied the energy storage systems for the project, and the power controls modules were provided by ABB (NYSE: ABB).»
 - P0080 BESS Arica II · epc CJR Renewables · https://www.cjr-renewables.com/en/cjr-renewables-chosen-to-build-arica-ii-bess-project-30-mw168-mwh/ · «CJR Renewables has been selected by Engie to undertake the construction of the Arica BESS (Battery Energy Storage System) project in Chile.»
-- P1623 Quillagua II: Parque Fotovoltaico + BESS de 105 MW · bateria BYD · https://www.ess-news.com/2024/09/12/byd-to-supply-3-gwh-of-battery-storage-for-grenergys-oasis-de-atacama/ · «After signing the supply deal for the first two phases of Oasis de Atacama totalling 1.1 GWh»
+- P1623 Quillagua II: Parque Fotovoltaico + BESS de 105 MW · bateria BYD · https://www.energy-storage.news/byd-to-supply-first-1-1gwh-of-bess-for-worlds-largest-energy-storage-project-in-chile · «Independent power producer (IPP) Grenergy and BYD have signed a strategic agreement for the supply of 1.1GWh of battery energy storage systems (BESS) for the Oasis de Atacama project in the Atacama desert, northern Chile.»
+- P0885 Parque Fotovoltaico Sidon Solar · bateria Huawei · https://www.ess-news.com/2026/10/08/chile-approves-158-mw-solar-project-with-1-3-gwh-bess/ · «Sidon Solar will also include 324 Huawei Luna2000 battery units across a 30,967-square-meter site.»
 
 ## Muestra para auditar
 
@@ -203,4 +205,4 @@ Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y 
 | P0102 BESS Gran Teno | bateria | BYD | prensa | https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ | The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, and Monte Águila. |
 | P0246 CRCA La Pampina | bateria | Sungrow | empresa | https://www.sungrowpower.com/bra/en/ongoing-project | La Pampina - (BESS Dune) The project has a total PCS capacity of 150 MW, a total battery capacity of 700 MWh, uses the PowerTitan 2.0 system. |
 
-113 pendientes por investigar
+112 pendientes por investigar
