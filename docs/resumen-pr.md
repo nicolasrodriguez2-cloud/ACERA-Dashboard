@@ -1,4 +1,4 @@
-# Resumen de la corrida 2026-12-04
+# Resumen de la corrida 2026-12-28
 
 ## Totales
 
@@ -33,7 +33,7 @@ _Ninguno._
 
 _Ninguno._
 
-## Proyectos grandes sin proveedor (114)
+## Proyectos grandes sin proveedor (112)
 
 - P0906 Parque Fotovoltaico Víctor Jara · GR Chañar SpA · Tarapacá · 1.300,0 MWh
 - P0914 Parque fotovoltaico y línea de transmisión Pita Solar · Parque Fotovoltaico Pita Solar SpA · Tarapacá · 924,0 MWh
@@ -45,17 +45,17 @@ _Ninguno._
 - P1721 Sistema de almacenamiento de energía por baterías BESS-Troya · ATLAS DEVELOPMENT CHILE SPA · Atacama · 800,0 MWh
 - P0848 Parque Fotovoltaico Parina Solar · Parina Solar SpA · Antofagasta · 798,7 MWh
 - P0490 Línea de transmisión y Central BESS Mila · BESS HALCON 22 SPA · Atacama · 798,0 MWh
-- P1711 Sistema de almacenamiento de energía BESS y línea de transmisión Melipilla · SUNGROW EL ARROYO SPA · Metropolitana · 780,0 MWh
 - P0794 Parque Fotovoltaico La Chupalla · La Chupalla Solar SpA · Coquimbo · 774,0 MWh
 - P0686 Parque Eólico Wayra · EDF en Chile Holding SpA. · Antofagasta · 750,0 MWh
-- P1707 Sistema de Almacenamiento de Energía (BESS) en Subestación Eléctrica Nueva Pozo Almonte, Ríos de Ondarreta · Rios Nueva Pozo Almonte · Tarapacá · 750,0 MWh
 - P1708 Sistema de Almacenamiento de Energía Bess Paicaví · KSR CUATRO SPA · Metropolitana · 750,0 MWh
 - P1719 Sistema de almacenamiento de energía por baterías BESS El Molino · ATLAS DEVELOPMENT CHILE SPA · Los Lagos · 750,0 MWh
 - P1723 Sistema de Almacenamiento de Energía Remanso · BESS Remanso SpA · O'Higgins · 750,0 MWh
 - P0754 Parque Fotovoltaico El Coipo Solar · Mariquina Solar I SpA · Maule · 720,0 MWh
 - P0728 Parque Fotovoltaico Corinto Solar · Corinto Solar SpA · Atacama · 672,0 MWh
 - P1006 Parque Solar Parral · PARRAL SOLAR SPA · Maule · 650,0 MWh
-- … y 94 más en pendientes.json
+- P1019 Parque Solar San Javier · Blue Light Energy SpA · Maule · 640,0 MWh
+- P0492 Línea de Transmisión y Sistema BESS Cálice · GR Trapananda SpA · Atacama · 630,0 MWh
+- … y 92 más en pendientes.json
 
 ## Capacidades corregidas (revisar) (9)
 
@@ -168,7 +168,7 @@ _Ninguno._
 - https://www.coordinador.cl/wp-content/uploads/2025/02/EE-EN-2024-1670-RB_Minimo_Tecnico_BESS_Piloto_Punta_Sierra.pdf · P1123 Piloto BESS 3MW/6MWh (bateria)
 - https://www.energy-storage.news/sungrow-to-supply-60mw-132mwh-bess-for-chile-pv-plant/ · P0090 BESS de Generación Solar SpA (bateria)
 
-## Candidatos por orden de la dueña (revisar) (42)
+## Candidatos por orden de la dueña (revisar) (43)
 
 Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y URL de una fuente que nombra al proveedor, pero las reglas mecánicas no la confirman. Cuentan en la cobertura (≈). Abre cada URL; para rechazar una, dilo en el PR.
 
@@ -214,20 +214,21 @@ Filas `candidato`: la dueña ordenó en el chat escribirlas; hay cita literal y 
 - P0090 BESS de Generación Solar SpA · bateria Sungrow · https://www.energy-storage.news/sungrow-to-supply-60mw-132mwh-bess-for-chile-pv-plant/ · «Sungrow will supply its liquid-cooled battery energy storage system (BESS) solution, the PowerTitan, for the 72.8MW Maria Elena Solar Park in Antofagasta, Chile.»
 - P0135 BESS Valle del Sol · bateria Sungrow · https://www.cjr-renewables.com/en/bess-valle-del-sol/ · «Project details Client ENEL Area Civil Works + Electrical Works Location María Elena, Antofagasta, Chile, Chile Implementation time 317 days Installed Power 185,8 MW / 657,5 MWh MW What have we done : Main contractor for Civil and Electrical Engineering works, including: Construction of 147 foundations for battery units; 21 foundations for the transformation center; 42 foundations for SSAA (Auxiliary Services); Installation of 147 Sungrow batteries; Electrical infrastructure and grid connection;»
 - P0135 BESS Valle del Sol · epc CJR Renewables · https://www.cjr-renewables.com/en/bess-valle-del-sol/ · «Project details Client ENEL Area Civil Works + Electrical Works Location María Elena, Antofagasta, Chile, Chile Implementation time 317 days Installed Power 185,8 MW / 657,5 MWh MW What have we done : Main contractor for Civil and Electrical Engineering works, including: Construction of 147 foundations for battery units; 21 foundations for the transformation center; 42 foundations for SSAA (Auxiliary Services); Installation of 147 Sungrow batteries; Electrical infrastructure and grid connection;»
+- P0120 BESS Parque Fotovoltaico Desierto de Atacama · bateria XYZ Storage · https://www.youtube.com/watch?v=dSZiKOFCbPA · «Video de YouTube que muestra, según la dueña, que los BESS de Desierto de Atacama son de XYZ Storage»
 
 ## Muestra para auditar
 
 | Proyecto | Campo | Valor | Tipo de fuente | URL | Cita |
 |---|---|---|---|---|---|
+| P0098 BESS Elena Fase I | bateria | BYD | candidato | https://grenergy.eu/en-uk/grenergy-signs-its-largest-battery-purchase-agreement-with-byd-energy-storage-for-3-5gwh/ | BYD Energy Storage will supply Grenergy with a total of 6,240 units of its MC Cube-T model—equivalent to 624 containers—that will be used to develop the storage system for the Elena plant |
+| P0136 BESS Willka | bateria | Jinko (módulos BESS SUNTERA) | inferencia | https://www.coordinador.cl/wp-content/uploads/2026/11/NUP_4674_Informe_MTec_v2.0.pdf | Dato aportado por Nicolás (tabla del 2026-12-21): Informe de mínimo técnico: 15 inversores Power Electronics FP4203MH2 y baterías Jinko SUNTERA |
+| P0125 BESS San Andrés | bateria | Mitsubishi Power | empresa | https://www.innergex.com/en/sites/san-andres-bess | The San Andrés battery project features Mitsubishi Power's Emerald storage solution. |
+| P0077 BESS Angamos | bateria | A123 Systems | candidato | https://www.power-eng.com/coal/plant-decommissioning/battery-storage-system-integrated-into-thermal-power-plant-in-chile/ | A123 Systems (NASDAQ: AONE) supplied the energy storage systems for the project, and the power controls modules were provided by ABB (NYSE: ABB). |
+| P0114 BESS Luz del Norte | bateria | Trina Storage | candidato | https://www.trinasolar.com/en-glb/newsroom202601220619/ | In Chile, Trina Storage is partnering with T-Power on the Luz del Norte energy storage project in Copiapó, Atacama Region. |
 | P0099 BESS Estela | bateria | Sungrow | prensa | https://www.power-technology.com/news/zelestra-sungrow-1gwh-bess-project-chile/ | The collaboration is set to enhance the Aurora hybrid project in Tarapacá, Chile, with Sungrow providing its advanced PowerTitan 2.0 liquid-cooled BESS and MV power conversion units. |
-| P0093 BESS Diego de Almagro Sur | bateria | Wärtsilä | candidato | https://www.diarioestrategia.cl/texto-diario/mostrar/3327223/colbun-sella-acuerdo-gigante-finlandia-almacenamiento-energia-planta-solar | La empresa Colbún selló un acuerdo por almacenamiento de energía con Wärtsilä, grupo tecnológico finés. Esta alianza permitirá que Colbún implemente un sistema de almacenamiento de energía con baterías de 8 MW / 32 MWh, avanzando así en el desarrollo de su cartera |
-| P0087 BESS Cochrane | bateria | GS Yuasa | candidato | https://www.gs-yuasa.com/en/newsrelease/article.php?ucode=gs170314395128_350 | GS Yuasa Corporation (Tokyo Stock Exchange: 6674; “GS Yuasa”) announced today that its lithium-ion storage battery system was delivered to the Cochrane coal-fired power plant\*1 in Chile and its installation was completed in January 2017. |
-| P0106 BESS II Salvador | bateria | Prevalon Energy | candidato | https://www.energy-storage.news/innergex-and-prevalon-add-210mwh-new-capacity-to-existing-chile-bess/ | A representative for Mitsubishi Power spinoff Prevalon Energy confirmed to \_Energy-Storage.News\_ that the company is still involved with this project and the 20MW/100MWh Salvador II BESS |
+| P0083 BESS Bolero | epc | CJR Renewables | candidato | https://www.cjr-renewables.com/en/milestone-achieved-690-battery-modules-installed-at-bess-bolero-pv-plant/ | CJR Renewables has successfully completed the installation of 690 battery modules at the BESS Bolero PV Plant, a project selected by AES Andes, a subsidiary of AES Corporation. |
 | P0102 BESS Gran Teno | bateria | BYD | prensa | https://www.ess-news.com/2026/03/30/grenergy-locks-in-2-6-gwh-of-byds-mc-cube-t-batteries-for-its-central-oasis-platform-in-chile/ | The deal covers 468 batteries of BYD’s MC Cube T model, which will be deployed across phases I, II, III, and IV of Central Oasis: Gran Teno, Planchón, Tamango, and Monte Águila. |
-| P0246 CRCA La Pampina | bateria | Sungrow | empresa | https://www.sungrowpower.com/bra/en/ongoing-project | La Pampina - (BESS Dune) The project has a total PCS capacity of 150 MW, a total battery capacity of 700 MWh, uses the PowerTitan 2.0 system. |
-| P0471 Librillo BESS | bateria | Sungrow | prensa | https://www.energias-renovables.com/almacenamiento/sungrow-y-sonnedix-impulsan-uno-de-los-20260528 | Las compañías Sungrow y Sonnedix han firmado un acuerdo para el suministro de un sistema de almacenamiento energético de 643,8 MWh destinado al proyecto Sonnedix Librillo BESS, en Chile, una de las mayores iniciativas standalone de baterías anunciadas recientemente en el país. |
-| P0103 BESS Granja Solar | bateria | Clou Electronics | prensa | https://www.ess-news.com/2024/08/27/transelec-clou-electronics-copec-to-build-420-mwh-battery-storage-project-in-chile/ | Transelec, Chile’s largest electricity transmission company, has announced the purchase of the battery storage and conversion equipment from Chinese company Clou Electronics for a large-scale project it is developing with Chilean petroleum company Copec at the Granja Solar photovoltaic park. |
-| P0113 BESS Los Loros | bateria | Huawei | candidato | https://www.coordinador.cl/novedades/coordinador-electrico-engie-y-huawei-realizan-primer-piloto-en-terreno-de-ensayos-de-la-tecnologia-grid-forming-en-bess-los-loros-2/ | Las pruebas se realizaron sobre el Power Block N°1 del sistema de almacenamiento (BESS) Los Loros de Engie en la Región de Atacama, cuyos equipos de conversión de potencia fueron suministrados por Huawei y habilitados para operar en modo Grid Forming mediante una actualización de firmware. |
-| P0092 BESS del Desierto | bateria | Sungrow | empresa | https://www.sungrowpower.com/en/newsdetail/880mwh-sungrow-powers-atlas-renewable-energy-in-latam-s-largest-standalone-energy-storage-plant | Sungrow, the global leading PV inverter and energy storage system provider, has recently inked an agreement with Atlas Renewable Energy,the largest and fastest growing independently-owned renewables power producer in Latin America, to exclusively utilize Sungrow’s liquid cooling storage system, PowerTitan, for the 200MW/880MWh BESS del Desierto project. |
+| P0080 BESS Arica II | epc | CJR Renewables | candidato | https://www.cjr-renewables.com/en/cjr-renewables-chosen-to-build-arica-ii-bess-project-30-mw168-mwh/ | CJR Renewables has been selected by Engie to undertake the construction of the Arica BESS (Battery Energy Storage System) project in Chile. |
+| P0107 BESS II San Andrés | bateria | Prevalon Energy | prensa | https://www.energy-storage.news/innergex-and-prevalon-add-210mwh-new-capacity-to-existing-chile-bess/ | Independent power producer (IPP) Innergex and system integrator Prevalon Energy have energised the San Andrés II battery energy storage system (BESS) in Chile. |
 
-114 pendientes por investigar
+112 pendientes por investigar

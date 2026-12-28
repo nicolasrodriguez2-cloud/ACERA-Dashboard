@@ -80,14 +80,6 @@
     "motivo": "sin_proveedor_grande"
   },
   {
-    "id": "P1711",
-    "nombre": "Sistema de almacenamiento de energía BESS y línea de transmisión Melipilla",
-    "titular": "SUNGROW EL ARROYO SPA",
-    "mwh": 780.0,
-    "region": "Metropolitana",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
     "id": "P0794",
     "nombre": "Parque Fotovoltaico La Chupalla",
     "titular": "La Chupalla Solar SpA",
@@ -101,14 +93,6 @@
     "titular": "EDF en Chile Holding SpA.",
     "mwh": 750.0,
     "region": "Antofagasta",
-    "motivo": "sin_proveedor_grande"
-  },
-  {
-    "id": "P1707",
-    "nombre": "Sistema de Almacenamiento de Energía (BESS) en Subestación Eléctrica Nueva Pozo Almonte, Ríos de Ondarreta",
-    "titular": "Rios Nueva Pozo Almonte",
-    "mwh": 750.0,
-    "region": "Tarapacá",
     "motivo": "sin_proveedor_grande"
   },
   {
