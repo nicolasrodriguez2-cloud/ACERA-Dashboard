@@ -27,6 +27,7 @@
     busqueda: "",
     limite: POR_PAGINA,
     constructora: "epc",
+    estadosAlm: new Set(["En Operación"]), // estados propios del desglose de almacenamiento
   };
 
   // --- utilidades DOM ---------------------------------------------------------------------
@@ -396,13 +397,26 @@
       ...nota.map((t) => el("p", { class: "nota", text: t }))));
   }
 
-  // Almacenamiento por tecnología asociada: mismo total que las tarjetas (estados marcados,
-  // sin el filtro de tecnología). Solo es una vista: no se suma a la capacidad instalada.
-  function dibujarDesgloseAlmacenamiento(base) {
+  // Almacenamiento por tecnología asociada, con sus propios estados (por defecto solo En Operación,
+  // como la capacidad instalada de ACERA). Solo es una vista: no se suma a la capacidad instalada.
+  function dibujarDesgloseAlmacenamiento() {
     const cont = vaciar($("desglose-almacenamiento"));
-    if (sinEstados()) { cont.append(mensaje("Sin estados seleccionados.")); return; }
+    const chips = el("div", { class: "chips", role: "group", "aria-label": "Estados incluidos en el desglose" });
+    for (const e of datos.estados) {
+      const b = el("button", { type: "button", class: "chip", "data-clave": "estado-alm:" + e,
+        "aria-pressed": estado.estadosAlm.has(e) ? "true" : "false", text: e });
+      b.addEventListener("click", () => {
+        if (estado.estadosAlm.has(e)) estado.estadosAlm.delete(e); else estado.estadosAlm.add(e);
+        render();
+      });
+      chips.append(b);
+    }
+    cont.append(chips);
+    if (!estado.estadosAlm.size) { cont.append(mensaje("Elige al menos un estado.")); return; }
+    const base = M.filtrar(proyectos, { estados: [...estado.estadosAlm] });
     const d = M.desgloseAlmacenamiento(base, CATEGORIAS);
-    if (!d.filas.length) { cont.append(mensaje("La selección no tiene almacenamiento.")); return; }
+    const lista = [...estado.estadosAlm].sort((x, y) => datos.estados.indexOf(x) - datos.estados.indexOf(y)).join(" + ");
+    if (!d.filas.length) { cont.append(mensaje(`No hay almacenamiento en ${lista}.`)); return; }
     const maxMw = Math.max(...d.filas.map((f) => f.mw), 1);
     cont.append(el("ul", { class: "regiones-lista" }, ...d.filas.map((f) => el("li", {},
       el("span", { text: f.standAlone ? "Stand-alone (BESS)" : `Con ${f.nombre}` }),
@@ -413,7 +427,18 @@
     cont.append(el("div", { class: "tabla-scroll" }, el("table", {}, el("caption", { class: "sr-only", text: "Almacenamiento por tecnología asociada" }),
       el("thead", {}, el("tr", {}, ...["Asociado a", "Proyectos", "MW", "% MW", "MWh", "% MWh"].map((h, i) => el("th", { scope: "col", class: i ? "num" : null, text: h })))),
       el("tbody", {}, ...filas.map((f, k) => el("tr", { class: k === filas.length - 1 ? "fila-total" : null }, ...f.map((v, i) => el(i ? "td" : "th", { class: i ? "num" : null, scope: i ? null : "row", text: v }))))))));
-    cont.append(el("p", { class: "nota", text: "MW = potencia de almacenamiento (mw_alm) y MWh = energía de cada proyecto del Mapa, en los estados marcados. Este total coincide con las tarjetas de arriba y es independiente del bloque de capacidad instalada de ACERA." }));
+    const nota = [`Estados incluidos: ${lista}. Por defecto solo En Operación, igual que la capacidad instalada de ACERA. MW = potencia de almacenamiento y MWh = energía de cada proyecto del Mapa. No depende de los filtros de arriba.`];
+    const pot = datos.matriz && datos.matriz.potencia;
+    const bol = pot && pot.por_tecnologia && pot.por_tecnologia.find((t) => t.clave === "almacenamiento");
+    const sa = d.filas.find((f) => f.standAlone);
+    if (bol && positivo(bol.mw)) {
+      const soloOperacion = estado.estadosAlm.size === 1 && estado.estadosAlm.has("En Operación");
+      nota.push(`Boletín ACERA de ${periodoLegible(pot.periodo)} (Tabla 3, solo stand-alone en operación): ${fmt0(bol.mw)} MW` +
+        (positivo(pot.almacenamiento_mwh) ? ` / ${fmt0(pot.almacenamiento_mwh)} MWh` : "") + "." +
+        (soloOperacion ? ` Stand-alone En Operación en el Mapa: ${fmt0(sa ? sa.mw : 0)} MW / ${fmt0(sa ? sa.mwh : 0)} MWh; son fuentes distintas y se muestran tal cual.` : ""));
+    }
+    nota.push("Es una vista del almacenamiento del Mapa: no se suma de nuevo a la capacidad instalada de ACERA.");
+    cont.append(...nota.map((t) => el("p", { class: "nota", text: t })));
   }
 
   function dibujarGeneradoras(sel) {
@@ -771,7 +796,7 @@
     dibujarEstados();
     dibujarTarjetas(sel);
     dibujarDonaTecnologia(seleccionBase());
-    dibujarDesgloseAlmacenamiento(seleccionBase());
+    dibujarDesgloseAlmacenamiento();
     dibujarGeneradoras(sel);
     dibujarProveedores(sel);
     dibujarEpc(sel);

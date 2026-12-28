@@ -279,6 +279,7 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
 .tabla-scroll { overflow-x: auto; max-width: 100%; }
 #conciliacion table { font-size: .85rem; }
 #desglose-almacenamiento table { font-size: .85rem; width: 100%; }
+#desglose-almacenamiento .chips { margin-bottom: .6rem; }
 #desglose-almacenamiento .regiones-lista { margin-bottom: .75rem; }
 #desglose-almacenamiento .regiones-lista li { grid-template-columns: 11em minmax(40px, 1fr) 6.5em; }
 #desglose-almacenamiento .fila-total th, #desglose-almacenamiento .fila-total td { font-weight: 600; border-top: 1px solid var(--borde); }
