@@ -285,6 +285,14 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
 .explicacion li { margin: .3rem 0; }
 .tabla-scroll { overflow-x: auto; max-width: 100%; }
 #conciliacion table { font-size: .85rem; }
+#desglose-almacenamiento table { font-size: .85rem; width: 100%; }
+#desglose-almacenamiento .regiones-lista { margin-bottom: .75rem; }
+#desglose-almacenamiento .regiones-lista li { grid-template-columns: 11em minmax(40px, 1fr) 6.5em; }
+#desglose-almacenamiento .fila-total th, #desglose-almacenamiento .fila-total td { font-weight: 600; border-top: 1px solid var(--borde); }
+@media (max-width: 760px) { #desglose-almacenamiento .regiones-lista li { grid-template-columns: 8.5em minmax(24px, 1fr) 5.8em; } }
+#desglose-almacenamiento td, #desglose-almacenamiento th.num { white-space: nowrap; }
+#desglose-almacenamiento th[scope="row"] { text-align: left; }
+.tarjeta-grafico:has(#desglose-almacenamiento) { align-self: start; }
 
 </style>
 </head>
@@ -324,6 +332,11 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
         <div id="dona-tecnologia" class="dona-con-leyenda"></div>
         <div id="explicacion-tecnologia"></div>
         <div id="conciliacion"></div>
+      </section>
+      <section class="tarjeta-grafico" aria-labelledby="t-desglose-alm">
+        <h2 id="t-desglose-alm">Almacenamiento (BESS) por tecnología asociada</h2>
+        <p class="ayuda">Desglose del almacenamiento del Mapa ACERA según esté solo (stand-alone) o junto a una planta solar, eólica, etc. Es el mismo almacenamiento de las tarjetas: no se suma de nuevo a la capacidad instalada de ACERA.</p>
+        <div id="desglose-almacenamiento"></div>
       </section>
       <section class="tarjeta-grafico" aria-labelledby="t-generadoras">
         <h2 id="t-generadoras">Generadoras por capacidad</h2>
@@ -550,6 +563,29 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
     return { periodo: pot.periodo, filas, acoplado };
   }
 
+  // --- desglose del almacenamiento por tecnología asociada ------------------------------------
+  // Agrupa los proyectos con almacenamiento (MW o MWh) según la tecnología a la que están
+  // asociados: los de categoría "almacenamiento" (BESS) son stand-alone y el resto va con su
+  // planta (solar, eólica, ...). El total es exactamente `mwAlm`/`mwhAlm` de `tarjetas(sel)`:
+  // es una vista del mismo almacenamiento, no una cifra nueva, y no se suma a la capacidad
+  // instalada. Primero el stand-alone, luego el resto por MW descendente.
+  function desgloseAlmacenamiento(sel, mapeo) {
+    const grupos = new Map();
+    const total = { n: 0, mw: 0, mwh: 0 };
+    for (const p of sel) {
+      if (!tieneAlmacenamiento(p)) continue;
+      const standAlone = !!mapeo && mapeo[p.tecnologia] === "almacenamiento";
+      const clave = standAlone ? "stand-alone" : p.tecnologia;
+      const g = grupos.get(clave) || { clave, nombre: standAlone ? "Stand-alone" : p.tecnologia, standAlone, n: 0, mw: 0, mwh: 0 };
+      g.n += 1; g.mw += num(p.mw_alm); g.mwh += num(p.mwh);
+      grupos.set(clave, g);
+      total.n += 1; total.mw += num(p.mw_alm); total.mwh += num(p.mwh);
+    }
+    const filas = [...grupos.values()].sort((a, b) => (b.standAlone - a.standAlone) || b.mw - a.mw || a.nombre.localeCompare(b.nombre, "es"))
+      .map((g) => ({ ...g, pctMw: razon(g.mw, total.mw), pctMwh: razon(g.mwh, total.mwh) }));
+    return { filas, total };
+  }
+
   // --- formato (coma decimal, punto de miles) -----------------------------------------------
   function fmtNum(x, decimales = 0) {
     if (typeof x !== "number" || !Number.isFinite(x)) return SIN_DATO;
@@ -592,7 +628,7 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
     return nota;
   }
 
-  return { conciliar, notaCorreccion, filtrar, tarjetas, cobertura, porProveedor, pesoBYD, esBYD, fmt, fmtPct, fmtNum };
+  return { conciliar, desgloseAlmacenamiento, notaCorreccion, filtrar, tarjetas, cobertura, porProveedor, pesoBYD, esBYD, fmt, fmtPct, fmtNum };
 });
 
 </script>
@@ -1213,6 +1249,26 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
       ...nota.map((t) => el("p", { class: "nota", text: t }))));
   }
 
+  // Almacenamiento por tecnología asociada: mismo total que las tarjetas (estados marcados,
+  // sin el filtro de tecnología). Solo es una vista: no se suma a la capacidad instalada.
+  function dibujarDesgloseAlmacenamiento(base) {
+    const cont = vaciar($("desglose-almacenamiento"));
+    if (sinEstados()) { cont.append(mensaje("Sin estados seleccionados.")); return; }
+    const d = M.desgloseAlmacenamiento(base, CATEGORIAS);
+    if (!d.filas.length) { cont.append(mensaje("La selección no tiene almacenamiento.")); return; }
+    const maxMw = Math.max(...d.filas.map((f) => f.mw), 1);
+    cont.append(el("ul", { class: "regiones-lista" }, ...d.filas.map((f) => el("li", {},
+      el("span", { text: f.standAlone ? "Stand-alone (BESS)" : `Con ${f.nombre}` }),
+      el("span", { class: "barra", "aria-hidden": "true" }, el("i", { style: `width:${(100 * f.mw / maxMw).toFixed(1)}%` })),
+      el("span", { class: "cifra", text: `${fmt0(f.mw)} MW` })))));
+    const filas = d.filas.map((f) => [f.standAlone ? "Stand-alone (BESS)" : `Con ${f.nombre}`, fmt0(f.n), fmt0(f.mw), M.fmtPct(f.pctMw), fmt0(f.mwh), M.fmtPct(f.pctMwh)]);
+    filas.push(["Total almacenamiento", fmt0(d.total.n), fmt0(d.total.mw), M.fmtPct(d.total.mw ? 1 : null), fmt0(d.total.mwh), M.fmtPct(d.total.mwh ? 1 : null)]);
+    cont.append(el("div", { class: "tabla-scroll" }, el("table", {}, el("caption", { class: "sr-only", text: "Almacenamiento por tecnología asociada" }),
+      el("thead", {}, el("tr", {}, ...["Asociado a", "Proyectos", "MW", "% MW", "MWh", "% MWh"].map((h, i) => el("th", { scope: "col", class: i ? "num" : null, text: h })))),
+      el("tbody", {}, ...filas.map((f, k) => el("tr", { class: k === filas.length - 1 ? "fila-total" : null }, ...f.map((v, i) => el(i ? "td" : "th", { class: i ? "num" : null, scope: i ? null : "row", text: v }))))))));
+    cont.append(el("p", { class: "nota", text: "MW = potencia de almacenamiento (mw_alm) y MWh = energía de cada proyecto del Mapa, en los estados marcados. Este total coincide con las tarjetas de arriba y es independiente del bloque de capacidad instalada de ACERA." }));
+  }
+
   function dibujarGeneradoras(sel) {
     const cont = vaciar($("generadoras"));
     const porGrupo = new Map();
@@ -1568,6 +1624,7 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
     dibujarEstados();
     dibujarTarjetas(sel);
     dibujarDonaTecnologia(seleccionBase());
+    dibujarDesgloseAlmacenamiento(seleccionBase());
     dibujarGeneradoras(sel);
     dibujarProveedores(sel);
     dibujarEpc(sel);

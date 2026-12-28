@@ -396,6 +396,26 @@
       ...nota.map((t) => el("p", { class: "nota", text: t }))));
   }
 
+  // Almacenamiento por tecnología asociada: mismo total que las tarjetas (estados marcados,
+  // sin el filtro de tecnología). Solo es una vista: no se suma a la capacidad instalada.
+  function dibujarDesgloseAlmacenamiento(base) {
+    const cont = vaciar($("desglose-almacenamiento"));
+    if (sinEstados()) { cont.append(mensaje("Sin estados seleccionados.")); return; }
+    const d = M.desgloseAlmacenamiento(base, CATEGORIAS);
+    if (!d.filas.length) { cont.append(mensaje("La selección no tiene almacenamiento.")); return; }
+    const maxMw = Math.max(...d.filas.map((f) => f.mw), 1);
+    cont.append(el("ul", { class: "regiones-lista" }, ...d.filas.map((f) => el("li", {},
+      el("span", { text: f.standAlone ? "Stand-alone (BESS)" : `Con ${f.nombre}` }),
+      el("span", { class: "barra", "aria-hidden": "true" }, el("i", { style: `width:${(100 * f.mw / maxMw).toFixed(1)}%` })),
+      el("span", { class: "cifra", text: `${fmt0(f.mw)} MW` })))));
+    const filas = d.filas.map((f) => [f.standAlone ? "Stand-alone (BESS)" : `Con ${f.nombre}`, fmt0(f.n), fmt0(f.mw), M.fmtPct(f.pctMw), fmt0(f.mwh), M.fmtPct(f.pctMwh)]);
+    filas.push(["Total almacenamiento", fmt0(d.total.n), fmt0(d.total.mw), M.fmtPct(d.total.mw ? 1 : null), fmt0(d.total.mwh), M.fmtPct(d.total.mwh ? 1 : null)]);
+    cont.append(el("div", { class: "tabla-scroll" }, el("table", {}, el("caption", { class: "sr-only", text: "Almacenamiento por tecnología asociada" }),
+      el("thead", {}, el("tr", {}, ...["Asociado a", "Proyectos", "MW", "% MW", "MWh", "% MWh"].map((h, i) => el("th", { scope: "col", class: i ? "num" : null, text: h })))),
+      el("tbody", {}, ...filas.map((f, k) => el("tr", { class: k === filas.length - 1 ? "fila-total" : null }, ...f.map((v, i) => el(i ? "td" : "th", { class: i ? "num" : null, scope: i ? null : "row", text: v }))))))));
+    cont.append(el("p", { class: "nota", text: "MW = potencia de almacenamiento (mw_alm) y MWh = energía de cada proyecto del Mapa, en los estados marcados. Este total coincide con las tarjetas de arriba y es independiente del bloque de capacidad instalada de ACERA." }));
+  }
+
   function dibujarGeneradoras(sel) {
     const cont = vaciar($("generadoras"));
     const porGrupo = new Map();
@@ -751,6 +771,7 @@
     dibujarEstados();
     dibujarTarjetas(sel);
     dibujarDonaTecnologia(seleccionBase());
+    dibujarDesgloseAlmacenamiento(seleccionBase());
     dibujarGeneradoras(sel);
     dibujarProveedores(sel);
     dibujarEpc(sel);

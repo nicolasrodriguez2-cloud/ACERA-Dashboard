@@ -145,6 +145,29 @@
     return { periodo: pot.periodo, filas, acoplado };
   }
 
+  // --- desglose del almacenamiento por tecnología asociada ------------------------------------
+  // Agrupa los proyectos con almacenamiento (MW o MWh) según la tecnología a la que están
+  // asociados: los de categoría "almacenamiento" (BESS) son stand-alone y el resto va con su
+  // planta (solar, eólica, ...). El total es exactamente `mwAlm`/`mwhAlm` de `tarjetas(sel)`:
+  // es una vista del mismo almacenamiento, no una cifra nueva, y no se suma a la capacidad
+  // instalada. Primero el stand-alone, luego el resto por MW descendente.
+  function desgloseAlmacenamiento(sel, mapeo) {
+    const grupos = new Map();
+    const total = { n: 0, mw: 0, mwh: 0 };
+    for (const p of sel) {
+      if (!tieneAlmacenamiento(p)) continue;
+      const standAlone = !!mapeo && mapeo[p.tecnologia] === "almacenamiento";
+      const clave = standAlone ? "stand-alone" : p.tecnologia;
+      const g = grupos.get(clave) || { clave, nombre: standAlone ? "Stand-alone" : p.tecnologia, standAlone, n: 0, mw: 0, mwh: 0 };
+      g.n += 1; g.mw += num(p.mw_alm); g.mwh += num(p.mwh);
+      grupos.set(clave, g);
+      total.n += 1; total.mw += num(p.mw_alm); total.mwh += num(p.mwh);
+    }
+    const filas = [...grupos.values()].sort((a, b) => (b.standAlone - a.standAlone) || b.mw - a.mw || a.nombre.localeCompare(b.nombre, "es"))
+      .map((g) => ({ ...g, pctMw: razon(g.mw, total.mw), pctMwh: razon(g.mwh, total.mwh) }));
+    return { filas, total };
+  }
+
   // --- formato (coma decimal, punto de miles) -----------------------------------------------
   function fmtNum(x, decimales = 0) {
     if (typeof x !== "number" || !Number.isFinite(x)) return SIN_DATO;
@@ -187,5 +210,5 @@
     return nota;
   }
 
-  return { conciliar, notaCorreccion, filtrar, tarjetas, cobertura, porProveedor, pesoBYD, esBYD, fmt, fmtPct, fmtNum };
+  return { conciliar, desgloseAlmacenamiento, notaCorreccion, filtrar, tarjetas, cobertura, porProveedor, pesoBYD, esBYD, fmt, fmtPct, fmtNum };
 });

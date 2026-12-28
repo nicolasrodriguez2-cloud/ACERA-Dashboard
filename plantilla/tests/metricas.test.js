@@ -292,3 +292,22 @@ test("conciliar compara En Operación del Mapa con el boletín y no inventa lo q
   assert.deepEqual(c.acoplado, { mw: 10, mwh: 40, n: 1 });
   assert.equal(M.conciliar(ps, null, mapeo), null);
 });
+
+test("desgloseAlmacenamiento separa stand-alone del asociado y calza con las tarjetas", () => {
+  const mapeo = { BESS: "almacenamiento", "Solar fotovoltaica": "ernc", "Eólica": "ernc" };
+  const ps = [
+    { tecnologia: "BESS", mw: null, mw_alm: 80, mwh: 320 },
+    { tecnologia: "BESS", mw: null, mw_alm: 20, mwh: 0 },
+    { tecnologia: "Solar fotovoltaica", mw: 150, mw_alm: 10, mwh: 40 },
+    { tecnologia: "Solar fotovoltaica", mw: 90, mw_alm: 0, mwh: 0 }, // sin almacenamiento: no entra
+    { tecnologia: "Eólica", mw: 50, mw_alm: 30, mwh: 60 }];
+  const d = M.desgloseAlmacenamiento(ps, mapeo);
+  assert.deepEqual(d.filas.map((f) => [f.nombre, f.n, f.mw, f.mwh]),
+    [["Stand-alone", 2, 100, 320], ["Eólica", 1, 30, 60], ["Solar fotovoltaica", 1, 10, 40]]);
+  assert.deepEqual(d.total, { n: 4, mw: 140, mwh: 420 });
+  const t = M.tarjetas(ps);
+  assert.equal(d.total.mw, t.mwAlm);
+  assert.equal(d.total.mwh, t.mwhAlm);
+  cerca(d.filas[0].pctMw, 100 / 140);
+  assert.deepEqual(M.desgloseAlmacenamiento([], mapeo), { filas: [], total: { n: 0, mw: 0, mwh: 0 } });
+});
