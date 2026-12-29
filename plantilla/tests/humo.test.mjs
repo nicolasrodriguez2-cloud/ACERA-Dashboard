@@ -78,12 +78,16 @@ test("humo navegador", async (t) => {
       assert.match(graf, /Aparte: almacenamiento stand-alone\. 758 MW \/ 3\.438 MWh/);
       const filas = await pagina.locator("#capacidad-grafico .cap-nombre").allInnerTexts();
       assert.deepEqual(filas, ["Solar fotovoltaica", "Térmica", "Hidráulica", "Eólica", "Otras ERNC"]);
+      // el desglose en tabla está plegado y se abre a pedido
+      assert.equal(await pagina.locator("#capacidad-tabla details").evaluate((d) => d.open), false);
+      assert.equal(await pagina.locator("#capacidad-grafico svg.dona path").count(), 5);
+      await pagina.locator("#capacidad-tabla summary").click();
       const tabla = await pagina.locator("#capacidad-tabla").innerText();
       assert.match(tabla, /Total general\s+40\.552/);
       // clic en Hidráulica: detalle embalse/pasada; volver restaura el total
       await pagina.locator('[data-clave="cap:hidraulica"]').click();
       const det = await pagina.locator("#capacidad-grafico").innerText();
-      assert.match(det, /Embalse/); assert.match(det, /Pasada/); assert.match(det, /60 MW \/ 249 MWh de BESS/);
+      assert.match(det, /Embalse/); assert.match(det, /Pasada/); assert.equal(await pagina.locator("#capacidad-grafico svg.dona path").count(), 2); assert.match(det, /60 MW \/ 249 MWh de BESS/);
       assert.equal(await pagina.evaluate(() => document.activeElement.getAttribute("data-clave")), "cap:volver");
       await pagina.locator('[data-clave="cap:volver"]').click();
       assert.equal(await pagina.evaluate(() => document.activeElement.getAttribute("data-clave")), "cap:hidraulica");
@@ -120,6 +124,7 @@ test("humo navegador", async (t) => {
   await t.test("un nombre de tecnología hostil no inyecta HTML en la capacidad", async () => {
     const { pagina, errores, dialogos } = await abrir(navegador, generar(dir, "--potencia-hostil"));
     assert.equal(await pagina.locator("#t-capacidad").locator("..").locator("img").count(), 0);
+    await pagina.locator("#capacidad-tabla summary").click();
     assert.ok((await pagina.locator("#capacidad-tabla").innerText()).includes("<img src=x onerror=window.__hostil=1>"));
     assert.equal(await pagina.evaluate(() => window.__hostil), undefined);
     assert.deepEqual(errores, []);

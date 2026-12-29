@@ -138,8 +138,9 @@
   }
 
   // segmentos: [{nombre, valor, color, alPulsar?, atenuado?, rotuloValor}]
-  function dona(segmentos, { titulo, centroValor, centroRotulo }) {
-    const T = 184, c = T / 2, r1 = 88, r0 = 60;
+  // Con `torta: true` dibuja un gráfico de torta (sin hueco ni texto central) de lado `lado`.
+  function dona(segmentos, { titulo, centroValor, centroRotulo, torta, lado }) {
+    const T = lado || 184, c = T / 2, r1 = T / 2 - (torta ? 4 : 4), r0 = torta ? 0 : Math.round(r1 * 0.68);
     const s = svg("svg", { class: "dona", width: T, height: T, viewBox: `0 0 ${T} ${T}`, role: "group", "aria-label": titulo });
     const total = segmentos.reduce((a, g) => a + g.valor, 0);
     let a = 0;
@@ -149,7 +150,8 @@
       const partes = frac > 0.999 ? [[a, a + Math.PI], [a + Math.PI, a + 2 * Math.PI]] : [[a, a + frac * 2 * Math.PI]];
       const grupo = svg("g", { class: "marca" });
       for (const [i, f] of partes) grupo.append(svg("path", { d: arco(c, c, r0, r1, i, f), fill: g.color, class: g.atenuado ? "atenuado" : null }));
-      const rotulo = `${g.nombre}: ${g.rotuloValor} (${M.fmtPct(frac)})`;
+      const pctSeg = g.pct != null ? g.pct : frac; // pct explícito: porcentaje sobre otro total (p. ej. el del boletín)
+      const rotulo = `${g.nombre}: ${g.rotuloValor} (${M.fmtPct(pctSeg)})`;
       if (g.alPulsar) {
         grupo.setAttribute("tabindex", "0");
         if (g.clave) grupo.setAttribute("data-clave", g.clave);
@@ -161,12 +163,14 @@
           if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.alPulsar(); }
         });
       }
-      conTooltip(grupo, `${g.rotuloValor} · ${M.fmtPct(frac)}`, g.nombre);
+      conTooltip(grupo, `${g.rotuloValor} · ${M.fmtPct(pctSeg)}`, g.nombre);
       s.append(grupo);
       a += frac * 2 * Math.PI;
     }
-    s.append(svg("text", { x: c, y: c + 4, "text-anchor": "middle", class: "centro-valor", text: centroValor }));
-    s.append(svg("text", { x: c, y: c + 22, "text-anchor": "middle", class: "centro-rotulo", text: centroRotulo }));
+    if (!torta) {
+      s.append(svg("text", { x: c, y: c + 4, "text-anchor": "middle", class: "centro-valor", text: centroValor }));
+      s.append(svg("text", { x: c, y: c + 22, "text-anchor": "middle", class: "centro-rotulo", text: centroRotulo }));
+    }
     return s;
   }
 
@@ -623,17 +627,20 @@
     return b ? `incluye ${fmt0(b.mw)} MW / ${fmt0(b.mwh)} MWh de BESS` : null;
   }
 
-  function filaBarra(nombre, mw, pct, ancho, color, nota, extra) {
-    const pista = el("span", { class: "cap-pista", "aria-hidden": "true" }, el("span", { class: "cap-barra" }));
-    pista.firstChild.style.width = Math.max(0, Math.min(1, ancho)) * 100 + "%";
-    pista.firstChild.style.background = color;
-    const cont = el("span", { class: "cap-contenido" },
+  // Fila de la leyenda: muestra de color, nombre, cifra y, si hay detalle, «Ver detalle ›».
+  function filaLeyendaCap(nombre, mw, pct, color, nota, conDetalle) {
+    const m = el("span", { class: "muestra", "aria-hidden": "true" });
+    m.style.background = color;
+    const cont = el("span", { class: "cap-contenido" }, m,
       el("span", { class: "cap-nombre", text: nombre }),
-      el("span", { class: "cap-cifra", text: `${fmt0(mw)} MW · ${M.fmtPct(pct)}` }),
-      pista);
+      el("span", { class: "cap-cifra", text: `${fmt0(mw)} MW · ${M.fmtPct(pct)}` }));
     if (nota) cont.append(el("span", { class: "cap-nota", text: nota }));
-    if (extra) cont.append(extra);
-    return cont;
+    if (conDetalle === null) return [cont, null]; // vista de detalle: sin «Ver detalle»
+    return [cont, el("span", { class: "cap-mas" + (conDetalle ? "" : " cap-espacio"), "aria-hidden": "true", text: "Ver detalle ›" })];
+  }
+
+  function tortaCap(segs, titulo) {
+    return el("div", { class: "cap-torta" }, dona(segs, { titulo, torta: true, lado: 220 }));
   }
 
   function dibujarCapacidadGrafico(cont, pot, cap) {
@@ -642,38 +649,43 @@
       estado.capacidad = null;
       cont.append(el("p", { class: "cap-total" }, el("strong", { text: `${M.fmtNum(pot.total_mw / 1000, 1)} GW` }),
         ` de capacidad instalada (${fmt0(pot.total_mw)} MW)`));
-      const max = Math.max(...cap.categorias.map((c) => c.mw));
+      const color = (c) => COLORES_CAP[c.clave] || "var(--otros)";
+      const abrir = (c) => (c.detalle.length ? () => abrirCapacidad(c.clave) : null);
+      cont.append(tortaCap(cap.categorias.map((c) => ({
+        clave: "cap-torta:" + c.clave, nombre: c.nombre, valor: c.mw, pct: c.pct, color: color(c),
+        rotuloValor: fmt0(c.mw) + " MW", alPulsar: abrir(c) })), "Capacidad instalada por tecnología, MW"));
       const lista = el("ul", { class: "cap-lista" });
       for (const c of cap.categorias) {
-        const nota = notaBess(c.bess);
-        const color = COLORES_CAP[c.clave] || "var(--otros)";
-        const cuerpo = filaBarra(c.nombre, c.mw, c.pct, c.mw / max, color, nota);
+        const [cuerpo, mas] = filaLeyendaCap(c.nombre, c.mw, c.pct, color(c), notaBess(c.bess), c.detalle.length > 0);
         if (c.detalle.length) {
           const b = el("button", { type: "button", class: "cap-fila cap-boton", "data-clave": "cap:" + c.clave,
-            "aria-label": `${c.nombre}, ${fmt0(c.mw)} MW, ${M.fmtPct(c.pct)}. Ver detalle` }, cuerpo,
-            el("span", { class: "cap-mas", "aria-hidden": "true", text: "Ver detalle ›" }));
+            "aria-label": `${c.nombre}, ${fmt0(c.mw)} MW, ${M.fmtPct(c.pct)}. Ver detalle` }, cuerpo, mas);
           b.addEventListener("click", () => abrirCapacidad(c.clave));
           lista.append(el("li", {}, b));
         } else {
-          lista.append(el("li", {}, el("div", { class: "cap-fila" }, cuerpo, el("span", { class: "cap-mas cap-espacio", "aria-hidden": "true", text: "Ver detalle ›" }))));
+          lista.append(el("li", {}, el("div", { class: "cap-fila" }, cuerpo, mas)));
         }
       }
       cont.append(lista);
       const sa = cap.standalone;
       cont.append(el("p", { class: "cap-aparte" }, el("strong", { text: "Aparte: almacenamiento stand-alone. " }),
         `${fmt0(sa.mw)} MW${positivo(sa.mwh) ? ` / ${fmt0(sa.mwh)} MWh` : ""} · ${M.fmtPct(sa.pct)} del total. `
-        + "No es una categoría de generación."));
+        + "No es una categoría de generación y no está en la torta."));
       return;
     }
     const volver = el("button", { type: "button", class: "cap-volver", "data-clave": "cap:volver", text: "‹ Todas las tecnologías" });
     volver.addEventListener("click", cerrarCapacidad);
     cont.append(volver,
       el("p", { class: "cap-total" }, el("strong", { text: abierta.nombre }), ` ${fmt0(abierta.mw)} MW · ${M.fmtPct(abierta.pct)} del total`));
-    const max = Math.max(...abierta.detalle.map((d) => d.mw));
     const color = COLORES_CAP[abierta.clave] || "var(--otros)";
-    cont.append(el("ul", { class: "cap-lista" }, ...abierta.detalle.map((d) =>
-      el("li", {}, el("div", { class: "cap-fila" },
-        filaBarra(d.nombre, d.mw, abierta.mw ? d.mw / abierta.mw : null, max ? d.mw / max : 0, color))))));
+    // tonos de la misma familia: se atenúa la opacidad de cada porción
+    const colores = abierta.detalle.map((_, i) => `color-mix(in srgb, ${color} ${Math.max(35, 100 - i * 14)}%, var(--superficie))`);
+    cont.append(tortaCap(abierta.detalle.map((d, i) => ({ nombre: d.nombre, valor: d.mw, color: colores[i], rotuloValor: fmt0(d.mw) + " MW" })),
+      `${abierta.nombre}: detalle por tipo, MW`));
+    cont.append(el("ul", { class: "cap-lista" }, ...abierta.detalle.map((d, i) => {
+      const [cuerpo, mas] = filaLeyendaCap(d.nombre, d.mw, abierta.mw ? d.mw / abierta.mw : null, colores[i], null, null);
+      return el("li", {}, el("div", { class: "cap-fila" }, cuerpo, mas));
+    })));
     cont.append(el("p", { class: "nota", text: "Los porcentajes de esta vista son sobre la categoría." }));
     const nb = notaBess(abierta.bess);
     if (nb) cont.append(el("p", { class: "cap-aparte", text: `Esta categoría ${nb}; ya está contado en sus MW.` }));
@@ -693,10 +705,11 @@
     filas.push(fila("cap-cat cap-aparte-fila", ["Almacenamiento stand-alone (aparte)", fmt0(sa.mw), M.fmtPct(sa.pct)],
       positivo(sa.mwh) ? `${fmt0(sa.mw)} MW / ${fmt0(sa.mwh)} MWh` : `${fmt0(sa.mw)} MW`));
     filas.push(fila("cap-total-fila", ["Total general", fmt0(pot.total_mw), "100,0 %"], ""));
-    cont.append(el("table", { class: "tabla-capacidad" }, el("caption", { class: "sr-only", text: "Capacidad instalada por tecnología, Tabla 3 del boletín ACERA" }),
+    const tabla = (el("table", { class: "tabla-capacidad" }, el("caption", { class: "sr-only", text: "Capacidad instalada por tecnología, Tabla 3 del boletín ACERA" }),
       el("thead", {}, el("tr", {}, ...["Tecnología", "MW", "% del total", "BESS incluido (MW / MWh)"].map((h, i) =>
         el("th", { scope: "col", class: i === 1 || i === 2 ? "num" : null, text: h })))),
       el("tbody", {}, ...filas)));
+    cont.append(el("details", { class: "ver-datos cap-desglose" }, el("summary", { text: "Ver desglose completo (tabla)" }), el("div", { class: "tabla-scroll" }, tabla)));
   }
 
   function dibujarCapacidad() {

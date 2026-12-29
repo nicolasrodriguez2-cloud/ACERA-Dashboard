@@ -323,3 +323,12 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
 .tabla-capacidad { min-width: 440px; }
 .tabla-capacidad td, .tabla-capacidad .num { white-space: nowrap; }
 .tabla-capacidad .cap-t-nombre { white-space: normal; }
+.capacidad-grafico { max-width: 560px; }
+.cap-torta { display: flex; justify-content: center; margin: 4px 0 12px; }
+.cap-torta .dona { overflow: visible; }
+.cap-contenido .muestra { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+.cap-contenido { grid-template-columns: auto 1fr auto; align-items: center; }
+.cap-contenido .cap-nota { grid-column: 2 / -1; }
+.cap-desglose { margin-top: 14px; }
+.cap-desglose summary { cursor: pointer; color: var(--acento); }
+@media (min-width: 521px) { .cap-cifra { white-space: nowrap; } }
