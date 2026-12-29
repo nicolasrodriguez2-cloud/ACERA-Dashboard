@@ -71,9 +71,13 @@ def _potencia_json(p: dict | None) -> dict | None:
     if not p or not p.get("mw_total"):
         return None
     total = p["mw_total"]
-    return {"periodo": p["periodo"], "total_mw": total, "almacenamiento_mwh": p.get("mwh_almacenamiento"),
-            "por_tecnologia": [{"clave": c, "nombre": n, "mw": p["mw"][c], "pct": p["mw"][c] / total}
-                               for c, n in NOMBRES_POTENCIA.items()]}
+    salida = {"periodo": p["periodo"], "total_mw": total, "almacenamiento_mwh": p.get("mwh_almacenamiento"),
+              "por_tecnologia": [{"clave": c, "nombre": n, "mw": p["mw"][c], "pct": p["mw"][c] / total}
+                                 for c, n in NOMBRES_POTENCIA.items()]}
+    aso = p.get("almacenamiento_asociado")
+    if aso:  # baterías dentro de Solar, Eólica e Hidráulica (Tabla 3 del boletín)
+        salida["almacenamiento_asociado"] = {k: {"mw": v[0], "mwh": v[1]} for k, v in aso.items()}
+    return salida
 
 
 def _matriz_json(matriz: dict | None) -> dict | None:

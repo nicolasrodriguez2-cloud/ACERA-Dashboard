@@ -1835,7 +1835,7 @@ def test_procesar_arma_la_potencia_instalada_desde_los_boletines(raiz, correr, m
     monkeypatch.setattr(boletin, "_pdf_a_texto", lambda ruta: texto)
     codigo, _, _ = correr(raiz, "procesar")
     assert codigo == 0
-    assert leer(raiz, "datos/matriz_potencia.csv").splitlines()[-1] == "2026-10,11993.0,20941.0,6857.0,3.0,758.0,40552.0,3438.0"
+    assert leer(raiz, "datos/matriz_potencia.csv").splitlines()[-1] == "2026-10,11993.0,20941.0,6857.0,3.0,758.0,40552.0,3438.0,73.0,145.0,2782.0,13370.0,60.0,249.0,3672.0,17202.0"
     matriz = datos_html(raiz)["matriz"]
     assert matriz["potencia"]["total_mw"] == 40552.0 and matriz["potencia"]["periodo"] == "2026-10"
     assert datos_html(raiz, "dashboard_sin_interno.html")["matriz"]["potencia"]["total_mw"] == 40552.0

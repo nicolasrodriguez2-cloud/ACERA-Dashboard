@@ -492,3 +492,12 @@ def test_el_csv_del_repo_agrupa_las_tres_sociedades_de_enel():
     r = cargar_reglas(Path(__file__).resolve().parent.parent / "datos" / "grupos_titular.csv")
     for t in ("Enel Green Power Chile S.A.", "Enel Green Power del Sur SpA", "Enel Green Power SpA"):
         assert grupo_de(t, r) == "Enel"
+
+
+def test_potencia_json_incluye_almacenamiento_asociado():
+    from acera.render import _potencia_json
+    p = dict(POTENCIA, almacenamiento_asociado={"solar": [2782.0, 13370.0], "total": [3672.0, 17202.0]})
+    j = _potencia_json(p)
+    assert j["almacenamiento_asociado"] == {"solar": {"mw": 2782.0, "mwh": 13370.0},
+                                            "total": {"mw": 3672.0, "mwh": 17202.0}}
+    assert "almacenamiento_asociado" not in _potencia_json(POTENCIA)

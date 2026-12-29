@@ -397,10 +397,78 @@
       ...nota.map((t) => el("p", { class: "nota", text: t }))));
   }
 
-  // Almacenamiento por tecnología asociada, con sus propios estados (por defecto solo En Operación,
-  // como la capacidad instalada de ACERA). Solo es una vista: no se suma a la capacidad instalada.
+  // Almacenamiento (BESS) por tecnología asociada. Con el boletín (Tabla 3) la dona muestra lo
+  // instalado: stand-alone + baterías dentro de solar, eólica e hidráulica. Sin esas cifras cae a
+  // los proyectos del Mapa. Es una vista: no se suma de nuevo a la capacidad instalada.
+  const COL_SA = () => colorTecnologia.get(Object.keys(CATEGORIAS).find(esAlmacenamiento) || "BESS") || "var(--acento)";
+  const COLORES_ASOC = { solar: "var(--s4)", eolica: "var(--s1)", hidraulica: "var(--s7)" };
+
+  function donaBess(cont, filas, total, titulo) {
+    const segs = filas.map((f) => ({ nombre: f.nombre, valor: f.mw, color: f.color, rotuloValor: `${fmt0(f.mw)} MW` }));
+    cont.append(el("div", { class: "dona-con-leyenda" },
+      dona(segs, { titulo, centroValor: fmt0(total), centroRotulo: "MW de BESS" }),
+      leyendaDona(filas.map((f) => ({ nombre: f.nombre, color: f.color,
+        cifra: `${fmt0(f.mw)} MW · ${f.mwh != null ? fmt0(f.mwh) + " MWh · " : ""}${M.fmtPct(total ? f.mw / total : null)}` })))));
+  }
+
+  function filasBoletinBess(pot) {
+    const aso = pot && pot.almacenamiento_asociado;
+    const sa = pot && pot.por_tecnologia && pot.por_tecnologia.find((t) => t.clave === "almacenamiento");
+    if (!aso || !sa || !positivo(sa.mw)) return null;
+    const filas = [{ clave: "sa", nombre: "Stand-alone", mw: sa.mw, mwh: positivo(pot.almacenamiento_mwh) ? pot.almacenamiento_mwh : null, color: COL_SA() }];
+    for (const [k, nombre] of [["solar", "Con solar"], ["eolica", "Con eólica"], ["hidraulica", "Con hidráulica"]]) {
+      if (aso[k] && positivo(aso[k].mw)) filas.push({ clave: k, nombre, mw: aso[k].mw, mwh: aso[k].mwh, color: COLORES_ASOC[k] });
+    }
+    const suma = filas.reduce((a, f) => a + f.mw, 0);
+    return { filas, total: aso.total && positivo(aso.total.mw) ? aso.total.mw : suma, totalMwh: aso.total && positivo(aso.total.mwh) ? aso.total.mwh : null, suma };
+  }
+
+  // MW del Mapa (En Operación) por grupo del boletín, para compararlo con la Tabla 3.
+  function mapaPorGrupo() {
+    const d = M.desgloseAlmacenamiento(M.filtrar(proyectos, { estados: ["En Operación"] }), CATEGORIAS);
+    const g = { sa: 0, solar: 0, eolica: 0, hidraulica: 0, otras: 0 };
+    for (const f of d.filas) {
+      const k = f.standAlone ? "sa" : /solar|fotovolt/i.test(f.nombre) ? "solar" : /e[oó]lic/i.test(f.nombre) ? "eolica" : /hidr/i.test(f.nombre) ? "hidraulica" : "otras";
+      g[k] += f.mw;
+    }
+    return { g, total: d.total.mw };
+  }
+
   function dibujarDesgloseAlmacenamiento() {
     const cont = vaciar($("desglose-almacenamiento"));
+    const pot = datos.matriz && datos.matriz.potencia;
+    const bol = filasBoletinBess(pot);
+    const ayuda = $("ayuda-desglose");
+    if (bol) {
+      ayuda.textContent = `Baterías instaladas según la Tabla 3 del boletín ACERA (${periodoLegible(pot.periodo)}).`;
+      const asoc = bol.total - bol.filas[0].mw;
+      cont.append(el("p", { class: "alm-titular" }, el("strong", { text: `${fmt0(bol.total)} MW` }),
+        bol.totalMwh ? ` / ${fmt0(bol.totalMwh)} MWh de BESS instalado` : " de BESS instalado"));
+      cont.append(el("p", { class: "alm-sub", text: `${M.fmtPct(bol.total ? asoc / bol.total : null)} va dentro de solar, eólica e hidráulica; solo ${M.fmtPct(bol.total ? bol.filas[0].mw / bol.total : null)} es stand-alone.` }));
+      donaBess(cont, bol.filas, bol.total, "Almacenamiento (BESS) instalado por tecnología asociada, MW");
+      const m = mapaPorGrupo();
+      const dif = m.total - bol.total;
+      cont.append(el("p", { class: "nota", text: `Mapa ACERA (En Operación): ${fmt0(m.total)} MW, ${dif < 0 ? "" : "+"}${fmt0(dif)} MW frente al boletín. Son fuentes distintas.` }));
+      const fila = (nombre, b, mp) => [nombre, fmt0(b), mp == null ? SIN : fmt0(mp), mp == null ? SIN : (mp - b > 0 ? "+" : "") + fmt0(mp - b)];
+      const filas = bol.filas.map((f) => fila(f.nombre, f.mw, m.g[f.clave]));
+      filas.push(fila("Total", bol.total, m.total));
+      cont.append(el("details", { class: "ver-datos" }, el("summary", { text: "Boletín vs Mapa, por tecnología (MW)" }),
+        el("table", {}, el("caption", { class: "sr-only", text: "Almacenamiento: boletín frente al Mapa" }),
+          el("thead", {}, el("tr", {}, ...["Asociado a", "Boletín", "Mapa", "Dif."].map((h, i) => el("th", { scope: "col", class: i ? "num" : null, text: h })))),
+          el("tbody", {}, ...filas.map((f) => el("tr", {}, ...f.map((v, i) => el(i ? "td" : "th", { class: i ? "num" : null, scope: i ? null : "row", text: v }))))))));
+      const det = el("details", { class: "ver-datos" }, el("summary", { text: "Ver el Mapa por estado (incluye proyectos futuros)" }));
+      const sub = el("div", { id: "desglose-mapa" });
+      det.append(sub);
+      cont.append(det);
+      dibujarDesgloseMapa(sub);
+      return;
+    }
+    ayuda.textContent = "Baterías del Mapa ACERA según estén solas o dentro de una planta solar, eólica, etc.";
+    dibujarDesgloseMapa(cont);
+  }
+
+  // Vista del Mapa con estados propios (por defecto solo En Operación).
+  function dibujarDesgloseMapa(cont) {
     const chips = el("div", { class: "chips", role: "group", "aria-label": "Estados incluidos en el desglose" });
     for (const e of datos.estados) {
       const b = el("button", { type: "button", class: "chip", "data-clave": "estado-alm:" + e,
@@ -413,60 +481,17 @@
     }
     cont.append(chips);
     if (!estado.estadosAlm.size) { cont.append(mensaje("Elige al menos un estado.")); return; }
-    const base = M.filtrar(proyectos, { estados: [...estado.estadosAlm] });
-    const d = M.desgloseAlmacenamiento(base, CATEGORIAS);
+    const d = M.desgloseAlmacenamiento(M.filtrar(proyectos, { estados: [...estado.estadosAlm] }), CATEGORIAS);
     const lista = [...estado.estadosAlm].sort((x, y) => datos.estados.indexOf(x) - datos.estados.indexOf(y)).join(" + ");
     if (!d.filas.length) { cont.append(mensaje(`No hay almacenamiento en ${lista}.`)); return; }
-    const sa0 = d.filas.find((f) => f.standAlone);
-    const asocMw = d.total.mw - (sa0 ? sa0.mw : 0), asocMwh = d.filas.filter((f) => !f.standAlone).reduce((a, f) => a + f.mwh, 0);
-    const nombreAlm = Object.keys(CATEGORIAS).find(esAlmacenamiento) || "BESS";
-    const colSA = colorTecnologia.get(nombreAlm) || "var(--acento)";
-        const nAsoc = d.filas.filter((f) => !f.standAlone).reduce((a, f) => a + f.n, 0);
-    const pctAsoc = (d.total.mw > 0 ? asocMw / d.total.mw : 0);
-    // 1) Mensaje ejecutivo: cuánto del BESS va dentro de otras tecnologías.
-    cont.append(el("p", { class: "alm-titular" },
-      el("strong", { text: M.fmtPct(pctAsoc) }),
-      ` de los MW de almacenamiento no son stand-alone: están dentro de plantas solares, eólicas u otras (${fmt0(asocMw)} de ${fmt0(d.total.mw)} MW).`));
-    // 2) Barra apilada stand-alone vs asociado.
-    const mitad = (nom, mw, mwh, n, col) => el("div", { class: "alm-bloque" },
-      el("span", { class: "alm-bloque-nombre" }, ...(col ? [(() => { const m = el("span", { class: "muestra", "aria-hidden": "true" }); m.style.background = col; return m; })()] : []), nom),
-      el("span", { class: "alm-bloque-cifra", text: `${fmt0(mw)} MW` }),
-      el("span", { class: "alm-bloque-sub", text: `${fmt0(mwh)} MWh · ${fmt0(n)} proy.` }));
-    cont.append(el("div", { class: "alm-bloques" },
-      mitad("Stand-alone", sa0 ? sa0.mw : 0, sa0 ? sa0.mwh : 0, sa0 ? sa0.n : 0, colSA),
-      mitad("Dentro de otra tecnología", asocMw, asocMwh, nAsoc, null)));
-    // 3) Gráfico solo de BESS: dona por tecnología asociada (MW).
-    const colorDe = (f) => f.standAlone ? colSA : (tieneColorPropio(colorTecnologia, f.nombre) ? colorTecnologia.get(f.nombre) : "var(--otros)");
-    const nomDe = (f) => f.standAlone ? "Stand-alone (BESS)" : `Con ${f.nombre}`;
-    const propias = d.filas.filter((f) => f.standAlone || tieneColorPropio(colorTecnologia, f.nombre));
-    const otras = d.filas.filter((f) => !propias.includes(f));
-    const segs = propias.map((f) => ({ nombre: nomDe(f), valor: f.mw, color: colorDe(f), rotuloValor: `${fmt0(f.mw)} MW` }));
-    const vOtras = otras.reduce((a, f) => a + f.mw, 0);
-    if (vOtras > 0) segs.push({ nombre: "Con otras tecnologías", valor: vOtras, color: "var(--otros)", rotuloValor: `${fmt0(vOtras)} MW` });
-    const leyenda = d.filas.map((f) => ({ nombre: nomDe(f), color: colorDe(f), cifra: `${fmt0(f.mw)} MW · ${fmt0(f.mwh)} MWh · ${M.fmtPct(f.pctMw)}` }));
-    const pista = el("div", { class: "alm-apilada", role: "img", "aria-label": `Stand-alone ${M.fmtPct(1 - pctAsoc)}; dentro de otra tecnología ${M.fmtPct(pctAsoc)} de los MW` });
-    for (const g of segs) { const t = el("span", { title: `${g.nombre}: ${g.rotuloValor}` }); t.style.width = (100 * g.valor / d.total.mw).toFixed(2) + "%"; t.style.background = g.color; pista.append(t); }
-    cont.append(pista);
-    cont.append(el("div", { class: "dona-con-leyenda" },
-      dona(segs, { titulo: "Almacenamiento (BESS) por tecnología asociada, MW", centroValor: fmt0(d.total.mw), centroRotulo: "MW de BESS" }),
-      leyendaDona(leyenda)));
-    const filas = d.filas.map((f) => [f.standAlone ? "Stand-alone (BESS)" : `Con ${f.nombre}`, fmt0(f.n), fmt0(f.mw), M.fmtPct(f.pctMw), fmt0(f.mwh), M.fmtPct(f.pctMwh)]);
-    filas.push(["Total almacenamiento", fmt0(d.total.n), fmt0(d.total.mw), M.fmtPct(d.total.mw ? 1 : null), fmt0(d.total.mwh), M.fmtPct(d.total.mwh ? 1 : null)]);
-    cont.append(el("details", { class: "ver-datos" }, el("summary", { text: "Ver datos en tabla" }), el("div", { class: "tabla-scroll" }, el("table", {}, el("caption", { class: "sr-only", text: "Almacenamiento por tecnología asociada" }),
-      el("thead", {}, el("tr", {}, ...["Asociado a", "Proyectos", "MW", "% MW", "MWh", "% MWh"].map((h, i) => el("th", { scope: "col", class: i ? "num" : null, text: h })))),
-      el("tbody", {}, ...filas.map((f, k) => el("tr", { class: k === filas.length - 1 ? "fila-total" : null }, ...f.map((v, i) => el(i ? "td" : "th", { class: i ? "num" : null, scope: i ? null : "row", text: v })))))))));
-    const nota = [`Estados incluidos: ${lista}. Por defecto solo En Operación, igual que la capacidad instalada de ACERA. MW = potencia de almacenamiento y MWh = energía de cada proyecto del Mapa. No depende de los filtros de arriba.`];
-    const pot = datos.matriz && datos.matriz.potencia;
-    const bol = pot && pot.por_tecnologia && pot.por_tecnologia.find((t) => t.clave === "almacenamiento");
     const sa = d.filas.find((f) => f.standAlone);
-    if (bol && positivo(bol.mw)) {
-      const soloOperacion = estado.estadosAlm.size === 1 && estado.estadosAlm.has("En Operación");
-      nota.push(`Boletín ACERA de ${periodoLegible(pot.periodo)} (Tabla 3, solo stand-alone en operación): ${fmt0(bol.mw)} MW` +
-        (positivo(pot.almacenamiento_mwh) ? ` / ${fmt0(pot.almacenamiento_mwh)} MWh` : "") + "." +
-        (soloOperacion ? ` Stand-alone En Operación en el Mapa: ${fmt0(sa ? sa.mw : 0)} MW / ${fmt0(sa ? sa.mwh : 0)} MWh; son fuentes distintas y se muestran tal cual.` : ""));
-    }
-    nota.push("Es una vista del almacenamiento del Mapa: no se suma de nuevo a la capacidad instalada de ACERA.");
-    cont.append(...nota.map((t) => el("p", { class: "nota", text: t })));
+    const asocMw = d.total.mw - (sa ? sa.mw : 0);
+    cont.append(el("p", { class: "alm-titular" }, el("strong", { text: `${fmt0(d.total.mw)} MW` }), ` / ${fmt0(d.total.mwh)} MWh de BESS en el Mapa`));
+    cont.append(el("p", { class: "alm-sub", text: `${M.fmtPct(d.total.mw ? asocMw / d.total.mw : null)} va dentro de otras tecnologías (solar, eólica, etc.).` }));
+    const colorDe = (f) => f.standAlone ? COL_SA() : (tieneColorPropio(colorTecnologia, f.nombre) ? colorTecnologia.get(f.nombre) : "var(--otros)");
+    donaBess(cont, d.filas.map((f) => ({ nombre: f.standAlone ? "Stand-alone" : `Con ${f.nombre}`, mw: f.mw, mwh: f.mwh, color: colorDe(f) })),
+      d.total.mw, "Almacenamiento (BESS) del Mapa por tecnología asociada, MW");
+    cont.append(el("p", { class: "nota", text: `Mapa ACERA, estados: ${lista}.` }));
   }
 
   function dibujarGeneradoras(sel) {
@@ -676,17 +701,15 @@
     return fila;
   }
 
-  // Aviso: la fila de almacenamiento del boletín es solo stand-alone; el BESS asociado a solar,
-  // eólica, etc. ya está contado en la fila de esa tecnología (no se suma). Cifras del Mapa, En Operación.
-  function avisoBessIncluido() {
-    const d = M.desgloseAlmacenamiento(M.filtrar(proyectos, { estados: ["En Operación"] }), CATEGORIAS);
-    const asoc = d.filas.filter((f) => !f.standAlone);
-    const mw = asoc.reduce((a, f) => a + f.mw, 0), mwh = asoc.reduce((a, f) => a + f.mwh, 0), n = asoc.reduce((a, f) => a + f.n, 0);
-    if (!(mw > 0)) return null;
-    const pct = d.total.mw > 0 ? mw / d.total.mw : 0;
+  // Aviso: la fila de almacenamiento del boletín es solo stand-alone; las baterías dentro de solar,
+  // eólica e hidráulica ya están contadas en esas filas (Tabla 3) y no se suman de nuevo.
+  function avisoBessIncluido(pot) {
+    const bol = filasBoletinBess(pot);
+    if (!bol || bol.filas.length < 2) return null;
+    const partes = bol.filas.slice(1).map((f) => `${f.nombre.replace("Con ", "")} ${fmt0(f.mw)}`).join(", ");
     return el("div", { class: "aviso-bess", role: "note" },
-      el("strong", { text: "Gran parte del BESS ya está dentro de solar, eólico, etc." }),
-      el("span", { text: ` La fila «Almacenamiento» es solo stand-alone. En el Mapa, ${M.fmtPct(pct)} del BESS en operación (${fmt0(mw)} MW / ${fmt0(mwh)} MWh en ${fmt0(n)} proyectos) va junto a otras tecnologías y se cuenta dentro de sus filas: no se suma de nuevo.` }));
+      el("strong", { text: `${M.fmtPct((bol.total - bol.filas[0].mw) / bol.total)} del BESS está dentro de otras tecnologías` }),
+      el("span", { text: `Esta fila es solo stand-alone (${fmt0(bol.filas[0].mw)} MW). Otros ${fmt0(bol.total - bol.filas[0].mw)} MW están dentro de las filas de ${partes} (MW) y no se suman de nuevo.` }));
   }
 
   function dibujarMatriz() {
@@ -703,7 +726,7 @@
       el("p", { class: "matriz-detalle", text: `Capacidad instalada total (${fmt0(pot.total_mw)} MW)` }),
       el("div", { class: "matriz-filas" }, ...pot.por_tecnologia.map((t) => filaMatriz(t, pot))));
     if (bess) cont.append(bess);
-    const aviso = avisoBessIncluido();
+    const aviso = avisoBessIncluido(pot);
     if (aviso) cont.append(aviso);
     cont.append(el("p", { class: "nota", text: `Boletín ACERA de ${periodoLegible(pot.periodo)}. No depende de los filtros.` }));
   }

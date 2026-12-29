@@ -302,3 +302,4 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
 #desglose-almacenamiento .dona-con-leyenda { margin-bottom: 8px; }
 .aviso-bess { margin: 10px 0 6px; padding: 8px 10px; font-size: 0.82rem; line-height: 1.35; background: var(--aviso-fondo); color: var(--aviso-tinta); border: 1px solid var(--aviso-borde); border-radius: 8px; }
 .aviso-bess strong { display: block; }
+.alm-sub { margin: 0 0 10px; font-size: 0.9rem; color: var(--tinta-2); }
