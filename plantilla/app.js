@@ -378,14 +378,9 @@
       donaBess(cont, bol.filas, bol.total, "Almacenamiento (BESS) instalado por tecnología asociada, MW");
       const m = mapaPorGrupo();
       const dif = m.total - bol.total;
-      cont.append(el("p", { class: "nota", text: `Mapa ACERA (En Operación): ${fmt0(m.total)} MW, ${dif < 0 ? "" : "+"}${fmt0(dif)} MW frente al boletín. Son fuentes distintas.` }));
-      const fila = (nombre, b, mp) => [nombre, fmt0(b), mp == null ? SIN : fmt0(mp), mp == null ? SIN : (mp - b > 0 ? "+" : "") + fmt0(mp - b)];
-      const filas = bol.filas.map((f) => fila(f.nombre, f.mw, m.g[f.clave]));
-      filas.push(fila("Total", bol.total, m.total));
-      cont.append(el("details", { class: "ver-datos" }, el("summary", { text: "Boletín vs Mapa, por tecnología (MW)" }),
-        el("table", {}, el("caption", { class: "sr-only", text: "Almacenamiento: boletín frente al Mapa" }),
-          el("thead", {}, el("tr", {}, ...["Asociado a", "Boletín", "Mapa", "Dif."].map((h, i) => el("th", { scope: "col", class: i ? "num" : null, text: h })))),
-          el("tbody", {}, ...filas.map((f) => el("tr", {}, ...f.map((v, i) => el(i ? "td" : "th", { class: i ? "num" : null, scope: i ? null : "row", text: v }))))))));
+      if (Math.abs(dif) >= 1) {
+        cont.append(el("p", { class: "nota", text: `Nota: el Mapa ACERA (En Operación) suma ${fmt0(m.total)} MW de BESS, ${dif < 0 ? "" : "+"}${fmt0(dif)} MW frente al boletín. Son fuentes distintas.` }));
+      }
       const det = el("details", { class: "ver-datos" }, el("summary", { text: "Ver el Mapa por estado (incluye proyectos futuros)" }));
       const sub = el("div", { id: "desglose-mapa" });
       det.append(sub);
@@ -549,54 +544,6 @@
     barrasHorizontales(cont, filas, `Constructoras ${campo === "epc" ? "EPC" : "BoP"} por MWh`);
     cont.append(el("p", { class: "nota-pie", text: "Las barras suman el MWh de los proyectos con MWh informado." }));
     cont.append(tablaDatos("Constructoras", ["Constructora", "MWh", "Proyectos"], lista.map((g) => [g.valor, fmt0(g.mwh), fmt0(g.proyectos)])));
-  }
-
-  function cifraBYD(razon, texto) {
-    if (typeof razon === "number" && razon > 1) {
-      return el("div", { class: "byd-cifra" },
-        el("p", { class: "advertencia", text: "Dato inconsistente: el MWh de BYD supera el denominador. Revisar los datos." }),
-        el("span", { class: "texto", text: texto }));
-    }
-    return el("div", { class: "byd-cifra" }, el("span", { class: "pct", text: M.fmtPct(razon) }), el("span", { class: "texto", text: texto }));
-  }
-
-  function dibujarPanelBYD(sel) {
-    const cont = vaciar($("panel-byd"));
-    if (sinEstados()) { cont.append(mensaje("Sin estados seleccionados.")); return; }
-    const pb = M.pesoBYD(sel);
-    const c = M.cobertura(sel, "bateria");
-    cont.append(el("p", { class: "nota", text: "Participación de BYD en el MWh de baterías de la selección." }));
-    // Sin ningún proveedor identificado el 0 % sería un artefacto de la investigación pendiente,
-    // no una cifra: se muestra "—".
-    const sinInvestigar = !(c.mwhConProveedor > 0);
-    cont.append(el("div", { class: "byd-cifras" },
-      cifraBYD(sinInvestigar ? null : pb.pctSobreTotal, "sobre el MWh total del filtro (piso conservador)"),
-      cifraBYD(pb.pctSobreIdentificado, "sobre el MWh con proveedor identificado")));
-    const byd = sel.filter((p) => conAlmacenamiento(p) && M.esBYD(p))
-      .sort((a, b) => num(b.mwh) - num(a.mwh) || a.nombre.localeCompare(b.nombre, "es"));
-    if (!byd.length) {
-      cont.append(mensaje(c.proyectosConDato ? "Sin proyectos BYD identificados en la selección."
-        : "Aún sin proyectos BYD identificados: la investigación de proveedores está pendiente."));
-      return;
-    }
-    const mwhBydDeducido = byd.reduce((a, p) => a + (["deducido", "candidato"].includes(p.bateria.tipo) && positivo(p.mwh) ? num(p.bateria.mwh_byd ?? p.mwh) : 0), 0);
-    if (mwhBydDeducido > 0) {
-      cont.append(el("p", { class: "nota", text: `incluye ${fmt0(mwhBydDeducido)} MWh deducidos o candidatos (≈)` }));
-    }
-    cont.append(el("p", { class: "nota", text: `${fmt0(pb.mwhBYD)} MWh de BYD en ${fmt0(pb.proyectosBYD)} ${pb.proyectosBYD === 1 ? "proyecto" : "proyectos"}:` }));
-    const ul = el("ul", { class: "byd-lista" });
-    let difiere = false;
-    for (const p of byd) {
-      const mwhByd = p.bateria.mwh_byd;
-      if (mwhByd != null && mwhByd !== p.mwh) difiere = true;
-      const detalle = [p.estado, positivo(p.mwh) ? `${fmt0(p.mwh)} MWh` : "MWh sin dato"];
-      if (mwhByd != null && positivo(p.mwh)) detalle.push(`BYD: ${fmt0(mwhByd)} MWh`);
-      ul.append(el("li", {}, el("span", { text: p.nombre }), insignia(p.bateria), el("span", { class: "detalle", text: detalle.join(" · ") })));
-    }
-    cont.append(ul);
-    if (difiere) {
-      cont.append(el("p", { class: "nota-pie", text: "La dona de proveedores asigna a BYD todo el MWh de cada proyecto; este panel usa el MWh atribuido a BYD cuando se conoce, por eso las cifras pueden diferir." }));
-    }
   }
 
   function periodoLegible(periodo) {
@@ -890,7 +837,6 @@
     dibujarGeneradoras(sel);
     dibujarProveedores(sel);
     dibujarEpc(sel);
-    dibujarPanelBYD(sel);
     dibujarConciliacion();
     dibujarMapa(sel);
     dibujarTabla();

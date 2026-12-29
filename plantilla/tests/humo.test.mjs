@@ -50,8 +50,6 @@ test("humo navegador", async (t) => {
     assert.deepEqual(await valores(pagina), ["7", "610MW", "255MW", "900MWh"]);
     const cuerpo = await texto(pagina);
     assert.match(cuerpo, /75,6 %/); // cobertura 680 / 900
-    assert.match(cuerpo, /51,1 %/); // BYD sobre el total: 460 / 900
-    assert.match(cuerpo, /67,6 %/); // BYD sobre lo identificado: 460 / 680
     assert.match(cuerpo, /562 GWh/);
     // la versión con interno no llama «pública» a una cifra que incluye datos internos
     const prov = await pagina.locator("#t-proveedores").locator("..").innerText();
