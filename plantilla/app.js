@@ -770,6 +770,17 @@
     return td;
   }
 
+  function celdaGeneradora(p) {
+    const td = el("td");
+    if (!p.generadora) { td.append(el("span", { class: "sin-dato", text: "sin dato público" })); return td; }
+    const ok = p.generadora_estado === "verificado";
+    const txt = ok ? p.generadora : `${p.generadora} *`;
+    if (p.generadora_url) td.append(el("a", { href: p.generadora_url, target: "_blank", rel: "noopener noreferrer", text: txt,
+      title: ok ? "Fuente pública" : "Probable; sin fuente de propiedad verificada" }));
+    else td.append(el("span", { text: txt, title: ok ? "Por el nombre del titular" : "Probable; sin fuente de propiedad verificada" }));
+    return td;
+  }
+
   function dibujarTabla() {
     const filas = M.filtrar(proyectos, { estados: [...estado.estados], busqueda: estado.busqueda })
       .sort((a, b) => num(b.mwh) - num(a.mwh) || num(b.mw) - num(a.mw) || a.nombre.localeCompare(b.nombre, "es"));
@@ -779,10 +790,10 @@
       tbody.append(el("tr", {},
         el("td", { class: "proyecto", text: p.nombre }), el("td", { text: p.estado }), el("td", { text: p.tecnologia }),
         celdaNumero(p.mw), celdaNumero(p.mw_alm), celdaMwh(p),
-        el("td", { text: p.titular || SIN }), celdaProveedor(p.bateria), celdaConstructora(p), el("td", { text: p.region || SIN })));
+        el("td", { text: p.titular || SIN }), celdaGeneradora(p), celdaProveedor(p.bateria), celdaConstructora(p), el("td", { text: p.region || SIN })));
     }
     if (!visibles.length) {
-      tbody.append(el("tr", {}, el("td", { colspan: 10, class: "sin-dato",
+      tbody.append(el("tr", {}, el("td", { colspan: 11, class: "sin-dato",
         text: sinEstados() ? "Sin estados seleccionados." : "Ningún proyecto coincide con la búsqueda." })));
     }
     $("conteo-tabla").textContent = `Mostrando ${fmt0(visibles.length)} de ${fmt0(filas.length)} proyectos`;

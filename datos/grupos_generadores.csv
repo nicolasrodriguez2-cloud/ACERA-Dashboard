@@ -4,24 +4,24 @@ ENGIE Energía Chile S.A.,Engie,nombre,verificado,oficial,,Titular: ENGIE Energ�
 Enel Green Power Chile S.A.,Enel,nombre,verificado,oficial,,Titular: Enel Green Power Chile S.A.,36,1922.0,regla grupos_titular.csv
 Enel Green Power del Sur Spa,Enel,nombre,verificado,oficial,,Titular: Enel Green Power del Sur Spa,8,1376.1,regla grupos_titular.csv
 ATLAS DEVELOPMENT CHILE SPA,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,3,900.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Energía Eólica Paposo SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,862.5,socio ACERA vinculado al proyecto; falta fuente de propiedad
+Energía Eólica Paposo SpA,AES Andes,fuente_publica,verificado,prensa,https://eldesconcierto.cl/reportajes/el-vinculo-las-empresas-del-embajador-andres-ergas-la-generadora-electrica-estadounidense-aes-andes-n5461164,El vínculo de las empresas del embajador Andrés Ergas con la generadora eléctrica estadounidense AES Andes,1,862.5,titular confirmado como filial del grupo
 Pleiades S.A.,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,1,854.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Eólico Antofagasta SPA,Repsol,socio_acera,no_verificado,inferencia,https://www.repsol.es,Socio ACERA: REPSOL,2,812.8,socio ACERA vinculado al proyecto; falta fuente de propiedad
+Parque Eólico Antofagasta SPA,Repsol,fuente_publica,verificado,empresa,https://www.repsol.com/en/press-room/press-releases/2025/repsol-starts-producing-electricity-antofagasta/index.cshtml,"Repsol starts producing electricity at the company's largest wind farm, located in Chile",2,812.8,titular confirmado como filial del grupo
 Solar Elena SpA,Grenergy,socio_acera,no_verificado,inferencia,,Socio ACERA: Grenergy,3,798.4,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CI GMF II Llanura Solar ProjectCo SpA,CIP,socio_acera,no_verificado,inferencia,https://www.cip.com,Socio ACERA: CIP,1,766.3,socio ACERA vinculado al proyecto; falta fuente de propiedad
-San Carlos SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,763.6,socio ACERA vinculado al proyecto; falta fuente de propiedad
+CI GMF II Llanura Solar ProjectCo SpA,CIP,fuente_publica,verificado,prensa,https://www.bnamericas.com/en/news/they-unanimously-approve-the-hybrid-llanura-solar-project-which-will-deliver-renewable-energy-day-and-night-from-antofagasta,"Hybrid Llanura Solar project wins unanimous approval, will deliver renewable energy day and night from Antofagasta",1,766.3,titular confirmado como filial del grupo
+San Carlos SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q3/AES-Andes-3Q-2025-Estados-Financieros.pdf,"AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (San Carlos SpA, ex Apatama Solar SpA, subsidiaria desde 25-08-2023)",1,763.6,titular confirmado como filial del grupo
 Acciona Energía Chile SpA,Acciona,nombre,verificado,oficial,,Titular: Acciona Energía Chile SpA,6,722.1,regla grupos_titular.csv
-Solar Oriente SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,581.5,socio ACERA vinculado al proyecto; falta fuente de propiedad
+Solar Oriente SpA,AES Andes,fuente_publica,verificado,prensa,https://www.reporteminero.cl/noticia/noticias/2026/07/tribunal-ambiental-acoge-reclamacion-parque-solar-oriente-aes-andes-tarapaca,Tribunal Ambiental acoge reclamación contra aprobación de Parque Solar Oriente de AES Andes,1,581.5,titular confirmado como filial del grupo
 Eléctrica Angamos S.p.A.,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,560.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 Inversiones BOSQUEMAR Ltda,,socio_acera,no_verificado,inferencia,,Socios: AES Chile; Consorcio Eolico,3,557.5,socios en conflicto
 EDF en Chile Holding SpA.,EDF,nombre,verificado,oficial,,Titular: EDF en Chile Holding SpA.,1,557.0,regla grupos_titular.csv
 Parque Solar Las Cunas SpA,FRV,socio_acera,no_verificado,inferencia,https://www.frv.com,Socio ACERA: FRV,1,540.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Vientos de Taltal SpA,EDPR,socio_acera,no_verificado,inferencia,https://WWW.EDP.COM,Socio ACERA: EDPR CHILE,1,539.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
+Vientos de Taltal SpA,EDPR,fuente_publica,verificado,prensa,https://www.pv-magazine-latam.com/2025/03/13/edp-presenta-a-evaluacion-ambiental-en-chile-el-parque-hibrido-eolico-solar-vientos-de-taltal-de-539-mw/,"EDP presenta a evaluación ambiental en Chile el parque híbrido eólico-solar Vientos de Taltal, de 539 MW",1,539.0,titular confirmado como filial del grupo
 Pampa Unión SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,500.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 GR Cabo de Hornos SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Cabo de Hornos SpA,1,467.5,regla grupos_titular.csv
 AustriaEnergy Chile Nueve SpA,Austria Energy,socio_acera,no_verificado,inferencia,https://www.austriaenergy.com,Socio ACERA: Austria Energy,1,450.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 PLAN 8 Energía Infinita Ltda,UKA,socio_acera,no_verificado,inferencia,https://www.uka-gruppe.de,Socio ACERA: UKA,2,446.2,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar Llanos de Marañón SpA......,FRV,socio_acera,no_verificado,inferencia,https://www.frv.com,Socio ACERA: FRV,1,432.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
+Parque Solar Llanos de Marañón SpA......,FRV,fuente_publica,verificado,prensa,https://www.energias-renovables.com/fotovoltaica/frv-da-un-paso-mas-en-el-20220331,FRV da un paso más en el proyecto solar fotovoltaico Llanos de Marañón en Chile,1,432.0,titular confirmado como filial del grupo
 Solar Antofagasta SpA.,Grenergy,socio_acera,no_verificado,inferencia,,Socio ACERA: Grenergy,1,430.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 GR Flor de Loto SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Flor de Loto SpA,1,430.0,regla grupos_titular.csv
 Arauco BioenergÌa S.A,Arauco,nombre,verificado,oficial,,Titular: Arauco BioenergÌa S.A,7,420.0,regla grupos_titular.csv
@@ -75,7 +75,7 @@ GR Pacama SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Pacama SpA,1,200.0
 Unión Solar SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,200.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 Energía Renovable SPA,Eurus,socio_acera,no_verificado,inferencia,https://www.eurusenergy.com,Socio ACERA: Eurus,1,200.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 BESS GAIA CHILE SpA,Metlen (ex Mytilineos),socio_acera,no_verificado,inferencia,https://mytilineos.com,Socio ACERA: Mytilineos,1,200.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-BESS del Desierto SpA,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,1,198.8,socio ACERA vinculado al proyecto; falta fuente de propiedad
+BESS del Desierto SpA,Atlas,fuente_publica,verificado,prensa,https://www.energy-storage.news/ipp-atlas-inaugurates-800mwh-first-large-scale-standalone-bess-in-chile/,IPP Atlas inaugurates 800MWh 'first large-scale standalone BESS' in Chile,1,198.8,titular confirmado como filial del grupo
 Alwa II SpA,Celeo Redes,socio_acera,no_verificado,inferencia,https://www.celeogroup.com/,Socio ACERA: Celeo Redes,1,198.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 Atlas Energía Dos SpA,Atlas,nombre,verificado,oficial,,Titular: Atlas Energía Dos SpA,1,191.3,regla grupos_titular.csv
 Ibereólica Cabo Leones III SpA,Ibereólica,nombre,verificado,oficial,,Titular: Ibereólica Cabo Leones III SpA,1,188.3,regla grupos_titular.csv

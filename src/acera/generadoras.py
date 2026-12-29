@@ -43,3 +43,35 @@ def grupo_de(titular: str, reglas) -> str | None:
         if modo == "contiene" and f" {patron} " in f" {t} ":
             return grupo
     return None
+
+
+RUTA_GENERADORAS = Path("datos") / "grupos_generadores.csv"
+ESTADOS_GENERADORA = ("verificado", "no_verificado")
+
+
+def cargar_generadoras(ruta: Path) -> dict[str, dict]:
+    """`datos/grupos_generadores.csv` -> {titular normalizado: {grupo, estado, url}}.
+
+    Solo filas con `grupo`. `estado` es `verificado` (fuente citada) o `no_verificado` (el dashboard
+    lo marca con asterisco). {} si el archivo no existe."""
+    if not Path(ruta).is_file():
+        return {}
+    res = {}
+    with open(ruta, encoding="utf-8-sig", newline="") as f:
+        for n, r in enumerate(csv.DictReader(f), start=2):
+            if not r["grupo"].strip():
+                continue
+            if r["estado"].strip() not in ESTADOS_GENERADORA:
+                raise ValueError(f"{Path(ruta).name} fila {n}: estado {r['estado']!r} "
+                                 f"(válidos: {', '.join(ESTADOS_GENERADORA)})")
+            res[normalizar(r["titular"])] = {"grupo": r["grupo"].strip(), "estado": r["estado"].strip(),
+                                            "url": r["fuente_url"].strip()}
+    return res
+
+
+def generadora_de(titular: str, reglas, tabla: dict) -> dict | None:
+    """Generadora grande detrás del titular: primero por nombre (verificado), luego la tabla."""
+    g = grupo_de(titular, reglas)
+    if g:
+        return {"grupo": g, "estado": "verificado", "url": ""}
+    return tabla.get(normalizar(titular))

@@ -73,7 +73,7 @@
   <h2 id="t-tabla">Proyectos</h2>
   <div class="barra-tabla">
     <label for="busqueda">Buscar en la tabla</label>
-    <input id="busqueda" type="search" placeholder="Proyecto, titular, región o proveedor" autocomplete="off">
+    <input id="busqueda" type="search" placeholder="Proyecto, titular, generadora, región o proveedor" autocomplete="off">
     <span id="conteo-tabla" class="nota" role="status"></span>
   </div>
   <div class="tabla-scroll">
@@ -81,12 +81,13 @@
       <thead><tr>
         <th scope="col">Proyecto</th><th scope="col">Estado</th><th scope="col">Tecnología</th>
         <th scope="col" class="num">MW</th><th scope="col" class="num">MW almac.</th><th scope="col" class="num">MWh</th>
-        <th scope="col">Titular</th><th scope="col">Proveedor de baterías</th><th scope="col">EPC/BoP</th><th scope="col">Región</th>
+        <th scope="col">Titular</th><th scope="col">Generadora (grupo)</th><th scope="col">Proveedor de baterías</th><th scope="col">EPC/BoP</th><th scope="col">Región</th>
       </tr></thead>
       <tbody></tbody>
     </table>
   </div>
   <p id="pie-tabla" class="nota" hidden>† Capacidad corregida respecto al mapa de ACERA; pasa el cursor para ver el valor original y la fuente.</p>
+  <p class="nota">Generadora: grupo que controla al titular. * = grupo probable, deducido del «Socio ACERA» del mapa y sin fuente de propiedad verificada.</p>
   <button type="button" id="mostrar-mas" class="boton" hidden>Mostrar más</button>
 </section>
   </div>

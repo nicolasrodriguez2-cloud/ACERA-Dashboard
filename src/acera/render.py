@@ -11,7 +11,7 @@ from acera.datos import CAMPOS, Dato
 from acera.identidad import Registro
 from acera.asociacion import tecnologias_asociadas
 from acera.lectura import Fila
-from acera.generadoras import grupo_de
+from acera.generadoras import generadora_de, grupo_de
 from acera.normalizar import Alias, clave_titular, normalizar_region
 
 # ---------------------------------------------------------------------------
@@ -139,7 +139,7 @@ def _matriz_json(matriz: dict | None) -> dict | None:
 def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, str],
                     resueltos: dict[tuple[str, str], Dato], matriz: dict | None, hoy: date,
                     con_interno: bool, *, config: dict, alias: Alias | None = None,
-                    correcciones=(), reglas_grupo=(), reglas_asoc=()) -> dict:
+                    correcciones=(), reglas_grupo=(), reglas_asoc=(), generadoras=None) -> dict:
     """Estructura JSON-segura que consume el dashboard; una entrada por fila del CSV.
 
     `pares` es fila -> id (de `asignar_ids`); `regs` se acepta por simetría con esa llamada y
@@ -164,6 +164,12 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
              "mw": f.mw, "mw_alm": f.mw_alm, "mwh": f.mwh, "titular": titular,
              "grupo": grupo_de(titular, reglas_grupo) or titular,
              "region": normalizar_region(f.region)}
+        gen = generadora_de(titular, reglas_grupo, generadoras or {})
+        if gen:
+            p["generadora"] = gen["grupo"]
+            p["generadora_estado"] = gen["estado"]
+            if gen["url"]:
+                p["generadora_url"] = gen["url"]
         if asociadas.get(f.fila):
             p["tec_asociada"] = asociadas[f.fila]  # BESS dentro de una planta: no es stand-alone
         c = por_id.get(id_)

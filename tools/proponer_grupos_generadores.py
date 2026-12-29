@@ -16,6 +16,18 @@ CANON = {"AES Chile": "AES Andes", "Atlas Renewable Energy": "Atlas", "Sphera En
 NO_DUENO = {"Sungrow", "Trina Solar", "Canadian Solar", "Enertis Chile", "Icafal Lancuyen Spa", "Grupotec",
             "DISA Chile", "Cielpanel", "Curie", "Sied", "Enfragen", "ENLIGHT", "Esolar Chile", "Energy Kitchen",
             "Nala Renewables Chile", "Carbon Free"}
+# Verificados con fuente pública (búsqueda 2026-12-29). La cita es el TÍTULO literal de la fuente.
+VERIF = {
+ "Solar Oriente SpA": ("AES Andes", "prensa", "https://www.reporteminero.cl/noticia/noticias/2026/07/tribunal-ambiental-acoge-reclamacion-parque-solar-oriente-aes-andes-tarapaca", "Tribunal Ambiental acoge reclamación contra aprobación de Parque Solar Oriente de AES Andes"),
+ "San Carlos SpA": ("AES Andes", "empresa", "https://s27.q4cdn.com/957035463/files/doc_financials/2025/q3/AES-Andes-3Q-2025-Estados-Financieros.pdf", "AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (San Carlos SpA, ex Apatama Solar SpA, subsidiaria desde 25-08-2023)"),
+ "Energía Eólica Paposo SpA": ("AES Andes", "prensa", "https://eldesconcierto.cl/reportajes/el-vinculo-las-empresas-del-embajador-andres-ergas-la-generadora-electrica-estadounidense-aes-andes-n5461164", "El vínculo de las empresas del embajador Andrés Ergas con la generadora eléctrica estadounidense AES Andes"),
+ "CI GMF II Llanura Solar ProjectCo SpA": ("CIP", "prensa", "https://www.bnamericas.com/en/news/they-unanimously-approve-the-hybrid-llanura-solar-project-which-will-deliver-renewable-energy-day-and-night-from-antofagasta", "Hybrid Llanura Solar project wins unanimous approval, will deliver renewable energy day and night from Antofagasta"),
+ "Parque Eólico Antofagasta SPA": ("Repsol", "empresa", "https://www.repsol.com/en/press-room/press-releases/2025/repsol-starts-producing-electricity-antofagasta/index.cshtml", "Repsol starts producing electricity at the company's largest wind farm, located in Chile"),
+ "Parque Solar Llanos de Marañón SpA": ("FRV", "prensa", "https://www.energias-renovables.com/fotovoltaica/frv-da-un-paso-mas-en-el-20220331", "FRV da un paso más en el proyecto solar fotovoltaico Llanos de Marañón en Chile"),
+ "Vientos de Taltal SpA": ("EDPR", "prensa", "https://www.pv-magazine-latam.com/2025/03/13/edp-presenta-a-evaluacion-ambiental-en-chile-el-parque-hibrido-eolico-solar-vientos-de-taltal-de-539-mw/", "EDP presenta a evaluación ambiental en Chile el parque híbrido eólico-solar Vientos de Taltal, de 539 MW"),
+ "BESS del Desierto SpA": ("Atlas", "prensa", "https://www.energy-storage.news/ipp-atlas-inaugurates-800mwh-first-large-scale-standalone-bess-in-chile/", "IPP Atlas inaugurates 800MWh 'first large-scale standalone BESS' in Chile"),
+}
+VERIF = {normalizar(k): v for k, v in VERIF.items()}
 num = lambda x: float((x or "0").replace(",", ".") or 0)
 R = cargar_reglas("datos/grupos_titular.csv")
 filas = list(csv.DictReader(open("entrada/Mapa de Proyectos ACERA.csv", encoding="utf-8-sig")))
@@ -32,6 +44,11 @@ for k, d in por.items():
     so = d["so"]
     if d["g"]:
         ev, est, g, cita, url, nota = "nombre", "verificado", d["g"], f"Titular: {d['t']}", "", "regla grupos_titular.csv"
+    elif normalizar(d["t"]) in VERIF:
+        g, clase, url, cita = VERIF[normalizar(d["t"])]
+        ev, est, nota = "fuente_publica", "verificado", "titular confirmado como filial del grupo"
+        out.append(dict(titular=d["t"], grupo=g, evidencia=ev, estado=est, fuente_clase=clase, fuente_url=url,
+                        cita=cita, proyectos=d["n"], mw=round(d["mw"], 1), nota=nota)); continue
     elif len(so) == 1:
         s = next(iter(so)); url = d["url"][s]
         if s in NO_DUENO:

@@ -18,7 +18,7 @@ from acera import capacidades, cruces, registro
 from acera.boletin import (actualizar_matriz, actualizar_potencia, ultima_potencia,
                            ultimo_valor)
 from acera.comparar import comparar
-from acera.generadoras import cargar_reglas
+from acera.generadoras import cargar_generadoras, cargar_reglas
 from acera.asociacion import cargar_reglas as cargar_reglas_asoc
 from acera.datos import Dato, asociar_byd, cargar_avisos, resolver
 from acera.entradas import (NOMBRE_CSV, Entradas, ErrorDatos, o_error, preparar, totales)
@@ -118,6 +118,8 @@ def _ensamblar(raiz: Path, ent: Entradas, regs: list[Registro], pares: dict[int,
     con_interno = bool(internos)
     reglas_grupo = o_error("datos/grupos_titular.csv",
                            lambda: cargar_reglas(raiz / "datos" / "grupos_titular.csv"))
+    generadoras = o_error("datos/grupos_generadores.csv",
+                          lambda: cargar_generadoras(raiz / "datos" / "grupos_generadores.csv"))
     reglas_asoc = o_error("datos/asociacion_bess.csv",
                           lambda: cargar_reglas_asoc(raiz / "datos" / "asociacion_bess.csv"))
     todos = ent.publicos + internos
@@ -126,7 +128,8 @@ def _ensamblar(raiz: Path, ent: Entradas, regs: list[Registro], pares: dict[int,
         resueltos, discrepancias = resolver(todos, flag)
         datos = construir_datos(
             ent.filas, regs, pares, resueltos, matriz, hoy, flag, config=ent.config,
-            alias=ent.alias, correcciones=aplicadas, reglas_grupo=reglas_grupo, reglas_asoc=reglas_asoc)
+            alias=ent.alias, correcciones=aplicadas, reglas_grupo=reglas_grupo, reglas_asoc=reglas_asoc,
+            generadoras=generadoras)
         return render_html(datos, plantilla), discrepancias
 
     try:
