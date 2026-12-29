@@ -54,9 +54,22 @@ NOMBRE_HOSTIL = "<img src=x onerror=window.__hostil=1>"
 
 def potencia_fixture(hostil: bool = False) -> dict:
     """Octubre 2026 del boletín: 40.552 MW; el almacenamiento (BESS stand-alone) 758 MW / 3.438 MWh."""
-    return {"periodo": "2026-10", "total_mw": 40552.0, "almacenamiento_mwh": 3438.0,
-            "por_tecnologia": [{"clave": c, "nombre": NOMBRE_HOSTIL if hostil and c == "ernc_h2" else n,
-                                "mw": mw, "pct": mw / 40552.0} for c, n, mw in POTENCIA]}
+    total = 40552.0
+    det = lambda *pares: [{"nombre": n, "mw": m, "pct": m / total} for n, m in pares]  # noqa: E731
+    capacidad = {"categorias": [
+        {"clave": "solar", "nombre": "Solar fotovoltaica", "mw": 12981.0, "pct": 12981.0 / total,
+         "bess": {"mw": 2782.0, "mwh": 13370.0}, "detalle": []},
+        {"clave": "termica", "nombre": "Térmica", "mw": 11993.0, "pct": 11993.0 / total, "bess": None,
+         "detalle": det(("Gas natural", 5213.0), ("Carbón", 2848.0))},
+        {"clave": "hidraulica", "nombre": "Hidráulica", "mw": 6857.0, "pct": 6857.0 / total,
+         "bess": {"mw": 60.0, "mwh": 249.0}, "detalle": det(("Embalse", 3344.0), ("Pasada", 3514.0))},
+        {"clave": "eolica", "nombre": "Eólica", "mw": 6424.0, "pct": 6424.0 / total,
+         "bess": {"mw": 73.0, "mwh": 145.0}, "detalle": []},
+        {"clave": "otras_ernc", "nombre": "Otras ERNC", "mw": 1539.0, "pct": 1539.0 / total, "bess": None,
+         "detalle": det((NOMBRE_HOSTIL if hostil else "Biomasa", 608.0), ("Geotérmica", 83.0))},
+    ], "standalone": {"mw": 758.0, "mwh": 3438.0, "pct": 758.0 / total}}
+    return {"periodo": "2026-10", "total_mw": total, "almacenamiento_mwh": 3438.0, "capacidad": capacidad,
+            "por_tecnologia": [{"clave": c, "nombre": n, "mw": mw, "pct": mw / total} for c, n, mw in POTENCIA]}
 
 
 def datos_fixture(con_interno: bool = True, potencia: bool = True, hostil: bool = False) -> dict:

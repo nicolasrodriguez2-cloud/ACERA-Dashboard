@@ -23,10 +23,11 @@
   // Estado único de la página.
   const estado = {
     estados: new Set(datos.estados_por_defecto),
-    tecnologia: null,
     busqueda: "",
     limite: POR_PAGINA,
     constructora: "epc",
+    pestana: "capacidad", // capacidad | proyectos | proveedores | mapa
+    capacidad: null, // categoría abierta en el gráfico de capacidad instalada (clave) o null = total
     estadosAlm: new Set(["En Operación"]), // estados propios del desglose de almacenamiento
   };
 
@@ -138,8 +139,9 @@
   }
 
   // segmentos: [{nombre, valor, color, alPulsar?, atenuado?, rotuloValor}]
-  function dona(segmentos, { titulo, centroValor, centroRotulo }) {
-    const T = 184, c = T / 2, r1 = 88, r0 = 60;
+  // Con `torta: true` dibuja un gráfico de torta (sin hueco ni texto central) de lado `lado`.
+  function dona(segmentos, { titulo, centroValor, centroRotulo, torta, lado }) {
+    const T = lado || 184, c = T / 2, r1 = T / 2 - (torta ? 4 : 4), r0 = torta ? 0 : Math.round(r1 * 0.68);
     const s = svg("svg", { class: "dona", width: T, height: T, viewBox: `0 0 ${T} ${T}`, role: "group", "aria-label": titulo });
     const total = segmentos.reduce((a, g) => a + g.valor, 0);
     let a = 0;
@@ -149,7 +151,8 @@
       const partes = frac > 0.999 ? [[a, a + Math.PI], [a + Math.PI, a + 2 * Math.PI]] : [[a, a + frac * 2 * Math.PI]];
       const grupo = svg("g", { class: "marca" });
       for (const [i, f] of partes) grupo.append(svg("path", { d: arco(c, c, r0, r1, i, f), fill: g.color, class: g.atenuado ? "atenuado" : null }));
-      const rotulo = `${g.nombre}: ${g.rotuloValor} (${M.fmtPct(frac)})`;
+      const pctSeg = g.pct != null ? g.pct : frac; // pct explícito: porcentaje sobre otro total (p. ej. el del boletín)
+      const rotulo = `${g.nombre}: ${g.rotuloValor} (${M.fmtPct(pctSeg)})`;
       if (g.alPulsar) {
         grupo.setAttribute("tabindex", "0");
         if (g.clave) grupo.setAttribute("data-clave", g.clave);
@@ -161,12 +164,14 @@
           if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.alPulsar(); }
         });
       }
-      conTooltip(grupo, `${g.rotuloValor} · ${M.fmtPct(frac)}`, g.nombre);
+      conTooltip(grupo, `${g.rotuloValor} · ${M.fmtPct(pctSeg)}`, g.nombre);
       s.append(grupo);
       a += frac * 2 * Math.PI;
     }
-    s.append(svg("text", { x: c, y: c + 4, "text-anchor": "middle", class: "centro-valor", text: centroValor }));
-    s.append(svg("text", { x: c, y: c + 22, "text-anchor": "middle", class: "centro-rotulo", text: centroRotulo }));
+    if (!torta) {
+      s.append(svg("text", { x: c, y: c + 4, "text-anchor": "middle", class: "centro-valor", text: centroValor }));
+      s.append(svg("text", { x: c, y: c + 22, "text-anchor": "middle", class: "centro-rotulo", text: centroRotulo }));
+    }
     return s;
   }
 
@@ -250,8 +255,7 @@
 
   // --- selecciones --------------------------------------------------------------------------
   const sinEstados = () => estado.estados.size === 0;
-  const seleccionBase = () => M.filtrar(proyectos, { estados: [...estado.estados] });
-  const seleccion = () => M.filtrar(proyectos, { estados: [...estado.estados], tecnologia: estado.tecnologia });
+  const seleccion = () => M.filtrar(proyectos, { estados: [...estado.estados] });
 
   // --- componentes --------------------------------------------------------------------------
   function dibujarEstados() {
@@ -267,10 +271,6 @@
       });
       cont.append(b);
     }
-    const fila = $("filtro-tecnologia");
-    fila.hidden = !estado.tecnologia;
-    $("quitar-tecnologia").textContent = estado.tecnologia || "";
-    $("quitar-tecnologia").setAttribute("aria-label", `Quitar filtro de tecnología ${estado.tecnologia || ""}`);
     $("vacio").hidden = !sinEstados();
   }
 
@@ -291,77 +291,8 @@
       : `${fmt0(sinMwh)} ${sinMwh === 1 ? "proyecto" : "proyectos"} con almacenamiento sin MWh informado: no suman MWh (no se estiman).`;
   }
 
-  function alternarTecnologia(t) {
-    estado.tecnologia = estado.tecnologia === t ? null : t;
-    estado.limite = POR_PAGINA;
-    render();
-  }
-
   const CATEGORIAS = datos.categorias_boletin || {};
   const esAlmacenamiento = (t) => CATEGORIAS[t] === "almacenamiento";
-
-  function dibujarDonaTecnologia(base) {
-    const cont = vaciar($("dona-tecnologia"));
-    cont.parentNode.querySelectorAll("details").forEach((d) => d.remove());
-    // El almacenamiento (BESS) no es generación: sale del donut y se muestra aparte, en MW y MWh.
-    const pares = sumarPor(base.filter((p) => !esAlmacenamiento(p.tecnologia)), (p) => p.tecnologia, (p) => num(p.mw)).filter(([, v]) => v > 0);
-    const total = pares.reduce((a, [, v]) => a + v, 0);
-    const alm = base.filter((p) => esAlmacenamiento(p.tecnologia));
-    const nombreAlm = (alm[0] && alm[0].tecnologia) || Object.keys(CATEGORIAS).find(esAlmacenamiento) || "BESS";
-    const lineaAlm = () => {
-      const mw = alm.reduce((a, p) => a + num(p.mw_alm), 0);
-      const mwh = alm.reduce((a, p) => a + num(p.mwh), 0);
-      if (!alm.length) return null;
-      const b = el("button", { type: "button", class: "chip-almacenamiento", "aria-pressed": String(estado.tecnologia === nombreAlm),
-        "aria-label": `${nombreAlm}, almacenamiento aparte: ${fmt0(mw)} MW y ${fmt0(mwh)} MWh. Filtrar por esta tecnología`,
-        text: `${nombreAlm} (almacenamiento, aparte): ${fmt0(mw)} MW · ${fmt0(mwh)} MWh` });
-      b.addEventListener("click", () => alternarTecnologia(nombreAlm));
-      return b;
-    };
-    if (sinEstados() || !(total > 0)) {
-      cont.append(mensaje(sinEstados() ? "Sin estados seleccionados."
-        : esAlmacenamiento(estado.tecnologia) ? "El almacenamiento no suma MW de generación." : "La selección no tiene MW de generación."));
-      const l = lineaAlm(); if (l) cont.append(l);
-      return;
-    }
-    const propios = pares.filter(([t]) => tieneColorPropio(colorTecnologia, t));
-    const resto = pares.filter(([t]) => !tieneColorPropio(colorTecnologia, t));
-    const segs = propios.map(([t, v]) => ({
-      clave: "tec:" + t, nombre: t, valor: v, color: colorTecnologia.get(t), rotuloValor: fmt0(v) + " MW",
-      atenuado: estado.tecnologia && estado.tecnologia !== t, alPulsar: () => alternarTecnologia(t),
-    }));
-    const vResto = resto.reduce((a, [, v]) => a + v, 0);
-    if (vResto > 0) {
-      segs.push({ nombre: "Otras tecnologías", valor: vResto, color: "var(--otros)", rotuloValor: fmt0(vResto) + " MW",
-        atenuado: estado.tecnologia && !resto.some(([t]) => t === estado.tecnologia) });
-    }
-    const sel = estado.tecnologia ? pares.find(([t]) => t === estado.tecnologia) : null;
-    cont.append(dona(segs, {
-      titulo: "Participación por tecnología, MW de generación",
-      centroValor: sel ? M.fmtPct(sel[1] / total) : fmt0(total),
-      centroRotulo: sel ? "de los MW" : "MW en total",
-    }));
-    cont.append(leyendaDona(pares.map(([t, v]) => ({
-      clave: "leyenda-tec:" + t, nombre: t, color: colorTecnologia.get(t), cifra: `${fmt0(v)} MW · ${M.fmtPct(v / total)}`,
-      pulsado: estado.tecnologia === t, alPulsar: () => alternarTecnologia(t),
-    }))));
-    const l = lineaAlm(); if (l) cont.append(l);
-    cont.after(tablaDatos("MW de generación por tecnología", ["Tecnología", "MW", "%"],
-      pares.map(([t, v]) => [t, fmt0(v), M.fmtPct(v / total)])));
-  }
-
-  // Qué significa cada número del gráfico y de la tabla de conciliación (texto fijo, sin datos).
-  function dibujarExplicacion() {
-    const cont = vaciar($("explicacion-tecnologia"));
-    const li = (t, d) => el("li", {}, el("strong", { text: t + ": " }), d);
-    cont.append(el("details", { class: "ver-datos" }, el("summary", { text: "Qué significa cada número" }),
-      el("ul", { class: "explicacion" },
-        li("Centro del gráfico", "suma de la potencia (MW) de generación de los proyectos del Mapa ACERA que están en los estados marcados arriba. No incluye almacenamiento."),
-        li("% de cada tecnología", "MW de esa tecnología dividido por el total del centro. Con el filtro por defecto suma En Operación y En Pruebas; el boletín solo mide lo instalado."),
-        li("Línea de almacenamiento (BESS)", "potencia (MW) y energía (MWh) de los proyectos de baterías. Va aparte porque un BESS no genera: no entra en el total ni en los porcentajes. El almacenamiento acoplado a una planta solar se cuenta en su propia fila de la conciliación."),
-        li("Tarjeta «Matriz de capacidad instalada»", "potencia instalada de todo el sistema según el boletín mensual de ACERA, incluyendo centrales térmicas e hidroeléctricas grandes que el Mapa no lista."),
-        li("Tabla de conciliación", "compara, tecnología a tecnología, los proyectos En Operación del Mapa con el boletín. Una diferencia dentro de ±1 % (o de 1,5 MW) se muestra como «calza»; si el Mapa no lista esa categoría, dice «no está en el Mapa». Ninguna cifra se ajusta para forzar que calcen."))));
-  }
 
   function dibujarConciliacion() {
     const cont = vaciar($("conciliacion"));
@@ -390,7 +321,7 @@
     if (almFila && almFila.mapa != null && Math.abs(almFila.pct || 0) > 0.01 && Math.abs(almFila.dif) > 1.5) {
       nota.push("El almacenamiento del Mapa y el del boletín no concuerdan: son fuentes distintas (el Mapa lista proyectos por estado de avance y el boletín informa lo instalado). Se muestran las dos cifras tal cual.");
     }
-    cont.append(el("details", { class: "ver-datos", open: "" }, el("summary", { text: "Conciliación con el boletín (En Operación)" }),
+    cont.append(el("details", { class: "ver-datos" }, el("summary", { text: "Conciliación del Mapa con el boletín (En Operación)" }),
       el("div", { class: "tabla-scroll" }, el("table", {}, el("caption", { class: "sr-only", text: "Mapa de proyectos frente al boletín de potencia instalada" }),
         el("thead", {}, el("tr", {}, ...["Categoría", "Mapa", "Boletín", "Diferencia", "Resultado"].map((h, i) => el("th", { scope: "col", class: i && i < 4 ? "num" : null, text: h })))),
         el("tbody", {}, ...filas.map((f) => el("tr", {}, ...f.map((v, i) => el(i ? "td" : "th", { class: i && i < 4 ? "num" : null, scope: i ? null : "row", text: v }))))))),
@@ -448,14 +379,9 @@
       donaBess(cont, bol.filas, bol.total, "Almacenamiento (BESS) instalado por tecnología asociada, MW");
       const m = mapaPorGrupo();
       const dif = m.total - bol.total;
-      cont.append(el("p", { class: "nota", text: `Mapa ACERA (En Operación): ${fmt0(m.total)} MW, ${dif < 0 ? "" : "+"}${fmt0(dif)} MW frente al boletín. Son fuentes distintas.` }));
-      const fila = (nombre, b, mp) => [nombre, fmt0(b), mp == null ? SIN : fmt0(mp), mp == null ? SIN : (mp - b > 0 ? "+" : "") + fmt0(mp - b)];
-      const filas = bol.filas.map((f) => fila(f.nombre, f.mw, m.g[f.clave]));
-      filas.push(fila("Total", bol.total, m.total));
-      cont.append(el("details", { class: "ver-datos" }, el("summary", { text: "Boletín vs Mapa, por tecnología (MW)" }),
-        el("table", {}, el("caption", { class: "sr-only", text: "Almacenamiento: boletín frente al Mapa" }),
-          el("thead", {}, el("tr", {}, ...["Asociado a", "Boletín", "Mapa", "Dif."].map((h, i) => el("th", { scope: "col", class: i ? "num" : null, text: h })))),
-          el("tbody", {}, ...filas.map((f) => el("tr", {}, ...f.map((v, i) => el(i ? "td" : "th", { class: i ? "num" : null, scope: i ? null : "row", text: v }))))))));
+      if (Math.abs(dif) >= 1) {
+        cont.append(el("p", { class: "nota", text: `Nota: el Mapa ACERA (En Operación) suma ${fmt0(m.total)} MW de BESS, ${dif < 0 ? "" : "+"}${fmt0(dif)} MW frente al boletín. Son fuentes distintas.` }));
+      }
       const det = el("details", { class: "ver-datos" }, el("summary", { text: "Ver el Mapa por estado (incluye proyectos futuros)" }));
       const sub = el("div", { id: "desglose-mapa" });
       det.append(sub);
@@ -589,6 +515,38 @@
       [...lista.map((g) => [g.valor, fmt0(g.mwh), fmt0(g.proyectos)]), ["Sin identificar", fmt0(sinId), SIN]]));
   }
 
+
+  // --- Mayores proyectos de almacenamiento (por MWh), según los estados marcados -----------------
+  const colorEstado = mapaColores(datos.estados || []);
+  const TOP_BESS = 10;
+
+  function dibujarTopBess(sel) {
+    const cont = vaciar($("top-bess"));
+    const lista = [...sel].filter((p) => positivo(p.mwh))
+      .sort((a, b) => num(b.mwh) - num(a.mwh) || num(b.mw_alm) - num(a.mw_alm) || a.nombre.localeCompare(b.nombre, "es"));
+    const top = lista.slice(0, TOP_BESS);
+    $("ayuda-top-bess").textContent = `Los ${TOP_BESS} proyectos con más MWh de baterías entre los estados marcados. Cambia al marcar o quitar estados.`;
+    if (sinEstados() || !top.length) {
+      cont.append(mensaje(sinEstados() ? "Sin estados seleccionados." : "La selección no tiene proyectos con MWh de almacenamiento."));
+      return;
+    }
+    const estadosVistos = new Set();
+    const filas = top.map((p, i) => {
+      estadosVistos.add(p.estado);
+      return { nombre: `${i + 1}. ${p.nombre}`, total: p.mwh, textoValor: `${fmt0(p.mwh)} MWh`,
+        segmentos: [{ nombre: p.estado, valor: p.mwh, color: colorEstado.get(p.estado) || "var(--otros)",
+          rotuloValor: `${fmt0(p.mwh)} MWh${positivo(p.mw_alm) ? ` · ${fmt0(p.mw_alm)} MW` : ""} · ${p.estado}` }] };
+    });
+    barrasHorizontales(cont, filas, "Mayores proyectos de almacenamiento, MWh");
+    cont.append(leyendaHorizontal([...datos.estados].filter((e) => estadosVistos.has(e))
+      .map((e) => ({ nombre: e, color: colorEstado.get(e) || "var(--otros)" }))));
+    const total = lista.reduce((a, p) => a + p.mwh, 0);
+    const suma = top.reduce((a, p) => a + p.mwh, 0);
+    cont.append(el("p", { class: "nota", text: `Los ${fmt0(top.length)} proyectos suman ${fmt0(suma)} MWh, ${M.fmtPct(total ? suma / total : null)} de los ${fmt0(total)} MWh de la selección. Los proyectos sin MWh informado no se ordenan (no se estiman).` }));
+    cont.append(tablaDatos("Mayores proyectos de almacenamiento", ["Proyecto", "MWh", "MW almac.", "Estado"],
+      top.map((p) => [p.nombre, fmt0(p.mwh), positivo(p.mw_alm) ? fmt0(p.mw_alm) : SIN, p.estado])));
+  }
+
   function dibujarEpc(sel) {
     const selector = vaciar($("selector-constructora"));
     for (const [campo, rotulo] of [["epc", "EPC"], ["bop", "BoP"]]) {
@@ -621,54 +579,6 @@
     cont.append(tablaDatos("Constructoras", ["Constructora", "MWh", "Proyectos"], lista.map((g) => [g.valor, fmt0(g.mwh), fmt0(g.proyectos)])));
   }
 
-  function cifraBYD(razon, texto) {
-    if (typeof razon === "number" && razon > 1) {
-      return el("div", { class: "byd-cifra" },
-        el("p", { class: "advertencia", text: "Dato inconsistente: el MWh de BYD supera el denominador. Revisar los datos." }),
-        el("span", { class: "texto", text: texto }));
-    }
-    return el("div", { class: "byd-cifra" }, el("span", { class: "pct", text: M.fmtPct(razon) }), el("span", { class: "texto", text: texto }));
-  }
-
-  function dibujarPanelBYD(sel) {
-    const cont = vaciar($("panel-byd"));
-    if (sinEstados()) { cont.append(mensaje("Sin estados seleccionados.")); return; }
-    const pb = M.pesoBYD(sel);
-    const c = M.cobertura(sel, "bateria");
-    cont.append(el("p", { class: "nota", text: "Participación de BYD en el MWh de baterías de la selección." }));
-    // Sin ningún proveedor identificado el 0 % sería un artefacto de la investigación pendiente,
-    // no una cifra: se muestra "—".
-    const sinInvestigar = !(c.mwhConProveedor > 0);
-    cont.append(el("div", { class: "byd-cifras" },
-      cifraBYD(sinInvestigar ? null : pb.pctSobreTotal, "sobre el MWh total del filtro (piso conservador)"),
-      cifraBYD(pb.pctSobreIdentificado, "sobre el MWh con proveedor identificado")));
-    const byd = sel.filter((p) => conAlmacenamiento(p) && M.esBYD(p))
-      .sort((a, b) => num(b.mwh) - num(a.mwh) || a.nombre.localeCompare(b.nombre, "es"));
-    if (!byd.length) {
-      cont.append(mensaje(c.proyectosConDato ? "Sin proyectos BYD identificados en la selección."
-        : "Aún sin proyectos BYD identificados: la investigación de proveedores está pendiente."));
-      return;
-    }
-    const mwhBydDeducido = byd.reduce((a, p) => a + (["deducido", "candidato"].includes(p.bateria.tipo) && positivo(p.mwh) ? num(p.bateria.mwh_byd ?? p.mwh) : 0), 0);
-    if (mwhBydDeducido > 0) {
-      cont.append(el("p", { class: "nota", text: `incluye ${fmt0(mwhBydDeducido)} MWh deducidos o candidatos (≈)` }));
-    }
-    cont.append(el("p", { class: "nota", text: `${fmt0(pb.mwhBYD)} MWh de BYD en ${fmt0(pb.proyectosBYD)} ${pb.proyectosBYD === 1 ? "proyecto" : "proyectos"}:` }));
-    const ul = el("ul", { class: "byd-lista" });
-    let difiere = false;
-    for (const p of byd) {
-      const mwhByd = p.bateria.mwh_byd;
-      if (mwhByd != null && mwhByd !== p.mwh) difiere = true;
-      const detalle = [p.estado, positivo(p.mwh) ? `${fmt0(p.mwh)} MWh` : "MWh sin dato"];
-      if (mwhByd != null && positivo(p.mwh)) detalle.push(`BYD: ${fmt0(mwhByd)} MWh`);
-      ul.append(el("li", {}, el("span", { text: p.nombre }), insignia(p.bateria), el("span", { class: "detalle", text: detalle.join(" · ") })));
-    }
-    cont.append(ul);
-    if (difiere) {
-      cont.append(el("p", { class: "nota-pie", text: "La dona de proveedores asigna a BYD todo el MWh de cada proyecto; este panel usa el MWh atribuido a BYD cuando se conoce, por eso las cifras pueden diferir." }));
-    }
-  }
-
   function periodoLegible(periodo) {
     const m = /^(\d{4})-(\d{2})$/.exec(String(periodo || ""));
     return m && +m[2] >= 1 && +m[2] <= 12 ? `${MESES[+m[2] - 1]} ${m[1]}` : String(periodo || "");
@@ -686,49 +596,141 @@
       && pot.por_tecnologia.every((t) => t && (positivo(t.mw) || t.mw === 0) && typeof t.pct === "number");
   }
 
-  function filaMatriz(t, pot) {
-    const esAlm = t.clave === "almacenamiento";
-    const ancho = Math.max(0, Math.min(1, num(t.pct))) * 100;
-    const pista = el("div", { class: "matriz-pista", "aria-hidden": "true" }, el("div", { class: "matriz-barra" }));
-    pista.firstChild.style.width = ancho.toFixed(2) + "%";
-    const fila = el("div", { class: "matriz-fila" + (esAlm ? " destacada" : ""), "data-clave": String(t.clave == null ? "" : t.clave) },
-      el("span", { class: "matriz-nombre", text: String(t.nombre == null ? "" : t.nombre) }),
-      el("span", { class: "matriz-cifra", text: `${fmt0(t.mw)} MW · ${M.fmtPct(t.pct)}` }),
-      pista);
-    if (esAlm && positivo(pot.almacenamiento_mwh)) {
-      fila.append(el("span", { class: "matriz-extra", text: `${fmt0(t.mw)} MW / ${fmt0(pot.almacenamiento_mwh)} MWh · solo stand-alone` }));
-    }
-    return fila;
+
+  // --- Capacidad instalada por tecnología (Tabla 3 del boletín, solo operación) ---------------
+  // Independiente de los estados: el boletín solo informa lo instalado. Un gráfico (total o detalle
+  // de una categoría) y una tabla. El BESS no es categoría: va como nota en solar, eólica e
+  // hidráulica (ya está dentro de sus MW) y el stand-alone aparte.
+  const COLORES_CAP = { solar: "var(--s4)", termica: "var(--s7)", hidraulica: "var(--s1)", eolica: "var(--s3)", otras_ernc: "var(--s6)" };
+
+  function notaBess(b) {
+    return b ? `incluye ${fmt0(b.mw)} MW / ${fmt0(b.mwh)} MWh de BESS` : null;
   }
 
-  // Aviso: la fila de almacenamiento del boletín es solo stand-alone; las baterías dentro de solar,
-  // eólica e hidráulica ya están contadas en esas filas (Tabla 3) y no se suman de nuevo.
-  function avisoBessIncluido(pot) {
-    const bol = filasBoletinBess(pot);
-    if (!bol || bol.filas.length < 2) return null;
-    const partes = bol.filas.slice(1).map((f) => `${f.nombre.replace("Con ", "")} ${fmt0(f.mw)}`).join(", ");
-    return el("div", { class: "aviso-bess", role: "note" },
-      el("strong", { text: `${M.fmtPct((bol.total - bol.filas[0].mw) / bol.total)} del BESS está dentro de otras tecnologías` }),
-      el("span", { text: `Esta fila es solo stand-alone (${fmt0(bol.filas[0].mw)} MW). Otros ${fmt0(bol.total - bol.filas[0].mw)} MW están dentro de las filas de ${partes} (MW) y no se suman de nuevo.` }));
+  // Fila de la leyenda: muestra de color, nombre, cifra y, si hay detalle, «Ver detalle ›».
+  function filaLeyendaCap(nombre, mw, pct, color, nota, conDetalle) {
+    const m = el("span", { class: "muestra", "aria-hidden": "true" });
+    m.style.background = color;
+    const cont = el("span", { class: "cap-contenido" }, m,
+      el("span", { class: "cap-nombre", text: nombre }),
+      el("span", { class: "cap-cifra", text: `${fmt0(mw)} MW · ${M.fmtPct(pct)}` }));
+    if (nota) cont.append(el("span", { class: "cap-nota", text: nota }));
+    if (conDetalle === null) return [cont, null]; // vista de detalle: sin «Ver detalle»
+    return [cont, el("span", { class: "cap-mas" + (conDetalle ? "" : " cap-espacio"), "aria-hidden": "true", text: "Ver detalle ›" })];
   }
 
-  function dibujarMatriz() {
-    const cont = vaciar($("matriz"));
-    const mz = datos.matriz;
-    const pot = mz && mz.potencia;
-    const bess = lineaGeneracionBess(mz);
-    if (!potenciaValida(pot)) {
-      cont.append(el("p", { class: "matriz-valor", text: "sin dato" }), el("p", { class: "matriz-detalle", text: "Falta el boletín mensual de ACERA." }));
-      if (bess) cont.append(bess);
+  function tortaCap(segs, titulo) {
+    return el("div", { class: "cap-torta" }, dona(segs, { titulo, torta: true, lado: 220 }));
+  }
+
+  function dibujarCapacidadGrafico(cont, pot, cap) {
+    const abierta = cap.categorias.find((c) => c.clave === estado.capacidad);
+    if (!abierta) {
+      estado.capacidad = null;
+      cont.append(el("p", { class: "cap-total" }, el("strong", { text: `${M.fmtNum(pot.total_mw / 1000, 1)} GW` }),
+        ` de capacidad instalada (${fmt0(pot.total_mw)} MW)`));
+      const color = (c) => COLORES_CAP[c.clave] || "var(--otros)";
+      const abrir = (c) => (c.detalle.length ? () => abrirCapacidad(c.clave) : null);
+      const sa = cap.standalone;
+      const colorSa = "var(--s2)";
+      const notaSa = `${fmt0(sa.mw)} MW${positivo(sa.mwh) ? ` / ${fmt0(sa.mwh)} MWh` : ""} de baterías stand-alone`;
+      cont.append(tortaCap([...cap.categorias.map((c) => ({
+        clave: "cap-torta:" + c.clave, nombre: c.nombre, valor: c.mw, pct: c.pct, color: color(c),
+        rotuloValor: fmt0(c.mw) + " MW", alPulsar: abrir(c) })),
+        { nombre: "Almacenamiento stand-alone", valor: sa.mw, pct: sa.pct, color: colorSa, rotuloValor: fmt0(sa.mw) + " MW" }],
+        "Capacidad instalada por tecnología, MW"));
+      const lista = el("ul", { class: "cap-lista" });
+      for (const c of cap.categorias) {
+        const [cuerpo, mas] = filaLeyendaCap(c.nombre, c.mw, c.pct, color(c), notaBess(c.bess), c.detalle.length > 0);
+        if (c.detalle.length) {
+          const b = el("button", { type: "button", class: "cap-fila cap-boton", "data-clave": "cap:" + c.clave,
+            "aria-label": `${c.nombre}, ${fmt0(c.mw)} MW, ${M.fmtPct(c.pct)}. Ver detalle` }, cuerpo, mas);
+          b.addEventListener("click", () => abrirCapacidad(c.clave));
+          lista.append(el("li", {}, b));
+        } else {
+          lista.append(el("li", {}, el("div", { class: "cap-fila" }, cuerpo, mas)));
+        }
+      }
+      const [cuerpoSa, masSa] = filaLeyendaCap("Almacenamiento stand-alone", sa.mw, sa.pct, colorSa, notaSa, false);
+      lista.append(el("li", {}, el("div", { class: "cap-fila" }, cuerpoSa, masSa)));
+      cont.append(lista);
       return;
     }
-    cont.append(el("p", { class: "matriz-valor", text: `${M.fmtNum(pot.total_mw / 1000, 1)} GW` }),
-      el("p", { class: "matriz-detalle", text: `Capacidad instalada total (${fmt0(pot.total_mw)} MW)` }),
-      el("div", { class: "matriz-filas" }, ...pot.por_tecnologia.map((t) => filaMatriz(t, pot))));
-    if (bess) cont.append(bess);
-    const aviso = avisoBessIncluido(pot);
-    if (aviso) cont.append(aviso);
-    cont.append(el("p", { class: "nota", text: `Boletín ACERA de ${periodoLegible(pot.periodo)}. No depende de los filtros.` }));
+    const volver = el("button", { type: "button", class: "cap-volver", "data-clave": "cap:volver", text: "‹ Todas las tecnologías" });
+    volver.addEventListener("click", cerrarCapacidad);
+    cont.append(volver,
+      el("p", { class: "cap-total" }, el("strong", { text: abierta.nombre }), ` ${fmt0(abierta.mw)} MW · ${M.fmtPct(abierta.pct)} del total`));
+    // el detalle usa la paleta categórica: tonos de un solo color no se distinguen con 6 o 7 porciones
+    const colores = abierta.detalle.map((_, i) => `var(--s${(i % SLOTS) + 1})`);
+    cont.append(tortaCap(abierta.detalle.map((d, i) => ({ nombre: d.nombre, valor: d.mw, color: colores[i], rotuloValor: fmt0(d.mw) + " MW" })),
+      `${abierta.nombre}: detalle por tipo, MW`));
+    cont.append(el("ul", { class: "cap-lista" }, ...abierta.detalle.map((d, i) => {
+      const [cuerpo, mas] = filaLeyendaCap(d.nombre, d.mw, abierta.mw ? d.mw / abierta.mw : null, colores[i], null, null);
+      return el("li", {}, el("div", { class: "cap-fila" }, cuerpo, mas));
+    })));
+    cont.append(el("p", { class: "nota", text: "Los porcentajes de esta vista son sobre la categoría." }));
+    const nb = notaBess(abierta.bess);
+    if (nb) cont.append(el("p", { class: "cap-aparte", text: `Esta categoría ${nb}; ya está contado en sus MW.` }));
+  }
+
+  function dibujarCapacidadTabla(cont, pot, cap) {
+    const filas = [];
+    const fila = (cls, c, bess) => el("tr", { class: cls },
+      el(cls.includes("sub") ? "td" : "th", { scope: cls.includes("sub") ? null : "row", class: "cap-t-nombre", text: c[0] }),
+      el("td", { class: "num", text: c[1] }), el("td", { class: "num", text: c[2] }), el("td", { class: "cap-t-bess", text: bess || "" }));
+    for (const c of cap.categorias) {
+      const sel = estado.capacidad === c.clave ? " cap-sel" : "";
+      filas.push(fila("cap-cat" + sel, [c.nombre, fmt0(c.mw), M.fmtPct(c.pct)], c.bess ? `${fmt0(c.bess.mw)} MW / ${fmt0(c.bess.mwh)} MWh` : ""));
+      for (const d of c.detalle) filas.push(fila("cap-sub" + sel, [d.nombre, fmt0(d.mw), M.fmtPct(d.pct)], ""));
+    }
+    const sa = cap.standalone;
+    filas.push(fila("cap-cat cap-aparte-fila", ["Almacenamiento stand-alone", fmt0(sa.mw), M.fmtPct(sa.pct)],
+      positivo(sa.mwh) ? `${fmt0(sa.mw)} MW / ${fmt0(sa.mwh)} MWh` : `${fmt0(sa.mw)} MW`));
+    filas.push(fila("cap-total-fila", ["Total general", fmt0(pot.total_mw), "100,0 %"], ""));
+    const tabla = (el("table", { class: "tabla-capacidad" }, el("caption", { class: "sr-only", text: "Capacidad instalada por tecnología, Tabla 3 del boletín ACERA" }),
+      el("thead", {}, el("tr", {}, ...["Tecnología", "MW", "% del total", "BESS incluido (MW / MWh)"].map((h, i) =>
+        el("th", { scope: "col", class: i === 1 || i === 2 ? "num" : null, text: h })))),
+      el("tbody", {}, ...filas)));
+    cont.append(el("details", { class: "ver-datos cap-desglose" }, el("summary", { text: "Ver desglose completo (tabla)" }), el("div", { class: "tabla-scroll" }, tabla)));
+  }
+
+  function dibujarCapacidad() {
+    const clave = document.activeElement && document.activeElement.getAttribute("data-clave");
+    const graf = vaciar($("capacidad-grafico"));
+    const tabla = vaciar($("capacidad-tabla"));
+    const pot = datos.matriz && datos.matriz.potencia;
+    const cap = potenciaValida(pot) ? pot.capacidad : null;
+    if (!cap || !Array.isArray(cap.categorias) || !cap.categorias.length) {
+      $("ayuda-capacidad").textContent = "";
+      graf.append(mensaje("sin dato: falta el desglose de la Tabla 3 del boletín mensual de ACERA."));
+      $("capacidad-nota").textContent = "";
+      return;
+    }
+    $("ayuda-capacidad").textContent = `Centrales en operación según la Tabla 3 del boletín ACERA de ${periodoLegible(pot.periodo)}. `
+      + "No depende de los filtros de estado de más abajo.";
+    dibujarCapacidadGrafico(graf, pot, cap);
+    dibujarCapacidadTabla(tabla, pot, cap);
+    $("capacidad-nota").textContent = "Otras ERNC = ERNC menos solar y eólica, más eólica + H2. El BESS asociado ya está dentro de los MW de su tecnología; el stand-alone es la única batería que suma aparte. "
+      + "Las filas pueden diferir en 1–2 MW del total por redondeo del boletín.";
+    if (clave) {
+      const nodo = [...document.querySelectorAll("[data-clave]")].find((n) => n.getAttribute("data-clave") === clave);
+      if (nodo) nodo.focus({ preventScroll: true });
+    }
+  }
+
+  // Al abrir una categoría el foco pasa a «Todas las tecnologías»; al volver, a la categoría que se cerró.
+  function abrirCapacidad(clave) {
+    estado.capacidad = clave;
+    dibujarCapacidad();
+    const v = document.querySelector('[data-clave="cap:volver"]');
+    if (v) v.focus({ preventScroll: true });
+  }
+  function cerrarCapacidad() {
+    const previa = estado.capacidad;
+    estado.capacidad = null;
+    dibujarCapacidad();
+    const b = document.querySelector(`[data-clave="cap:${previa}"]`);
+    if (b) b.focus({ preventScroll: true });
   }
 
   function celdaNumero(x, faltaComoSinDato) {
@@ -769,7 +771,7 @@
   }
 
   function dibujarTabla() {
-    const filas = M.filtrar(proyectos, { estados: [...estado.estados], tecnologia: estado.tecnologia, busqueda: estado.busqueda })
+    const filas = M.filtrar(proyectos, { estados: [...estado.estados], busqueda: estado.busqueda })
       .sort((a, b) => num(b.mwh) - num(a.mwh) || num(b.mw) - num(a.mw) || a.nombre.localeCompare(b.nombre, "es"));
     const tbody = vaciar($("tabla").tBodies[0]);
     const visibles = filas.slice(0, estado.limite);
@@ -854,24 +856,64 @@
       ? `${fmt0(res.sinRegion)} ${res.sinRegion === 1 ? "proyecto" : "proyectos"} sin región reconocida no se ${res.sinRegion === 1 ? "dibuja" : "dibujan"} en el mapa.` : "";
   }
 
+  // --- pestañas -------------------------------------------------------------------------------
+  const PESTANAS = ["capacidad", "proyectos", "proveedores", "mapa"];
+  const botonesPestana = () => [...document.querySelectorAll("[data-pestana]")];
+
+  function mostrarPestana() {
+    for (const b of botonesPestana()) {
+      const activa = b.getAttribute("data-pestana") === estado.pestana;
+      b.setAttribute("aria-selected", activa ? "true" : "false");
+      b.setAttribute("tabindex", activa ? "0" : "-1");
+      b.classList.toggle("pestana-activa", activa);
+      $("panel-" + b.getAttribute("data-pestana")).hidden = !activa;
+    }
+    $("barra-estado").hidden = estado.pestana === "capacidad";
+  }
+
+  function irAPestana(nombre, { foco, historia } = {}) {
+    if (!PESTANAS.includes(nombre)) return;
+    estado.pestana = nombre;
+    if (historia !== false) { try { history.replaceState(null, "", "#" + nombre); } catch (e) { /* file:// u otro */ } }
+    mostrarPestana(); // primero se muestra el panel: los gráficos miden su ancho al dibujarse
+    render();
+    if (foco) { const b = document.querySelector(`[data-pestana="${nombre}"]`); if (b) b.focus({ preventScroll: true }); }
+  }
+
+  for (const b of botonesPestana()) {
+    b.addEventListener("click", () => irAPestana(b.getAttribute("data-pestana")));
+    b.addEventListener("keydown", (e) => {
+      const i = PESTANAS.indexOf(b.getAttribute("data-pestana"));
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (e.key === "Home" || e.key === "End") { e.preventDefault(); irAPestana(PESTANAS[e.key === "Home" ? 0 : PESTANAS.length - 1], { foco: true }); }
+      else if (d) { e.preventDefault(); irAPestana(PESTANAS[(i + d + PESTANAS.length) % PESTANAS.length], { foco: true }); }
+    });
+  }
+  window.addEventListener("hashchange", () => {
+    const n = location.hash.slice(1);
+    if (PESTANAS.includes(n) && n !== estado.pestana) irAPestana(n, { historia: false });
+  });
+
   // --- entrada ------------------------------------------------------------------------------
   // render() reconstruye los controles: el foco se devuelve al nodo con la misma data-clave.
+  // Solo se dibuja la pestaña visible (los gráficos miden su ancho, y oculto no tienen).
   function render() {
     const clave = document.activeElement && document.activeElement.getAttribute("data-clave");
     const sel = seleccion();
-    dibujarEstados();
-    dibujarTarjetas(sel);
-    dibujarDonaTecnologia(seleccionBase());
-    dibujarDesgloseAlmacenamiento();
-    dibujarGeneradoras(sel);
-    dibujarProveedores(sel);
-    dibujarEpc(sel);
-    dibujarPanelBYD(sel);
-    dibujarMatriz();
-    dibujarConciliacion();
-    dibujarExplicacion();
-    dibujarMapa(sel);
-    dibujarTabla();
+    const p = estado.pestana;
+    if (p === "capacidad") {
+      dibujarCapacidad();
+      dibujarDesgloseAlmacenamiento();
+      const genBess = lineaGeneracionBess(datos.matriz);
+      if (genBess) $("desglose-almacenamiento").append(genBess);
+      dibujarConciliacion();
+    } else {
+      dibujarEstados();
+      dibujarTarjetas(sel);
+    }
+    if (p === "proyectos") { dibujarTopBess(sel); dibujarGeneradoras(sel); dibujarTabla(); }
+    if (p === "proveedores") { dibujarProveedores(sel); dibujarEpc(sel); }
+    if (p === "mapa") dibujarMapa(sel);
     if (clave) {
       const nodo = [...document.querySelectorAll("[data-clave]")].find((n) => n.getAttribute("data-clave") === clave);
       if (nodo) nodo.focus({ preventScroll: true });
@@ -884,7 +926,6 @@
     dibujarTabla();
   });
   $("mostrar-mas").addEventListener("click", () => { estado.limite += POR_PAGINA; dibujarTabla(); });
-  $("quitar-tecnologia").addEventListener("click", () => alternarTecnologia(estado.tecnologia));
   let espera = null;
   let anchoPrevio = window.innerWidth;
   window.addEventListener("resize", () => {
@@ -895,5 +936,8 @@
   });
 
   dibujarPie();
+  const inicial = location.hash.slice(1);
+  if (PESTANAS.includes(inicial)) estado.pestana = inicial;
+  mostrarPestana();
   render();
 })();

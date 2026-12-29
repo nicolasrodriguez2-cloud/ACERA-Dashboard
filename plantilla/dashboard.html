@@ -14,45 +14,85 @@
   </header>
   <!--AVISO-->
 
-  <section class="filtros" aria-labelledby="t-filtros">
-    <h2 id="t-filtros" class="sr-only">Filtros</h2>
-    <div class="fila-filtros">
-      <span class="rotulo-filtro" id="rot-estados">Estado</span>
-      <div id="estados" class="chips" role="group" aria-labelledby="rot-estados"></div>
-    </div>
-    <div class="fila-filtros" id="filtro-tecnologia" hidden>
-      <span class="rotulo-filtro">Tecnología</span>
-      <button type="button" class="chip chip-activo" id="quitar-tecnologia"></button>
-    </div>
+  <nav class="pestanas" role="tablist" aria-label="Secciones del dashboard">
+    <button type="button" role="tab" id="pest-capacidad" class="pestana" data-pestana="capacidad" aria-controls="panel-capacidad">Capacidad instalada</button>
+    <button type="button" role="tab" id="pest-proyectos" class="pestana" data-pestana="proyectos" aria-controls="panel-proyectos">Proyectos</button>
+    <button type="button" role="tab" id="pest-proveedores" class="pestana" data-pestana="proveedores" aria-controls="panel-proveedores">Proveedores y constructoras</button>
+    <button type="button" role="tab" id="pest-mapa" class="pestana" data-pestana="mapa" aria-controls="panel-mapa">Mapa</button>
+  </nav>
+
+  <div id="panel-capacidad" role="tabpanel" aria-labelledby="pest-capacidad">
+  <div class="fila-superior">
+  <section class="tarjeta-grafico capacidad" aria-labelledby="t-capacidad">
+    <h2 id="t-capacidad">Capacidad instalada por tecnología</h2>
+    <p class="ayuda" id="ayuda-capacidad"></p>
+    <div id="capacidad-grafico" class="capacidad-grafico"></div>
+    <div id="capacidad-tabla"></div>
+    <p id="capacidad-nota" class="nota"></p>
+    <div id="conciliacion"></div>
   </section>
+    <section class="tarjeta-grafico" aria-labelledby="t-desglose-alm">
+      <h2 id="t-desglose-alm">Almacenamiento (BESS) por tecnología asociada</h2>
+      <p class="ayuda" id="ayuda-desglose"></p>
+      <div id="desglose-almacenamiento"></div>
+    </section>
+  </div>
+  </div>
 
-  <p id="vacio" class="vacio" role="status" hidden>No hay estados seleccionados: elige al menos uno para ver cifras.</p>
+  <div id="barra-estado" hidden>
+<section class="filtros" aria-labelledby="t-filtros">
+  <h2 id="t-filtros" class="sr-only">Filtros</h2>
+  <div class="fila-filtros">
+    <span class="rotulo-filtro" id="rot-estados">Estado</span>
+    <div id="estados" class="chips" role="group" aria-labelledby="rot-estados"></div>
+  </div>
+</section>
 
-  <section aria-labelledby="t-resumen">
-    <h2 id="t-resumen" class="sr-only">Resumen</h2>
-    <div id="tarjetas" class="tarjetas"></div>
-    <p id="nota-sin-mwh" class="nota"></p>
-  </section>
+    <p id="vacio" class="vacio" role="status" hidden>No hay estados seleccionados: elige al menos uno para ver cifras.</p>
+<section aria-labelledby="t-resumen">
+  <h2 id="t-resumen" class="sr-only">Resumen</h2>
+  <div id="tarjetas" class="tarjetas"></div>
+  <p id="nota-sin-mwh" class="nota"></p>
+</section>
+  </div>
 
-  <div class="cuerpo">
-    <div class="graficos">
-      <section class="tarjeta-grafico" aria-labelledby="t-tecnologia">
-        <h2 id="t-tecnologia">Participación por tecnología</h2>
-        <p class="ayuda">MW de generación del Mapa ACERA (el almacenamiento va aparte). Haz clic en una tecnología para filtrar; otro clic quita el filtro.</p>
-        <div id="dona-tecnologia" class="dona-con-leyenda"></div>
-        <div id="explicacion-tecnologia"></div>
-        <div id="conciliacion"></div>
-      </section>
-      <section class="tarjeta-grafico" aria-labelledby="t-desglose-alm">
-        <h2 id="t-desglose-alm">Almacenamiento (BESS) por tecnología asociada</h2>
-        <p class="ayuda" id="ayuda-desglose"></p>
-        <div id="desglose-almacenamiento"></div>
+  <div id="panel-proyectos" role="tabpanel" aria-labelledby="pest-proyectos" hidden>
+    <div class="dos-col">
+      <section class="tarjeta-grafico" aria-labelledby="t-top-bess">
+        <h2 id="t-top-bess">Mayores proyectos de almacenamiento</h2>
+        <p class="ayuda" id="ayuda-top-bess"></p>
+        <div id="top-bess"></div>
       </section>
       <section class="tarjeta-grafico" aria-labelledby="t-generadoras">
         <h2 id="t-generadoras">Generadoras por capacidad</h2>
         <p class="ayuda">Los 10 grupos con más MW de generación, por tecnología. Las sociedades de un mismo grupo (p. ej. Enel Green Power Chile y del Sur) se suman; el detalle está en la tabla.</p>
         <div id="generadoras"></div>
       </section>
+    </div>
+<section class="tarjeta-grafico" aria-labelledby="t-tabla">
+  <h2 id="t-tabla">Proyectos</h2>
+  <div class="barra-tabla">
+    <label for="busqueda">Buscar en la tabla</label>
+    <input id="busqueda" type="search" placeholder="Proyecto, titular, región o proveedor" autocomplete="off">
+    <span id="conteo-tabla" class="nota" role="status"></span>
+  </div>
+  <div class="tabla-scroll">
+    <table id="tabla" class="tabla-proyectos">
+      <thead><tr>
+        <th scope="col">Proyecto</th><th scope="col">Estado</th><th scope="col">Tecnología</th>
+        <th scope="col" class="num">MW</th><th scope="col" class="num">MW almac.</th><th scope="col" class="num">MWh</th>
+        <th scope="col">Titular</th><th scope="col">Proveedor de baterías</th><th scope="col">EPC/BoP</th><th scope="col">Región</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p id="pie-tabla" class="nota" hidden>† Capacidad corregida respecto al mapa de ACERA; pasa el cursor para ver el valor original y la fuente.</p>
+  <button type="button" id="mostrar-mas" class="boton" hidden>Mostrar más</button>
+</section>
+  </div>
+
+  <div id="panel-proveedores" role="tabpanel" aria-labelledby="pest-proveedores" hidden>
+    <div class="dos-col">
       <section class="tarjeta-grafico" aria-labelledby="t-proveedores">
         <h2 id="t-proveedores">Proveedores de baterías</h2>
         <p class="ayuda" id="ayuda-proveedores"></p>
@@ -64,18 +104,9 @@
         <div id="epc"></div>
       </section>
     </div>
-    <aside class="lateral">
-      <section class="tarjeta-grafico" aria-labelledby="t-matriz">
-        <h2 id="t-matriz">Matriz eléctrica instalada</h2>
-        <div id="matriz"></div>
-      </section>
-      <section class="tarjeta-grafico panel-byd" aria-labelledby="t-byd">
-        <h2 id="t-byd">Panel BYD</h2>
-        <div id="panel-byd"></div>
-      </section>
-    </aside>
   </div>
 
+  <div id="panel-mapa" role="tabpanel" aria-labelledby="pest-mapa" hidden>
   <section id="mapa-seccion" class="tarjeta-grafico" aria-labelledby="t-mapa" hidden>
     <h2 id="t-mapa">Mapa de proyectos</h2>
     <p class="ayuda">Ubicación referencial: el CSV de ACERA informa la región de cada proyecto, no sus coordenadas. Cada proyecto se coloca en un punto fijo dentro de su región, calculado a partir de su identificador. El área del círculo es proporcional a los MW del proyecto (generación o, si no la informa, almacenamiento).</p>
@@ -93,27 +124,7 @@
       </div>
     </div>
   </section>
-
-  <section class="tarjeta-grafico" aria-labelledby="t-tabla">
-    <h2 id="t-tabla">Proyectos</h2>
-    <div class="barra-tabla">
-      <label for="busqueda">Buscar en la tabla</label>
-      <input id="busqueda" type="search" placeholder="Proyecto, titular, región o proveedor" autocomplete="off">
-      <span id="conteo-tabla" class="nota" role="status"></span>
-    </div>
-    <div class="tabla-scroll">
-      <table id="tabla" class="tabla-proyectos">
-        <thead><tr>
-          <th scope="col">Proyecto</th><th scope="col">Estado</th><th scope="col">Tecnología</th>
-          <th scope="col" class="num">MW</th><th scope="col" class="num">MW almac.</th><th scope="col" class="num">MWh</th>
-          <th scope="col">Titular</th><th scope="col">Proveedor de baterías</th><th scope="col">EPC/BoP</th><th scope="col">Región</th>
-        </tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <p id="pie-tabla" class="nota" hidden>† Capacidad corregida respecto al mapa de ACERA; pasa el cursor para ver el valor original y la fuente.</p>
-    <button type="button" id="mostrar-mas" class="boton" hidden>Mostrar más</button>
-  </section>
+  </div>
 
   <footer class="pie">
     <p id="pie-fuente"></p>
