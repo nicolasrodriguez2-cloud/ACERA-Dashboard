@@ -26,6 +26,7 @@
     busqueda: "",
     limite: POR_PAGINA,
     constructora: "epc",
+    pestana: "capacidad", // capacidad | proyectos | proveedores | mapa
     capacidad: null, // categoría abierta en el gráfico de capacidad instalada (clave) o null = total
     estadosAlm: new Set(["En Operación"]), // estados propios del desglose de almacenamiento
   };
@@ -514,6 +515,38 @@
       [...lista.map((g) => [g.valor, fmt0(g.mwh), fmt0(g.proyectos)]), ["Sin identificar", fmt0(sinId), SIN]]));
   }
 
+
+  // --- Mayores proyectos de almacenamiento (por MWh), según los estados marcados -----------------
+  const colorEstado = mapaColores(datos.estados || []);
+  const TOP_BESS = 10;
+
+  function dibujarTopBess(sel) {
+    const cont = vaciar($("top-bess"));
+    const lista = [...sel].filter((p) => positivo(p.mwh))
+      .sort((a, b) => num(b.mwh) - num(a.mwh) || num(b.mw_alm) - num(a.mw_alm) || a.nombre.localeCompare(b.nombre, "es"));
+    const top = lista.slice(0, TOP_BESS);
+    $("ayuda-top-bess").textContent = `Los ${TOP_BESS} proyectos con más MWh de baterías entre los estados marcados. Cambia al marcar o quitar estados.`;
+    if (sinEstados() || !top.length) {
+      cont.append(mensaje(sinEstados() ? "Sin estados seleccionados." : "La selección no tiene proyectos con MWh de almacenamiento."));
+      return;
+    }
+    const estadosVistos = new Set();
+    const filas = top.map((p, i) => {
+      estadosVistos.add(p.estado);
+      return { nombre: `${i + 1}. ${p.nombre}`, total: p.mwh, textoValor: `${fmt0(p.mwh)} MWh`,
+        segmentos: [{ nombre: p.estado, valor: p.mwh, color: colorEstado.get(p.estado) || "var(--otros)",
+          rotuloValor: `${fmt0(p.mwh)} MWh${positivo(p.mw_alm) ? ` · ${fmt0(p.mw_alm)} MW` : ""} · ${p.estado}` }] };
+    });
+    barrasHorizontales(cont, filas, "Mayores proyectos de almacenamiento, MWh");
+    cont.append(leyendaHorizontal([...datos.estados].filter((e) => estadosVistos.has(e))
+      .map((e) => ({ nombre: e, color: colorEstado.get(e) || "var(--otros)" }))));
+    const total = lista.reduce((a, p) => a + p.mwh, 0);
+    const suma = top.reduce((a, p) => a + p.mwh, 0);
+    cont.append(el("p", { class: "nota", text: `Los ${fmt0(top.length)} proyectos suman ${fmt0(suma)} MWh, ${M.fmtPct(total ? suma / total : null)} de los ${fmt0(total)} MWh de la selección. Los proyectos sin MWh informado no se ordenan (no se estiman).` }));
+    cont.append(tablaDatos("Mayores proyectos de almacenamiento", ["Proyecto", "MWh", "MW almac.", "Estado"],
+      top.map((p) => [p.nombre, fmt0(p.mwh), positivo(p.mw_alm) ? fmt0(p.mw_alm) : SIN, p.estado])));
+  }
+
   function dibujarEpc(sel) {
     const selector = vaciar($("selector-constructora"));
     for (const [campo, rotulo] of [["epc", "EPC"], ["bop", "BoP"]]) {
@@ -823,23 +856,64 @@
       ? `${fmt0(res.sinRegion)} ${res.sinRegion === 1 ? "proyecto" : "proyectos"} sin región reconocida no se ${res.sinRegion === 1 ? "dibuja" : "dibujan"} en el mapa.` : "";
   }
 
+  // --- pestañas -------------------------------------------------------------------------------
+  const PESTANAS = ["capacidad", "proyectos", "proveedores", "mapa"];
+  const botonesPestana = () => [...document.querySelectorAll("[data-pestana]")];
+
+  function mostrarPestana() {
+    for (const b of botonesPestana()) {
+      const activa = b.getAttribute("data-pestana") === estado.pestana;
+      b.setAttribute("aria-selected", activa ? "true" : "false");
+      b.setAttribute("tabindex", activa ? "0" : "-1");
+      b.classList.toggle("pestana-activa", activa);
+      $("panel-" + b.getAttribute("data-pestana")).hidden = !activa;
+    }
+    $("barra-estado").hidden = estado.pestana === "capacidad";
+  }
+
+  function irAPestana(nombre, { foco, historia } = {}) {
+    if (!PESTANAS.includes(nombre)) return;
+    estado.pestana = nombre;
+    if (historia !== false) { try { history.replaceState(null, "", "#" + nombre); } catch (e) { /* file:// u otro */ } }
+    mostrarPestana(); // primero se muestra el panel: los gráficos miden su ancho al dibujarse
+    render();
+    if (foco) { const b = document.querySelector(`[data-pestana="${nombre}"]`); if (b) b.focus({ preventScroll: true }); }
+  }
+
+  for (const b of botonesPestana()) {
+    b.addEventListener("click", () => irAPestana(b.getAttribute("data-pestana")));
+    b.addEventListener("keydown", (e) => {
+      const i = PESTANAS.indexOf(b.getAttribute("data-pestana"));
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (e.key === "Home" || e.key === "End") { e.preventDefault(); irAPestana(PESTANAS[e.key === "Home" ? 0 : PESTANAS.length - 1], { foco: true }); }
+      else if (d) { e.preventDefault(); irAPestana(PESTANAS[(i + d + PESTANAS.length) % PESTANAS.length], { foco: true }); }
+    });
+  }
+  window.addEventListener("hashchange", () => {
+    const n = location.hash.slice(1);
+    if (PESTANAS.includes(n) && n !== estado.pestana) irAPestana(n, { historia: false });
+  });
+
   // --- entrada ------------------------------------------------------------------------------
   // render() reconstruye los controles: el foco se devuelve al nodo con la misma data-clave.
+  // Solo se dibuja la pestaña visible (los gráficos miden su ancho, y oculto no tienen).
   function render() {
     const clave = document.activeElement && document.activeElement.getAttribute("data-clave");
     const sel = seleccion();
-    dibujarEstados();
-    dibujarTarjetas(sel);
-    dibujarCapacidad();
-    dibujarDesgloseAlmacenamiento();
-    const genBess = lineaGeneracionBess(datos.matriz);
-    if (genBess) $("desglose-almacenamiento").append(genBess);
-    dibujarGeneradoras(sel);
-    dibujarProveedores(sel);
-    dibujarEpc(sel);
-    dibujarConciliacion();
-    dibujarMapa(sel);
-    dibujarTabla();
+    const p = estado.pestana;
+    if (p === "capacidad") {
+      dibujarCapacidad();
+      dibujarDesgloseAlmacenamiento();
+      const genBess = lineaGeneracionBess(datos.matriz);
+      if (genBess) $("desglose-almacenamiento").append(genBess);
+      dibujarConciliacion();
+    } else {
+      dibujarEstados();
+      dibujarTarjetas(sel);
+    }
+    if (p === "proyectos") { dibujarTopBess(sel); dibujarGeneradoras(sel); dibujarTabla(); }
+    if (p === "proveedores") { dibujarProveedores(sel); dibujarEpc(sel); }
+    if (p === "mapa") dibujarMapa(sel);
     if (clave) {
       const nodo = [...document.querySelectorAll("[data-clave]")].find((n) => n.getAttribute("data-clave") === clave);
       if (nodo) nodo.focus({ preventScroll: true });
@@ -862,5 +936,8 @@
   });
 
   dibujarPie();
+  const inicial = location.hash.slice(1);
+  if (PESTANAS.includes(inicial)) estado.pestana = inicial;
+  mostrarPestana();
   render();
 })();

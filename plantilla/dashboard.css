@@ -326,3 +326,14 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
 .fila-superior { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin: 0 0 16px; align-items: start; }
 .fila-superior > .tarjeta-grafico { margin: 0; }
 @media (max-width: 980px) { .fila-superior { grid-template-columns: minmax(0, 1fr); } }
+
+/* pestañas */
+.pestanas { display: flex; gap: 4px; margin: 0 0 16px; border-bottom: 1px solid var(--borde); overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.pestana { flex: 0 0 auto; padding: 10px 16px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--tinta-2); font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.pestana:hover { color: var(--tinta); }
+.pestana:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; border-radius: 6px 6px 0 0; }
+.pestana-activa { color: var(--tinta); border-bottom-color: var(--acento); }
+.dos-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin: 0 0 16px; align-items: start; }
+.dos-col > .tarjeta-grafico { margin: 0; }
+@media (max-width: 980px) { .dos-col { grid-template-columns: minmax(0, 1fr); } }
+@media (forced-colors: active) { .pestana-activa { border-bottom-color: Highlight; } }
