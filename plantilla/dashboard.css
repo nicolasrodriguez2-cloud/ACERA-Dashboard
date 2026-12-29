@@ -212,6 +212,7 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
 .mapa-svg .region { fill: var(--rejilla); stroke: var(--eje); stroke-width: 0.75px; vector-effect: non-scaling-stroke; }
 .mapa-svg .region:hover { fill: var(--eje); }
 .mapa-svg circle.proyecto { fill-opacity: 0.45; stroke-opacity: 0.95; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.mapa-svg circle.proyecto.con-bess { stroke-width: 2.5px; stroke-dasharray: 3 2; }
 .mapa-svg circle.proyecto:hover { fill-opacity: 0.8; }
 .regiones-lista { list-style: none; margin: 0; padding: 0; font-size: 0.85rem; }
 .regiones-lista li { display: grid; grid-template-columns: 9.5em minmax(40px, 1fr) 6.5em; align-items: center; gap: 0 8px; padding: 3px 0; border-bottom: 1px solid var(--rejilla); }

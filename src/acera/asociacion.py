@@ -53,3 +53,18 @@ def tecnologias_asociadas(filas, reglas=()) -> dict[int, str | None]:
             tec = next((t for patron, t in reglas if patron in nombre), None)
         salida[f.fila] = tec
     return salida
+
+
+def plantas_con_bess(filas) -> set[int]:
+    """Filas (no BESS) que son híbridas: el Mapa dice que incluyen almacenamiento o algún BESS
+    las nombra en `Proyecto Relacionado`."""
+    por_nombre = {normalizar(f.nombre): f for f in filas}
+    salida = {f.fila for f in filas if "BESS" not in f.tecnologia.upper() and f.incluye_almacenamiento}
+    for f in filas:
+        if "BESS" not in f.tecnologia.upper():
+            continue
+        for n in _nombres(f.relacionado, por_nombre):
+            p = por_nombre.get(normalizar(n))
+            if p is not None and "BESS" not in p.tecnologia.upper():
+                salida.add(p.fila)
+    return salida

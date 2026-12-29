@@ -324,3 +324,25 @@ test("desgloseAlmacenamiento: un BESS con tec_asociada cuenta con su planta, no 
     [["Stand-alone", true, 1, 80], ["Solar fotovoltaica", false, 2, 30], ["Hidráulica", false, 1, 10]]);
   assert.equal(d.total.mw, 120);
 });
+
+test("mapa: familia, híbridas y filtro por tecnología", () => {
+  const P = [
+    { id: 1, tecnologia: "Solar fotovoltaica" },
+    { id: 2, tecnologia: "Solar fotovoltaica", con_bess: true },
+    { id: 3, tecnologia: "BESS", tec_asociada: "Solar fotovoltaica" },
+    { id: 4, tecnologia: "BESS" },
+    { id: 5, tecnologia: "Eólica", con_bess: true },
+    { id: 6, tecnologia: "Mini Hidráulica Pasada" },
+    { id: 7, tecnologia: "Solar fotovoltaica + Eólica" },
+    { id: 8, tecnologia: "BESS", tec_asociada: "Hidráulica" },
+  ];
+  const f = (...a) => M.filtrarMapa(P, ...a).map((p) => p.id);
+  assert.deepEqual(P.map(M.familiaMapa), ["solar", "solar", "solar", "bess", "eolica", "hidraulica", "otras", "hidraulica"]);
+  assert.deepEqual(f("todas", "todos"), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(f("bess", "todos"), [4]); // solo stand-alone
+  assert.deepEqual(f("solar", "solo"), [1]);
+  assert.deepEqual(f("solar", "con"), [2, 3]);
+  assert.deepEqual(f("hidraulica", "con"), [8]);
+  assert.deepEqual(f("bess", "solo"), [4]); // el modo no aplica al stand-alone
+  assert.ok(M.esBessDePlanta(P[2]) && !M.esBessDePlanta(P[3]));
+});

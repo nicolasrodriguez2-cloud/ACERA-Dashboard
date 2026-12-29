@@ -257,6 +257,22 @@ test("humo navegador", async (t) => {
     await pagina.close();
   });
 
+  await t.test("el selector de tecnología del Mapa filtra los marcadores y aclara el BESS stand-alone", async () => {
+    const { pagina, errores } = await abrir(navegador, url, {}, "mapa");
+    const marcas = () => pagina.locator("#mapa circle.proyecto").count();
+    const todas = await marcas();
+    assert.ok(todas > 0);
+    assert.match(await pagina.locator("#mapa-nota-bess").innerText(), /stand-alone/);
+    await pagina.locator('[data-clave="mapa-tec:bess"]').click();
+    const bess = await marcas();
+    assert.ok(bess > 0 && bess < todas);
+    assert.equal(await pagina.locator("#mapa-modo button:disabled").count(), 3);
+    await pagina.locator('[data-clave="mapa-tec:todas"]').click();
+    assert.equal(await marcas(), todas);
+    assert.deepEqual(errores, []);
+    await pagina.close();
+  });
+
   await t.test("el tooltip de un marcador muestra el proyecto como texto", async () => {
     const { pagina, errores, dialogos } = await abrir(navegador, url, {}, "mapa");
     // el proyecto del nombre con </script> es de Atacama y mide 50 MW
@@ -268,7 +284,7 @@ test("humo navegador", async (t) => {
     assert.ok(await pagina.isVisible("#tooltip"));
     const tip = await pagina.locator("#tooltip").innerText();
     assert.ok(tip.includes(XSS), tip);
-    assert.match(tip, /En Pruebas · BESS · 50 MW · 50 MW almac\. · 200 MWh · Atacama/);
+    assert.match(tip, /En Pruebas · BESS stand-alone · 50 MW · 50 MW almac\. · 200 MWh · Atacama/);
     assert.deepEqual(dialogos, []);
     assert.deepEqual(errores, []);
     await pagina.close();
