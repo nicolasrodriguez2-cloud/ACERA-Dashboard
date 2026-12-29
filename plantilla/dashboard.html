@@ -14,15 +14,22 @@
   </header>
   <!--AVISO-->
 
+  <section class="tarjeta-grafico capacidad" aria-labelledby="t-capacidad">
+    <h2 id="t-capacidad">Capacidad instalada por tecnología</h2>
+    <p class="ayuda" id="ayuda-capacidad"></p>
+    <div class="capacidad-cuerpo">
+      <div id="capacidad-grafico" class="capacidad-grafico"></div>
+      <div id="capacidad-tabla" class="tabla-scroll"></div>
+    </div>
+    <p id="capacidad-nota" class="nota"></p>
+    <div id="conciliacion"></div>
+  </section>
+
   <section class="filtros" aria-labelledby="t-filtros">
     <h2 id="t-filtros" class="sr-only">Filtros</h2>
     <div class="fila-filtros">
       <span class="rotulo-filtro" id="rot-estados">Estado</span>
       <div id="estados" class="chips" role="group" aria-labelledby="rot-estados"></div>
-    </div>
-    <div class="fila-filtros" id="filtro-tecnologia" hidden>
-      <span class="rotulo-filtro">Tecnología</span>
-      <button type="button" class="chip chip-activo" id="quitar-tecnologia"></button>
     </div>
   </section>
 
@@ -36,13 +43,6 @@
 
   <div class="cuerpo">
     <div class="graficos">
-      <section class="tarjeta-grafico" aria-labelledby="t-tecnologia">
-        <h2 id="t-tecnologia">Participación por tecnología</h2>
-        <p class="ayuda">MW de generación del Mapa ACERA (el almacenamiento va aparte). Haz clic en una tecnología para filtrar; otro clic quita el filtro.</p>
-        <div id="dona-tecnologia" class="dona-con-leyenda"></div>
-        <div id="explicacion-tecnologia"></div>
-        <div id="conciliacion"></div>
-      </section>
       <section class="tarjeta-grafico" aria-labelledby="t-desglose-alm">
         <h2 id="t-desglose-alm">Almacenamiento (BESS) por tecnología asociada</h2>
         <p class="ayuda" id="ayuda-desglose"></p>
@@ -65,10 +65,6 @@
       </section>
     </div>
     <aside class="lateral">
-      <section class="tarjeta-grafico" aria-labelledby="t-matriz">
-        <h2 id="t-matriz">Matriz eléctrica instalada</h2>
-        <div id="matriz"></div>
-      </section>
       <section class="tarjeta-grafico panel-byd" aria-labelledby="t-byd">
         <h2 id="t-byd">Panel BYD</h2>
         <div id="panel-byd"></div>

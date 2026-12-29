@@ -270,8 +270,12 @@ POTENCIA_TXT = (Path(__file__).parent / "fixtures" / "boletin_tabla_potencia_202
     encoding="utf-8")
 CABECERA_POT = ("periodo,mw_termica,mw_ernc,mw_hidraulica,mw_ernc_h2,mw_almacenamiento,mw_total,"
                 "mwh_almacenamiento,mw_alm_eolica,mwh_alm_eolica,mw_alm_solar,mwh_alm_solar,"
-                "mw_alm_hidraulica,mwh_alm_hidraulica,mw_alm_total,mwh_alm_total\n")
-EXTRA_ASOC = "73.0,145.0,2782.0,13370.0,60.0,249.0,3672.0,17202.0"
+                "mw_alm_hidraulica,mwh_alm_hidraulica,mw_alm_total,mwh_alm_total,"
+                "mw_sub_solar,mw_sub_eolica,mw_sub_biogas,mw_sub_biomasa,mw_sub_geotermica,mw_sub_mini_hidro,"
+                "mw_sub_termosolar,mw_sub_hid_embalse,mw_sub_hid_pasada,mw_sub_carbon,mw_sub_cogeneracion,"
+                "mw_sub_fuel_oil,mw_sub_gas_natural,mw_sub_diesel,mw_sub_propano,mw_sub_petcoke,mw_sub_eolica_h2\n")
+EXTRA_ASOC = ("73.0,145.0,2782.0,13370.0,60.0,249.0,3672.0,17202.0,"
+              "12981.0,6424.0,60.0,608.0,83.0,676.0,108.0,3344.0,3514.0,2848.0,20.0,134.0,5213.0,3742.0,14.0,21.0,3.0")
 FILA_OCT = "2026-10,11993.0,20941.0,6857.0,3.0,758.0,40552.0,3438.0," + EXTRA_ASOC + "\n"
 
 
@@ -284,7 +288,16 @@ def test_leer_potencia_del_boletin_de_octubre():
         "mwh_almacenamiento": 3438.0,
         "almacenamiento_asociado": {"eolica": [73.0, 145.0], "solar": [2782.0, 13370.0],
                                     "hidraulica": [60.0, 249.0], "total": [3672.0, 17202.0]},
+        "desglose": {"solar": 12981.0, "eolica": 6424.0, "biogas": 60.0, "biomasa": 608.0, "geotermica": 83.0,
+                     "mini_hidro": 676.0, "termosolar": 108.0, "hid_embalse": 3344.0, "hid_pasada": 3514.0,
+                     "carbon": 2848.0, "cogeneracion": 20.0, "fuel_oil": 134.0, "gas_natural": 5213.0,
+                     "diesel": 3742.0, "propano": 14.0, "petcoke": 21.0, "eolica_h2": 3.0},
     }
+
+
+def test_desglose_se_omite_si_las_subfilas_no_suman_su_fila_padre():
+    pot = leer_potencia(POTENCIA_TXT.replace("3.344", "1.344"))
+    assert pot is not None and "desglose" not in pot  # nunca se adivina
 
 
 def test_leer_potencia_no_cuenta_dos_veces_las_subfilas():

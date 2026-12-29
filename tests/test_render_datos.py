@@ -501,3 +501,23 @@ def test_potencia_json_incluye_almacenamiento_asociado():
     assert j["almacenamiento_asociado"] == {"solar": {"mw": 2782.0, "mwh": 13370.0},
                                             "total": {"mw": 3672.0, "mwh": 17202.0}}
     assert "almacenamiento_asociado" not in _potencia_json(POTENCIA)
+
+
+def test_capacidad_json_cinco_categorias_con_bess_como_nota_y_standalone_aparte():
+    from acera.boletin import leer_potencia
+    from acera.render import _potencia_json
+    from pathlib import Path
+    txt = (Path(__file__).parent / "fixtures" / "boletin_tabla_potencia_2026-10.txt").read_text(encoding="utf-8")
+    pot = _potencia_json(leer_potencia(txt))
+    cap = pot["capacidad"]
+    assert [c["clave"] for c in cap["categorias"]] == ["solar", "termica", "hidraulica", "eolica", "otras_ernc"]
+    por = {c["clave"]: c for c in cap["categorias"]}
+    assert por["solar"]["bess"] == {"mw": 2782.0, "mwh": 13370.0} and por["termica"]["bess"] is None
+    assert por["otras_ernc"]["mw"] == 20941.0 - 12981.0 - 6424.0 + 3.0  # ERNC - solar - eólica + ERNC+H2
+    assert [d["nombre"] for d in por["hidraulica"]["detalle"]] == ["Embalse", "Pasada"]
+    assert cap["standalone"]["mw"] == 758.0 and "bess" not in {c["clave"] for c in cap["categorias"]}
+
+
+def test_capacidad_json_sin_subfilas_no_inventa_desglose():
+    from acera.render import _potencia_json
+    assert "capacidad" not in _potencia_json(dict(POTENCIA))

@@ -78,7 +78,48 @@ def _potencia_json(p: dict | None) -> dict | None:
     aso = p.get("almacenamiento_asociado")
     if aso:  # baterías dentro de Solar, Eólica e Hidráulica (Tabla 3 del boletín)
         salida["almacenamiento_asociado"] = {k: {"mw": v[0], "mwh": v[1]} for k, v in aso.items()}
+    cap = _capacidad_json(p, total)
+    if cap:
+        salida["capacidad"] = cap
     return salida
+
+
+def _capacidad_json(p: dict, total: float) -> dict | None:
+    """Capacidad instalada para el gráfico único: cinco categorías (Solar fotovoltaica, Térmica,
+    Hidráulica, Eólica, Otras ERNC) con su detalle de la Tabla 3, y el almacenamiento stand-alone
+    aparte. Otras ERNC = fila ERNC menos Solar y Eólica, más ERNC + H2. Todo sale de la tabla;
+    sin las subfilas no hay desglose (None). El BESS dentro de solar, eólica e hidráulica es una
+    nota de esa categoría: ya está contado en sus MW."""
+    d = p.get("desglose")
+    if not d:
+        return None
+    mw, aso = p["mw"], p.get("almacenamiento_asociado") or {}
+
+    def nota(clave):
+        v = aso.get(clave)
+        return {"mw": v[0], "mwh": v[1]} if v else None
+
+    otras = mw["ernc"] - d["solar"] - d["eolica"] + mw["ernc_h2"]
+    cats = [
+        ("solar", "Solar fotovoltaica", d["solar"], [], nota("solar")),
+        ("termica", "Térmica", mw["termica"], [("Gas natural", d["gas_natural"]), ("Petróleo diésel", d["diesel"]),
+                                               ("Carbón", d["carbon"]), ("Fuel oil N°6", d["fuel_oil"]),
+                                               ("Petcoke", d["petcoke"]), ("Cogeneración", d["cogeneracion"]),
+                                               ("Propano", d["propano"])], None),
+        ("hidraulica", "Hidráulica", mw["hidraulica"], [("Embalse", d["hid_embalse"]), ("Pasada", d["hid_pasada"])],
+         nota("hidraulica")),
+        ("eolica", "Eólica", d["eolica"], [], nota("eolica")),
+        ("otras_ernc", "Otras ERNC", otras, [("Mini hidráulica de pasada", d["mini_hidro"]), ("Biomasa", d["biomasa"]),
+                                             ("Termosolar", d["termosolar"]), ("Geotérmica", d["geotermica"]),
+                                             ("Biogás", d["biogas"]), ("Eólica + H2", d["eolica_h2"])], None),
+    ]
+    cats.sort(key=lambda c: -c[2])
+    return {
+        "categorias": [{"clave": c, "nombre": n, "mw": m, "pct": m / total, "bess": b,
+                        "detalle": [{"nombre": dn, "mw": dm, "pct": dm / total} for dn, dm in det]}
+                       for c, n, m, det, b in cats],
+        "standalone": {"mw": mw["almacenamiento"], "mwh": p.get("mwh_almacenamiento"), "pct": mw["almacenamiento"] / total},
+    }
 
 
 def _matriz_json(matriz: dict | None) -> dict | None:

@@ -202,6 +202,53 @@ _FILA_ASOCIADO = {
 }
 
 
+# Subfilas de la Tabla 3 (desglose por tipo). Se leen tal cual; si no suman su fila padre (±1 %) no se
+# usan, y nunca se estima una fila que la tabla no trae. (clave, padre, nombre, patrón del nombre)
+SUBFILAS = (
+    ("solar", "ernc", "Solar fotovoltaica", r"solar fotovoltaica"),
+    ("eolica", "ernc", "Eólica", r"eolica"),
+    ("biogas", "ernc", "Biogás", r"biogas"),
+    ("biomasa", "ernc", "Biomasa", r"biomasa"),
+    ("geotermica", "ernc", "Geotérmica", r"geotermica"),
+    ("mini_hidro", "ernc", "Mini hidráulica de pasada", r"mini hidraulica pasada"),
+    ("termosolar", "ernc", "Termosolar", r"termosolar"),
+    ("hid_embalse", "hidraulica", "Hidráulica de embalse", r"hidraulica de embalse"),
+    ("hid_pasada", "hidraulica", "Hidráulica de pasada", r"hidraulica de pasada"),
+    ("carbon", "termica", "Carbón", r"carbon"),
+    ("cogeneracion", "termica", "Cogeneración", r"cogeneracion"),
+    ("fuel_oil", "termica", "Fuel oil N°6", r"fuel oil n\S*\s*6"),
+    ("gas_natural", "termica", "Gas natural", r"gas natural"),
+    ("diesel", "termica", "Petróleo diésel", r"petroleo diesel"),
+    ("propano", "termica", "Propano", r"propano"),
+    ("petcoke", "termica", "Petcoke", r"petcoke"),
+    ("eolica_h2", "ernc_h2", "Eólica + H2", r"eolica \+ h2"),
+)
+CLAVES_SUB = tuple(c for c, *_ in SUBFILAS)
+_FILA_SUB = {c: re.compile(rf"^\s*{pat}(?:\s*\[\d+\])*\s+(\d[\d.,]*)(?=\s)", re.IGNORECASE)
+             for c, _, _, pat in SUBFILAS}
+TOLERANCIA_SUB = 0.01
+COLUMNAS_POTENCIA = (*COLUMNAS_POTENCIA, *(f"mw_sub_{c}" for c in CLAVES_SUB))
+_N_BASE = 7 + 2 * len(ASOCIADO)  # posiciones de la tupla antes de las subfilas
+
+
+def _leer_subfilas(seccion: str, valores: dict[str, float]) -> dict[str, float]:
+    """MW de cada subfila de la tabla. Vacío si alguna falta o si un grupo no suma su fila padre."""
+    sub: dict[str, float] = {}
+    for linea in seccion.splitlines():
+        for clave, patron in _FILA_SUB.items():
+            m = patron.match(linea)
+            if m and clave not in sub:
+                sub[clave] = _a_float(m.group(1))
+    if len(sub) != len(SUBFILAS):
+        return {}
+    for padre in ("ernc", "hidraulica", "termica", "ernc_h2"):
+        suma = sum(sub[c] for c, p, *_ in SUBFILAS if p == padre)
+        # ERNC: las subfilas listadas deben sumar la fila ERNC (solar y eólica incluidas).
+        if abs(suma - valores[padre]) > max(TOLERANCIA_SUB * valores[padre], 2.5):
+            return {}
+    return sub
+
+
 def _periodo_de(titulo: re.Match) -> str | None:
     mes = MESES.get(titulo.group(1).lower())
     if mes is None:
@@ -278,6 +325,9 @@ def _leer_potencia(texto: str) -> tuple[dict | None, str]:
                     asociado[clave] = [_a_float(par.group(1)), _a_float(par.group(2))]
     pot = {"periodo": periodo, "mw": {c: valores[c] for c in CATEGORIAS}, "mw_total": total,
            "mwh_almacenamiento": mwh_alm}
+    sub = _leer_subfilas(seccion, valores)
+    if sub:
+        pot["desglose"] = sub
     if asociado:
         pot["almacenamiento_asociado"] = asociado
     return pot, ""
@@ -300,7 +350,9 @@ def _tupla_potencia(p: dict) -> tuple:
     extra = []
     for a in ASOCIADO:
         extra.extend(aso[a] if a in aso else (None, None))
-    return (*(p["mw"][c] for c in CATEGORIAS), p["mw_total"], p["mwh_almacenamiento"], *extra)
+    sub = p.get("desglose") or {}
+    return (*(p["mw"][c] for c in CATEGORIAS), p["mw_total"], p["mwh_almacenamiento"], *extra,
+            *(sub.get(c) for c in CLAVES_SUB))
 
 
 def _desde_tupla(periodo: str, t: tuple) -> dict:
@@ -310,6 +362,9 @@ def _desde_tupla(periodo: str, t: tuple) -> dict:
            if len(t) > 8 + 2 * i and t[7 + 2 * i] is not None and t[8 + 2 * i] is not None}
     if aso:
         p["almacenamiento_asociado"] = aso
+    sub = {c: v for c, v in zip(CLAVES_SUB, t[_N_BASE:]) if v is not None}
+    if len(sub) == len(CLAVES_SUB):
+        p["desglose"] = sub
     return p
 
 
@@ -326,6 +381,9 @@ def _leer_csv_potencia(ruta: Path) -> dict[str, tuple]:
                     for u in ("mw", "mwh"):
                         v = (r.get(f"{u}_alm_{a}") or "").strip()
                         extra.append(float(v) if v else None)
+                for c in CLAVES_SUB:
+                    v = (r.get(f"mw_sub_{c}") or "").strip()
+                    extra.append(float(v) if v else None)
                 filas[(r["periodo"] or "").strip()] = (
                     *(float(r[f"mw_{c}"]) for c in CATEGORIAS), float(r["mw_total"]),
                     float(mwh) if mwh else None, *extra)

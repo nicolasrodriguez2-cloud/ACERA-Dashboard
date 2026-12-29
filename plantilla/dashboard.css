@@ -156,20 +156,7 @@ details.ver-datos table { border-collapse: collapse; margin-top: 6px; width: 100
 details.ver-datos th, details.ver-datos td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--rejilla); }
 details.ver-datos td.num, details.ver-datos th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
-/* matriz y BYD */
-.matriz-valor { font-size: 1.9rem; font-weight: 600; margin: 4px 0 0; }
-.matriz-detalle { margin: 2px 0 0; color: var(--tinta-2); font-size: 0.9rem; }
-.matriz-filas { display: grid; gap: 8px; margin: 10px 0 6px; }
-.matriz-fila { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 0.88rem; padding: 4px 6px; border-radius: 6px; }
-.matriz-nombre { font-weight: 500; }
-.matriz-cifra { color: var(--tinta-2); font-variant-numeric: tabular-nums; text-align: right; }
-.matriz-pista { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--rejilla); overflow: hidden; }
-.matriz-barra { height: 100%; min-width: 0; border-radius: 3px; background: var(--tinta-2); }
-.matriz-fila.destacada { border: 1px solid var(--acento); }
-.matriz-fila.destacada .matriz-nombre { color: var(--acento); }
-.matriz-fila.destacada .matriz-barra { background: var(--acento); }
-.matriz-extra { grid-column: 1 / -1; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
-.matriz-bess { margin: 6px 0 0; font-size: 0.82rem; }
+/* BYD */
 .byd-cifras { display: grid; gap: 10px; margin: 8px 0; }
 .byd-cifra .pct { font-size: 1.6rem; font-weight: 600; display: block; line-height: 1.2; }
 .byd-cifra .texto { font-size: 0.82rem; color: var(--tinta-2); }
@@ -272,8 +259,6 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
   .chip[aria-pressed="true"] { border-width: 3px; }
 }
 
-.chip-almacenamiento { margin-top: .5rem; padding: .35rem .6rem; border: 1px solid var(--borde, #8884); border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.chip-almacenamiento[aria-pressed="true"] { outline: 2px solid currentColor; }
 .explicacion { margin: .5rem 0 0; padding-left: 1.1rem; }
 .explicacion li { margin: .3rem 0; }
 .tabla-scroll { overflow-x: auto; max-width: 100%; }
@@ -300,6 +285,41 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
 .alm-apilada { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--pista); margin-bottom: 14px; }
 .alm-apilada span { display: block; height: 100%; }
 #desglose-almacenamiento .dona-con-leyenda { margin-bottom: 8px; }
-.aviso-bess { margin: 10px 0 6px; padding: 8px 10px; font-size: 0.82rem; line-height: 1.35; background: var(--aviso-fondo); color: var(--aviso-tinta); border: 1px solid var(--aviso-borde); border-radius: 8px; }
-.aviso-bess strong { display: block; }
 .alm-sub { margin: 0 0 10px; font-size: 0.9rem; color: var(--tinta-2); }
+
+/* capacidad instalada por tecnología */
+.capacidad { margin: 0 0 16px; }
+.capacidad-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px 28px; align-items: start; }
+.cap-total { margin: 0 0 10px; color: var(--tinta-2); }
+.cap-total strong { color: var(--tinta); font-size: 1.5rem; font-weight: 600; margin-right: 2px; }
+.cap-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cap-fila { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid transparent; border-radius: 8px; text-align: left; font: inherit; color: inherit; background: transparent; }
+.cap-boton { cursor: pointer; border-color: var(--borde); }
+.cap-boton:hover, .cap-boton:focus-visible { border-color: var(--acento); outline: none; background: color-mix(in srgb, var(--acento) 6%, transparent); }
+.cap-contenido { flex: 1; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; min-width: 0; }
+.cap-nombre { font-weight: 500; }
+.cap-cifra { color: var(--tinta-2); font-variant-numeric: tabular-nums; text-align: right; }
+.cap-pista { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--rejilla); overflow: hidden; }
+.cap-barra { display: block; height: 100%; border-radius: 4px; }
+.cap-nota { grid-column: 1 / -1; font-size: 0.8rem; color: var(--tinta-2); }
+.cap-mas { font-size: 0.8rem; color: var(--acento); white-space: nowrap; }
+.cap-volver { margin: 0 0 8px; padding: 4px 10px; border: 1px solid var(--borde); border-radius: 999px; background: transparent; color: var(--acento); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.cap-volver:hover, .cap-volver:focus-visible { border-color: var(--acento); outline: none; }
+.cap-aparte { margin: 12px 0 0; padding: 8px 10px; font-size: 0.85rem; color: var(--tinta-2); border: 1px dashed var(--eje); border-radius: 8px; }
+.cap-aparte strong { color: var(--tinta); }
+.tabla-capacidad { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.tabla-capacidad th, .tabla-capacidad td { padding: 5px 8px; border-bottom: 1px solid var(--rejilla); text-align: left; }
+.tabla-capacidad thead th { color: var(--tinta-2); font-weight: 500; font-size: 0.8rem; }
+.tabla-capacidad .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tabla-capacidad .cap-cat th, .tabla-capacidad .cap-cat td { font-weight: 600; }
+.tabla-capacidad .cap-sub .cap-t-nombre { padding-left: 22px; color: var(--tinta-2); }
+.tabla-capacidad .cap-sub td { color: var(--tinta-2); }
+.tabla-capacidad .cap-t-bess { color: var(--tinta-2); font-size: 0.8rem; font-weight: 400 !important; }
+.tabla-capacidad .cap-sel th, .tabla-capacidad .cap-sel td { background: color-mix(in srgb, var(--acento) 8%, transparent); }
+.tabla-capacidad .cap-aparte-fila th, .tabla-capacidad .cap-aparte-fila td { border-top: 1px dashed var(--eje); }
+.tabla-capacidad .cap-total-fila th, .tabla-capacidad .cap-total-fila td { font-weight: 600; border-top: 2px solid var(--eje); border-bottom: 0; }
+@media (max-width: 860px) { .capacidad-cuerpo { grid-template-columns: minmax(0, 1fr); } }
+.cap-espacio { visibility: hidden; }
+.tabla-capacidad { min-width: 440px; }
+.tabla-capacidad td, .tabla-capacidad .num { white-space: nowrap; }
+.tabla-capacidad .cap-t-nombre { white-space: normal; }

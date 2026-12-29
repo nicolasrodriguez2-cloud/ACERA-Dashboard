@@ -67,25 +67,30 @@ test("humo navegador", async (t) => {
     await pagina.close();
   });
 
-  await t.test("la matriz instalada muestra el total, una fila por tecnología y el almacenamiento con su MWh", async () => {
+  await t.test("la capacidad instalada va sobre los filtros, con gráfico, tabla y BESS como nota", async () => {
     for (const flags of [[], ["--sin-interno"]]) {
       const { pagina, errores, dialogos } = await abrir(navegador, generar(dir, ...flags));
-      assert.equal(await pagina.locator("#t-matriz").innerText(), "Matriz eléctrica instalada");
-      const tarjeta = pagina.locator("#matriz");
-      assert.equal(await tarjeta.locator(".matriz-valor").first().innerText(), "40,6 GW");
-      assert.match(await tarjeta.locator(".matriz-detalle").first().innerText(), /\(40\.552 MW\)/);
-      const filasMatriz = await tarjeta.locator(".matriz-fila").evaluateAll((ns) => ns.map((n) => n.innerText.replace(/\s+/g, " ").trim()));
-      assert.equal(filasMatriz.length, 5);
-      const esperadas = [["Térmica", "11.993 MW", "29,6 %"], ["ERNC", "20.941 MW", "51,6 %"], ["Hidráulica", "6.857 MW", "16,9 %"],
-        ["ERNC + H2", "3 MW", "0,0 %"], ["Almacenamiento", "758 MW", "1,9 %"]];
-      esperadas.forEach((partes, i) => partes.forEach((p) => assert.ok(filasMatriz[i].includes(p), `${filasMatriz[i]} sin ${p}`)));
-      const alm = tarjeta.locator(".matriz-fila.destacada");
-      assert.equal(await alm.count(), 1);
-      assert.match(await alm.innerText(), /Almacenamiento/);
-      assert.match(await alm.innerText(), /758 MW \/ 3\.438 MWh/);
-      const cuerpo = await tarjeta.innerText();
-      assert.match(cuerpo, /Boletín ACERA de octubre 2026\. No depende de los filtros\./);
-      assert.match(cuerpo, /562 GWh/); // la línea previa de generación BESS se conserva
+      assert.equal(await pagina.locator("#t-capacidad").innerText(), "Capacidad instalada por tecnología");
+      assert.ok(await pagina.evaluate(() => document.getElementById("t-capacidad").compareDocumentPosition(document.getElementById("t-filtros")) & Node.DOCUMENT_POSITION_FOLLOWING));
+      const graf = await pagina.locator("#capacidad-grafico").innerText();
+      assert.match(graf, /40,6 GW/);
+      assert.match(graf, /incluye 2\.782 MW \/ 13\.370 MWh de BESS/);
+      assert.match(graf, /Aparte: almacenamiento stand-alone\. 758 MW \/ 3\.438 MWh/);
+      const filas = await pagina.locator("#capacidad-grafico .cap-nombre").allInnerTexts();
+      assert.deepEqual(filas, ["Solar fotovoltaica", "Térmica", "Hidráulica", "Eólica", "Otras ERNC"]);
+      const tabla = await pagina.locator("#capacidad-tabla").innerText();
+      assert.match(tabla, /Total general\s+40\.552/);
+      // clic en Hidráulica: detalle embalse/pasada; volver restaura el total
+      await pagina.locator('[data-clave="cap:hidraulica"]').click();
+      const det = await pagina.locator("#capacidad-grafico").innerText();
+      assert.match(det, /Embalse/); assert.match(det, /Pasada/); assert.match(det, /60 MW \/ 249 MWh de BESS/);
+      assert.equal(await pagina.evaluate(() => document.activeElement.getAttribute("data-clave")), "cap:volver");
+      await pagina.locator('[data-clave="cap:volver"]').click();
+      assert.equal(await pagina.evaluate(() => document.activeElement.getAttribute("data-clave")), "cap:hidraulica");
+      assert.match(await pagina.locator("#capacidad-grafico").innerText(), /40,6 GW/);
+      // no depende del selector de estados
+      await pagina.locator("#estados .chip >> nth=0").click();
+      assert.match(await pagina.locator("#capacidad-grafico").innerText(), /40,6 GW/);
       assert.deepEqual(errores, []);
       assert.deepEqual(dialogos, []);
       await pagina.close();
@@ -104,20 +109,18 @@ test("humo navegador", async (t) => {
     await pagina.close();
   });
 
-  await t.test("sin potencia la matriz dice sin dato", async () => {
+  await t.test("sin potencia la capacidad dice sin dato", async () => {
     const { pagina, errores } = await abrir(navegador, generar(dir, "--sin-potencia"));
-    const cuerpo = await pagina.locator("#matriz").innerText();
-    assert.match(cuerpo, /sin dato/);
-    assert.match(cuerpo, /Falta el boletín mensual de ACERA\./);
-    assert.equal(await pagina.locator("#matriz .matriz-fila").count(), 0);
+    assert.match(await pagina.locator("#capacidad-grafico").innerText(), /sin dato/);
+    assert.equal(await pagina.locator("#capacidad-grafico .cap-fila").count(), 0);
     assert.deepEqual(errores, []);
     await pagina.close();
   });
 
-  await t.test("un nombre de tecnología hostil no inyecta HTML en la matriz", async () => {
+  await t.test("un nombre de tecnología hostil no inyecta HTML en la capacidad", async () => {
     const { pagina, errores, dialogos } = await abrir(navegador, generar(dir, "--potencia-hostil"));
-    assert.equal(await pagina.locator("#matriz img").count(), 0);
-    assert.ok((await pagina.locator("#matriz").innerText()).includes("<img src=x onerror=window.__hostil=1>"));
+    assert.equal(await pagina.locator("#t-capacidad").locator("..").locator("img").count(), 0);
+    assert.ok((await pagina.locator("#capacidad-tabla").innerText()).includes("<img src=x onerror=window.__hostil=1>"));
     assert.equal(await pagina.evaluate(() => window.__hostil), undefined);
     assert.deepEqual(errores, []);
     assert.deepEqual(dialogos, []);
@@ -168,25 +171,11 @@ test("humo navegador", async (t) => {
     await pagina.close();
   });
 
-  await t.test("la dona de tecnología filtra con clic y teclado", async () => {
-    const { pagina, errores } = await abrir(navegador, url);
-    const solar = pagina.locator('#dona-tecnologia [role=button][aria-label^="Solar fotovoltaica"]');
-    await solar.dispatchEvent("click");
-    assert.deepEqual(await valores(pagina), ["2", "380MW", "140MW", "560MWh"]);
-    await pagina.locator('#dona-tecnologia [role=button][aria-label^="Solar fotovoltaica"]').focus();
-    await pagina.keyboard.press("Enter");
-    assert.equal((await valores(pagina))[0], "7");
-    assert.deepEqual(errores, []);
-    await pagina.close();
-  });
-
   await t.test("el foco del teclado se conserva al filtrar", async () => {
     const { pagina, errores } = await abrir(navegador, url);
     const activo = () => pagina.evaluate(() => document.activeElement.getAttribute("data-clave"));
     for (const selector of [
       '#estados .chip >> nth=0',
-      '#dona-tecnologia [role=button][aria-label^="Solar fotovoltaica"]',
-      '#dona-tecnologia .leyenda button >> nth=1',
       '#selector-constructora .chip >> nth=1',
     ]) {
       const nodo = pagina.locator(selector);
@@ -224,10 +213,6 @@ test("humo navegador", async (t) => {
     assert.equal(await marcadores(), 8);
     await pagina.locator("#estados").getByRole("button", { name: /Aprobado/ }).click();
     assert.equal(await marcadores(), 9);
-    // un filtro de tecnología reduce los marcadores: BESS = ids 2, 3, 5, 8 y 9
-    await pagina.locator("#dona-tecnologia .chip-almacenamiento").click();
-    assert.equal(await marcadores(), 5);
-    await pagina.locator("#quitar-tecnologia").click();
     // sin estados no queda ningún marcador
     const marcado = pagina.locator("#estados .chip[aria-pressed=true]");
     while (await marcado.count()) await marcado.first().click();
