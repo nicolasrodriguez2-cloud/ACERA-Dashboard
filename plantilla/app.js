@@ -29,6 +29,8 @@
     pestana: "capacidad", // capacidad | proyectos | proveedores | mapa
     capacidad: null, // categoría abierta en el gráfico de capacidad instalada (clave) o null = total
     estadosAlm: new Set(["En Operación"]), // estados propios del desglose de almacenamiento
+    mapaFamilia: "todas", // tecnología mostrada en el Mapa: todas | solar | eolica | hidraulica | otras | bess
+    mapaModo: "todos", // planta sola, planta + BESS o ambas
   };
 
   // --- utilidades DOM ---------------------------------------------------------------------
@@ -819,13 +821,34 @@
     }));
   }
 
-  function dibujarMapa(sel) {
+  const MODOS_MAPA = [["todos", "Todos"], ["solo", "Solo generación"], ["con", "Generación + BESS"]];
+  function chipsMapa(id, opciones, actual, conteo, alElegir) {
+    const cont = vaciar($(id));
+    for (const [k, nombre] of opciones) {
+      const n = conteo ? ` (${fmt0(conteo(k))})` : "";
+      const b = el("button", { type: "button", class: "chip", "data-clave": `${id}:${k}`, "aria-pressed": actual === k ? "true" : "false" }, nombre + n);
+      b.addEventListener("click", () => { alElegir(k); render(); });
+      cont.append(b);
+    }
+  }
+
+  function dibujarMapa(base) {
     const seccion = $("mapa-seccion");
     $("pie-mapa").hidden = true;
     if (!datosRegiones) { seccion.hidden = true; return; }
     seccion.hidden = false;
+    const bessFam = estado.mapaFamilia === "bess";
+    chipsMapa("mapa-tec", [["todas", "Todas"], ...M.FAMILIAS], estado.mapaFamilia,
+      (k) => M.filtrarMapa(base, k, "todos").filter((p) => !M.esBessDePlanta(p)).length, (k) => { estado.mapaFamilia = k; });
+    chipsMapa("mapa-modo", MODOS_MAPA, bessFam ? "todos" : estado.mapaModo,
+      bessFam ? null : (k) => M.filtrarMapa(base, estado.mapaFamilia, k).filter((p) => !M.esBessDePlanta(p)).length,
+      (k) => { estado.mapaModo = k; });
+    for (const b of $("mapa-modo").children) b.disabled = bessFam;
+    const sel = M.filtrarMapa(base, estado.mapaFamilia, estado.mapaModo);
     const res = MAPA.dibujar($("mapa"), sel, datosRegiones, {
-      color: (p) => colorTecnologia.get(p.tecnologia) || "var(--otros)",
+      color: (p) => colorTecnologia.get(M.esBessDePlanta(p) ? p.tec_asociada : p.tecnologia) || "var(--otros)",
+      sinPunto: M.esBessDePlanta, // el BESS de una planta va con ella
+      clase: (p) => (p.con_bess ? "con-bess" : ""),
       enlazar: conTooltip, fmt: M.fmt,
     });
     if (!res) { seccion.hidden = true; return; }
@@ -841,9 +864,9 @@
     lista.append(tablaDatos("Proyectos y almacenamiento por región", ["Región", "Proyectos", "MW", "MW almac.", "MWh"],
       [...resumen.entries()].map(([n, r]) => [n, fmt0(r.proyectos), fmt0(r.mw), fmt0(r.mwAlm), fmt0(r.mwh)])));
 
-    const presentes = new Set(sel.map((p) => p.tecnologia));
+    const presentes = new Set(sel.filter((p) => !M.esBessDePlanta(p)).map((p) => p.tecnologia));
     const items = [...colorTecnologia.keys()].filter((t) => presentes.has(t) && tieneColorPropio(colorTecnologia, t))
-      .map((t) => ({ nombre: t, color: colorTecnologia.get(t) }));
+      .map((t) => ({ nombre: t === "BESS" ? "BESS stand-alone" : t, color: colorTecnologia.get(t) }));
     if ([...presentes].some((t) => !tieneColorPropio(colorTecnologia, t))) items.push({ nombre: "Otras tecnologías", color: "var(--otros)" });
     const leyenda = vaciar($("mapa-leyenda"));
     if (items.length) leyenda.append(leyendaHorizontal(items));

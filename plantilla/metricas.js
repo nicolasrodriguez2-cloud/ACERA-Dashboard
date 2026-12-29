@@ -212,5 +212,30 @@
     return nota;
   }
 
-  return { conciliar, desgloseAlmacenamiento, notaCorreccion, filtrar, tarjetas, cobertura, porProveedor, pesoBYD, esBYD, fmt, fmtPct, fmtNum };
+  // --- Mapa: familia de tecnología y planta sola vs planta + BESS --------------------------
+  // BESS sin planta asociada = stand-alone ("bess"); con `tec_asociada` cuenta con su planta.
+  const FAMILIAS = [["solar", "Solar"], ["eolica", "Eólica"], ["hidraulica", "Hidráulica"], ["otras", "Otras"], ["bess", "BESS stand-alone"]];
+  function familiaMapa(p) {
+    const t = String(p.tec_asociada || p.tecnologia || "");
+    if (!p.tec_asociada && /bess/i.test(t)) return "bess";
+    if (/solar|fotovolt/i.test(t) && !/termosolar/i.test(t) && !/e[oó]lic/i.test(t)) return "solar";
+    if (/e[oó]lic/i.test(t) && !/h2/i.test(t) && !/solar/i.test(t)) return "eolica";
+    if (/hidr/i.test(t)) return "hidraulica";
+    return "otras";
+  }
+  // Un BESS asociado a una planta es de la misma planta: no se dibuja aparte, suma a su familia.
+  const esBessDePlanta = (p) => !!p.tec_asociada && /bess/i.test(String(p.tecnologia || ""));
+  // `familia`: "todas" o una clave de FAMILIAS. `modo`: "todos" | "solo" (sin BESS) | "con" (+ BESS).
+  function filtrarMapa(sel, familia, modo) {
+    return sel.filter((p) => {
+      const f = familiaMapa(p);
+      if (familia && familia !== "todas" && f !== familia) return false;
+      if (f === "bess" || !modo || modo === "todos") return true;
+      const hibrida = esBessDePlanta(p) || !!p.con_bess;
+      return modo === "con" ? hibrida : !hibrida;
+    });
+  }
+
+  return { conciliar, desgloseAlmacenamiento, notaCorreccion, filtrar, tarjetas, cobertura, porProveedor, pesoBYD, esBYD, fmt, fmtPct, fmtNum,
+    FAMILIAS, familiaMapa, esBessDePlanta, filtrarMapa };
 });

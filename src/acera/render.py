@@ -9,7 +9,7 @@ from pathlib import Path
 
 from acera.datos import CAMPOS, Dato
 from acera.identidad import Registro
-from acera.asociacion import tecnologias_asociadas
+from acera.asociacion import plantas_con_bess, tecnologias_asociadas
 from acera.lectura import Fila
 from acera.generadoras import grupo_de
 from acera.normalizar import Alias, clave_titular, normalizar_region
@@ -157,6 +157,7 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
     proyectos = []
     titulares = _titulares_a_mostrar(filas, alias)
     asociadas = tecnologias_asociadas(filas, reglas_asoc)
+    hibridas = plantas_con_bess(filas)
     for f in filas:
         id_ = pares[f.fila]
         titular = titulares[clave_titular(alias or Alias({}), f.titular)]
@@ -166,6 +167,8 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
              "region": normalizar_region(f.region)}
         if asociadas.get(f.fila):
             p["tec_asociada"] = asociadas[f.fila]  # BESS dentro de una planta: no es stand-alone
+        if f.fila in hibridas:
+            p["con_bess"] = True  # planta con almacenamiento (solar + BESS, etc.)
         c = por_id.get(id_)
         p.update(mwh_mapa=c.mwh_mapa if c else None, corregido=c is not None,
                  fuente_url=c.fuente_url if c else None, tipo_fuente=c.tipo_fuente if c else None)

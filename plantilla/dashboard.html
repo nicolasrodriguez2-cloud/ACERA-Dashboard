@@ -110,6 +110,9 @@
   <section id="mapa-seccion" class="tarjeta-grafico" aria-labelledby="t-mapa" hidden>
     <h2 id="t-mapa">Mapa de proyectos</h2>
     <p class="ayuda">Ubicación referencial: el CSV de ACERA informa la región de cada proyecto, no sus coordenadas. Cada proyecto se coloca en un punto fijo dentro de su región, calculado a partir de su identificador. El área del círculo es proporcional a los MW del proyecto (generación o, si no la informa, almacenamiento).</p>
+    <div class="fila-filtros"><span class="rotulo-filtro" id="r-mapa-tec">Tecnología</span><div id="mapa-tec" class="chips" role="group" aria-labelledby="r-mapa-tec"></div></div>
+    <div class="fila-filtros"><span class="rotulo-filtro" id="r-mapa-modo">Almacenamiento</span><div id="mapa-modo" class="chips" role="group" aria-labelledby="r-mapa-modo"></div></div>
+    <p class="nota" id="mapa-nota-bess">«BESS stand-alone» son las baterías que no van dentro de una planta. Las baterías asociadas a una planta (por «Proyecto Relacionado» del Mapa) se cuentan con ella: aparecen como «+ BESS» de su tecnología, con borde punteado.</p>
     <div class="mapa-cuerpo">
       <div class="mapa-columna">
         <div id="mapa"></div>

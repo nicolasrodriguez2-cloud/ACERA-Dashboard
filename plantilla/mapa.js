@@ -124,7 +124,7 @@
   }
 
   function detalleProyecto(p, fmt) {
-    const partes = [p.estado, p.tecnologia];
+    const partes = [p.estado, p.con_bess ? `${p.tecnologia} + BESS` : p.tecnologia === "BESS" ? "BESS stand-alone" : p.tecnologia];
     if (positivo(p.mw)) partes.push(`${fmt(p.mw)} MW`);
     if (positivo(p.mw_alm)) partes.push(`${fmt(p.mw_alm)} MW almac.`);
     if (positivo(p.mwh)) partes.push(`${fmt(p.mwh)} MWh`);
@@ -161,6 +161,7 @@
     const marcas = [];
     let sinRegion = 0;
     for (const p of sel) {
+      if (op.sinPunto && op.sinPunto(p)) continue; // cuenta en el resumen, pero no se dibuja
       const pos = posicion(p.id, p.region, regiones);
       if (!pos) { sinRegion += 1; continue; }
       marcas.push({ p, pos, r: radio(mwProyecto(p)) });
@@ -173,6 +174,7 @@
       const col = color(p);
       c.style.fill = col;
       c.style.stroke = col;
+      if (op.clase && op.clase(p)) c.setAttribute("class", `proyecto ${op.clase(p)}`);
       enlazar(c, p.nombre, detalleProyecto(p, fmt));
       capaMarcas.append(c);
     }
