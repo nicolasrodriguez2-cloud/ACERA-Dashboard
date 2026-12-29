@@ -947,12 +947,12 @@ def test_csv_real_humo(tmp_path, correr):
     codigo, out, err = correr(raiz, "procesar")
     assert codigo == 0, out + err
     datos = datos_html(raiz)
-    assert len(datos["proyectos"]) == 1829
+    assert len(datos["proyectos"]) == 1839
     sel = [p for p in datos["proyectos"]
            if p["estado"] in datos["estados_por_defecto"] and ((p["mwh"] or 0) > 0 or (p["mw_alm"] or 0) > 0)]
-    assert round(sum(p["mw_alm"] or 0 for p in sel)) == 5802
+    assert round(sum(p["mw_alm"] or 0 for p in sel)) == 6769
     md = leer(raiz, "docs/resumen-pr.md")  # el primer mes todo es nuevo: cabe en un PR
-    assert "## Proyectos nuevos (1829)" in md and "y 1629 más" in md and len(md) < 65000
+    assert "## Proyectos nuevos (1839)" in md and "y 1639 más" in md and len(md) < 65000
     assert hashlib.sha256((raiz / CSV).read_bytes()).hexdigest() == hashlib.sha256(
         (raiz / "historial" / "2026-11" / "Mapa de Proyectos ACERA.csv").read_bytes()).hexdigest()
 

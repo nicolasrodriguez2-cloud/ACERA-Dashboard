@@ -486,10 +486,10 @@
     if (!d.filas.length) { cont.append(mensaje(`No hay almacenamiento en ${lista}.`)); return; }
     const sa = d.filas.find((f) => f.standAlone);
     const asocMw = d.total.mw - (sa ? sa.mw : 0);
-    cont.append(el("p", { class: "alm-titular" }, el("strong", { text: `${fmt0(d.total.mw)} MW` }), ` / ${fmt0(d.total.mwh)} MWh de BESS en el Mapa`));
+    cont.append(el("p", { class: "alm-titular" }, el("strong", { text: `${fmt0(d.total.mw)} MW` }), " de BESS en el Mapa (los MWh vienen de la Tabla 3)"));
     cont.append(el("p", { class: "alm-sub", text: `${M.fmtPct(d.total.mw ? asocMw / d.total.mw : null)} va dentro de otras tecnologías (solar, eólica, etc.).` }));
     const colorDe = (f) => f.standAlone ? COL_SA() : (tieneColorPropio(colorTecnologia, f.nombre) ? colorTecnologia.get(f.nombre) : "var(--otros)");
-    donaBess(cont, d.filas.map((f) => ({ nombre: f.standAlone ? "Stand-alone" : `Con ${f.nombre}`, mw: f.mw, mwh: f.mwh, color: colorDe(f) })),
+    donaBess(cont, d.filas.map((f) => ({ nombre: f.standAlone ? "Stand-alone" : `Con ${f.nombre}`, mw: f.mw, mwh: null, color: colorDe(f) })),
       d.total.mw, "Almacenamiento (BESS) del Mapa por tecnología asociada, MW");
     cont.append(el("p", { class: "nota", text: `Mapa ACERA, estados: ${lista}.` }));
   }

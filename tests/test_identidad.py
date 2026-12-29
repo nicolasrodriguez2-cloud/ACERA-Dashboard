@@ -169,8 +169,8 @@ def test_csv_real_ids_unicos_y_estables():
     filas = leer_csv(CSV_REAL)
     alias = Alias.cargar(RAIZ / "datos" / "alias.csv")
     regs, ids = asignar_ids(filas, [], alias)
-    assert len(ids) == 1829
-    assert len(set(ids.values())) == 1829
+    assert len(ids) == 1839
+    assert len(set(ids.values())) == 1839
     regs2, ids2 = asignar_ids(filas, regs, alias)
     assert ids2 == ids
     assert regs2 == regs

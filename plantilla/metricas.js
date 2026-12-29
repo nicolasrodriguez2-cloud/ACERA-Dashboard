@@ -147,7 +147,7 @@
 
   // --- desglose del almacenamiento por tecnología asociada ------------------------------------
   // Agrupa los proyectos con almacenamiento (MW o MWh) según la tecnología a la que están
-  // asociados: los de categoría "almacenamiento" (BESS) son stand-alone y el resto va con su
+  // asociados: los de categoría "almacenamiento" (BESS) sin planta asociada son stand-alone y el resto va con su
   // planta (solar, eólica, ...). El total es exactamente `mwAlm`/`mwhAlm` de `tarjetas(sel)`:
   // es una vista del mismo almacenamiento, no una cifra nueva, y no se suma a la capacidad
   // instalada. Primero el stand-alone, luego el resto por MW descendente.
@@ -156,9 +156,11 @@
     const total = { n: 0, mw: 0, mwh: 0 };
     for (const p of sel) {
       if (!tieneAlmacenamiento(p)) continue;
-      const standAlone = !!mapeo && mapeo[p.tecnologia] === "almacenamiento";
-      const clave = standAlone ? "stand-alone" : p.tecnologia;
-      const g = grupos.get(clave) || { clave, nombre: standAlone ? "Stand-alone" : p.tecnologia, standAlone, n: 0, mw: 0, mwh: 0 };
+      // Un BESS con `tec_asociada` va dentro de una planta (solar, eólica...): cuenta con ella.
+      const standAlone = !!mapeo && mapeo[p.tecnologia] === "almacenamiento" && !p.tec_asociada;
+      const tec = p.tec_asociada || p.tecnologia;
+      const clave = standAlone ? "stand-alone" : tec;
+      const g = grupos.get(clave) || { clave, nombre: standAlone ? "Stand-alone" : tec, standAlone, n: 0, mw: 0, mwh: 0 };
       g.n += 1; g.mw += num(p.mw_alm); g.mwh += num(p.mwh);
       grupos.set(clave, g);
       total.n += 1; total.mw += num(p.mw_alm); total.mwh += num(p.mwh);

@@ -311,3 +311,16 @@ test("desgloseAlmacenamiento separa stand-alone del asociado y calza con las tar
   cerca(d.filas[0].pctMw, 100 / 140);
   assert.deepEqual(M.desgloseAlmacenamiento([], mapeo), { filas: [], total: { n: 0, mw: 0, mwh: 0 } });
 });
+
+test("desgloseAlmacenamiento: un BESS con tec_asociada cuenta con su planta, no como stand-alone", () => {
+  const mapeo = { BESS: "almacenamiento", "Solar fotovoltaica": "ernc" };
+  const ps = [
+    { tecnologia: "BESS", mw: null, mw_alm: 80, mwh: 320 },
+    { tecnologia: "BESS", mw: null, mw_alm: 20, mwh: 0, tec_asociada: "Solar fotovoltaica" },
+    { tecnologia: "BESS", mw: null, mw_alm: 10, mwh: 40, tec_asociada: "Hidráulica" },
+    { tecnologia: "Solar fotovoltaica", mw: 150, mw_alm: 10, mwh: 40 }];
+  const d = M.desgloseAlmacenamiento(ps, mapeo);
+  assert.deepEqual(d.filas.map((f) => [f.nombre, f.standAlone, f.n, f.mw]),
+    [["Stand-alone", true, 1, 80], ["Solar fotovoltaica", false, 2, 30], ["Hidráulica", false, 1, 10]]);
+  assert.equal(d.total.mw, 120);
+});

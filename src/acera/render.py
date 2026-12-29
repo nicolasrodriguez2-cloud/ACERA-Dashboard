@@ -9,6 +9,7 @@ from pathlib import Path
 
 from acera.datos import CAMPOS, Dato
 from acera.identidad import Registro
+from acera.asociacion import tecnologias_asociadas
 from acera.lectura import Fila
 from acera.generadoras import grupo_de
 from acera.normalizar import Alias, clave_titular, normalizar_region
@@ -97,7 +98,7 @@ def _matriz_json(matriz: dict | None) -> dict | None:
 def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, str],
                     resueltos: dict[tuple[str, str], Dato], matriz: dict | None, hoy: date,
                     con_interno: bool, *, config: dict, alias: Alias | None = None,
-                    correcciones=(), reglas_grupo=()) -> dict:
+                    correcciones=(), reglas_grupo=(), reglas_asoc=()) -> dict:
     """Estructura JSON-segura que consume el dashboard; una entrada por fila del CSV.
 
     `pares` es fila -> id (de `asignar_ids`); `regs` se acepta por simetría con esa llamada y
@@ -114,6 +115,7 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
     por_id = {c.id_proyecto: c for c in correcciones}
     proyectos = []
     titulares = _titulares_a_mostrar(filas, alias)
+    asociadas = tecnologias_asociadas(filas, reglas_asoc)
     for f in filas:
         id_ = pares[f.fila]
         titular = titulares[clave_titular(alias or Alias({}), f.titular)]
@@ -121,6 +123,8 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
              "mw": f.mw, "mw_alm": f.mw_alm, "mwh": f.mwh, "titular": titular,
              "grupo": grupo_de(titular, reglas_grupo) or titular,
              "region": normalizar_region(f.region)}
+        if asociadas.get(f.fila):
+            p["tec_asociada"] = asociadas[f.fila]  # BESS dentro de una planta: no es stand-alone
         c = por_id.get(id_)
         p.update(mwh_mapa=c.mwh_mapa if c else None, corregido=c is not None,
                  fuente_url=c.fuente_url if c else None, tipo_fuente=c.tipo_fuente if c else None)

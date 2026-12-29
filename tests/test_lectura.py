@@ -8,22 +8,22 @@ CSV = Path(__file__).resolve().parent.parent / "entrada" / "Mapa de Proyectos AC
 
 
 def test_total_filas():
-    assert len(leer_csv(CSV)) == 1829
+    assert len(leer_csv(CSV)) == 1839
 
 
-def test_con_almacenamiento_405():
-    assert sum(f.tiene_almacenamiento for f in leer_csv(CSV)) == 405
+def test_con_almacenamiento_417():
+    assert sum(f.tiene_almacenamiento for f in leer_csv(CSV)) == 417
 
 
-def test_reconcilia_5802_mw_y_19176_mwh():
+def test_reconcilia_mw_y_mwh_operacion_y_pruebas():
     sel = [f for f in leer_csv(CSV)
            if f.tiene_almacenamiento and f.estado in ("En Operación", "En Pruebas")]
-    assert round(sum(f.mw_alm or 0 for f in sel)) == 5802
-    assert round(sum(f.mwh or 0 for f in sel)) == 19176
+    assert round(sum(f.mw_alm or 0 for f in sel)) == 6769
+    assert round(sum(f.mwh or 0 for f in sel)) == 24585
 
 
-def test_24_con_mw_sin_mwh():
-    assert sum(1 for f in leer_csv(CSV) if (f.mw_alm or 0) > 0 and not f.mwh) == 24
+def test_23_con_mw_sin_mwh():
+    assert sum(1 for f in leer_csv(CSV) if (f.mw_alm or 0) > 0 and not f.mwh) == 23
 
 
 def test_columna_faltante(tmp_path):

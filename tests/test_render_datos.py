@@ -313,7 +313,7 @@ def test_titular_vacio_se_conserva_vacio():
     assert _titulares([fila(2, "A", ""), fila(3, "B", "Algo SpA")]) == ["", "Algo SpA"]
 
 
-def test_con_el_csv_real_engie_suma_1385_mw_por_titular_canonico():
+def test_con_el_csv_real_engie_suma_1381_mw_por_titular_canonico():
     from collections import defaultdict
     from acera.lectura import leer_csv
     from acera.normalizar import normalizar
@@ -328,7 +328,7 @@ def test_con_el_csv_real_engie_suma_1385_mw_por_titular_canonico():
             suma[p["titular"]] += p["mw"]
     engie = {t: v for t, v in suma.items() if normalizar(t) == "engie energia chile"}
     assert len(engie) == 1, engie  # un solo titular, no uno por grafía
-    assert abs(sum(engie.values()) - 1385) <= 1
+    assert abs(sum(engie.values()) - 1381.42) <= 1
     # ningún par de titulares mostrados comparte la clave normalizada
     claves = [normalizar(t) for t in suma]
     assert len(claves) == len(set(claves))
