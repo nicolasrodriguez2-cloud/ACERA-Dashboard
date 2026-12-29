@@ -651,9 +651,14 @@
         ` de capacidad instalada (${fmt0(pot.total_mw)} MW)`));
       const color = (c) => COLORES_CAP[c.clave] || "var(--otros)";
       const abrir = (c) => (c.detalle.length ? () => abrirCapacidad(c.clave) : null);
-      cont.append(tortaCap(cap.categorias.map((c) => ({
+      const sa = cap.standalone;
+      const colorSa = "var(--s2)";
+      const notaSa = `${fmt0(sa.mw)} MW${positivo(sa.mwh) ? ` / ${fmt0(sa.mwh)} MWh` : ""} de baterías stand-alone`;
+      cont.append(tortaCap([...cap.categorias.map((c) => ({
         clave: "cap-torta:" + c.clave, nombre: c.nombre, valor: c.mw, pct: c.pct, color: color(c),
-        rotuloValor: fmt0(c.mw) + " MW", alPulsar: abrir(c) })), "Capacidad instalada por tecnología, MW"));
+        rotuloValor: fmt0(c.mw) + " MW", alPulsar: abrir(c) })),
+        { nombre: "Almacenamiento stand-alone", valor: sa.mw, pct: sa.pct, color: colorSa, rotuloValor: fmt0(sa.mw) + " MW" }],
+        "Capacidad instalada por tecnología, MW"));
       const lista = el("ul", { class: "cap-lista" });
       for (const c of cap.categorias) {
         const [cuerpo, mas] = filaLeyendaCap(c.nombre, c.mw, c.pct, color(c), notaBess(c.bess), c.detalle.length > 0);
@@ -666,20 +671,17 @@
           lista.append(el("li", {}, el("div", { class: "cap-fila" }, cuerpo, mas)));
         }
       }
+      const [cuerpoSa, masSa] = filaLeyendaCap("Almacenamiento stand-alone", sa.mw, sa.pct, colorSa, notaSa, false);
+      lista.append(el("li", {}, el("div", { class: "cap-fila" }, cuerpoSa, masSa)));
       cont.append(lista);
-      const sa = cap.standalone;
-      cont.append(el("p", { class: "cap-aparte" }, el("strong", { text: "Aparte: almacenamiento stand-alone. " }),
-        `${fmt0(sa.mw)} MW${positivo(sa.mwh) ? ` / ${fmt0(sa.mwh)} MWh` : ""} · ${M.fmtPct(sa.pct)} del total. `
-        + "No es una categoría de generación y no está en la torta."));
       return;
     }
     const volver = el("button", { type: "button", class: "cap-volver", "data-clave": "cap:volver", text: "‹ Todas las tecnologías" });
     volver.addEventListener("click", cerrarCapacidad);
     cont.append(volver,
       el("p", { class: "cap-total" }, el("strong", { text: abierta.nombre }), ` ${fmt0(abierta.mw)} MW · ${M.fmtPct(abierta.pct)} del total`));
-    const color = COLORES_CAP[abierta.clave] || "var(--otros)";
-    // tonos de la misma familia: se atenúa la opacidad de cada porción
-    const colores = abierta.detalle.map((_, i) => `color-mix(in srgb, ${color} ${Math.max(35, 100 - i * 14)}%, var(--superficie))`);
+    // el detalle usa la paleta categórica: tonos de un solo color no se distinguen con 6 o 7 porciones
+    const colores = abierta.detalle.map((_, i) => `var(--s${(i % SLOTS) + 1})`);
     cont.append(tortaCap(abierta.detalle.map((d, i) => ({ nombre: d.nombre, valor: d.mw, color: colores[i], rotuloValor: fmt0(d.mw) + " MW" })),
       `${abierta.nombre}: detalle por tipo, MW`));
     cont.append(el("ul", { class: "cap-lista" }, ...abierta.detalle.map((d, i) => {
@@ -702,7 +704,7 @@
       for (const d of c.detalle) filas.push(fila("cap-sub" + sel, [d.nombre, fmt0(d.mw), M.fmtPct(d.pct)], ""));
     }
     const sa = cap.standalone;
-    filas.push(fila("cap-cat cap-aparte-fila", ["Almacenamiento stand-alone (aparte)", fmt0(sa.mw), M.fmtPct(sa.pct)],
+    filas.push(fila("cap-cat cap-aparte-fila", ["Almacenamiento stand-alone", fmt0(sa.mw), M.fmtPct(sa.pct)],
       positivo(sa.mwh) ? `${fmt0(sa.mw)} MW / ${fmt0(sa.mwh)} MWh` : `${fmt0(sa.mw)} MW`));
     filas.push(fila("cap-total-fila", ["Total general", fmt0(pot.total_mw), "100,0 %"], ""));
     const tabla = (el("table", { class: "tabla-capacidad" }, el("caption", { class: "sr-only", text: "Capacidad instalada por tecnología, Tabla 3 del boletín ACERA" }),
@@ -728,7 +730,7 @@
       + "No depende de los filtros de estado de más abajo.";
     dibujarCapacidadGrafico(graf, pot, cap);
     dibujarCapacidadTabla(tabla, pot, cap);
-    $("capacidad-nota").textContent = "Otras ERNC = ERNC menos solar y eólica, más eólica + H2. El BESS asociado ya está dentro de los MW de su tecnología. "
+    $("capacidad-nota").textContent = "Otras ERNC = ERNC menos solar y eólica, más eólica + H2. El BESS asociado ya está dentro de los MW de su tecnología; el stand-alone es la única batería que suma aparte. "
       + "Las filas pueden diferir en 1–2 MW del total por redondeo del boletín.";
     if (clave) {
       const nodo = [...document.querySelectorAll("[data-clave]")].find((n) => n.getAttribute("data-clave") === clave);

@@ -75,12 +75,12 @@ test("humo navegador", async (t) => {
       const graf = await pagina.locator("#capacidad-grafico").innerText();
       assert.match(graf, /40,6 GW/);
       assert.match(graf, /incluye 2\.782 MW \/ 13\.370 MWh de BESS/);
-      assert.match(graf, /Aparte: almacenamiento stand-alone\. 758 MW \/ 3\.438 MWh/);
+      assert.match(graf, /758 MW \/ 3\.438 MWh de baterías stand-alone/);
       const filas = await pagina.locator("#capacidad-grafico .cap-nombre").allInnerTexts();
-      assert.deepEqual(filas, ["Solar fotovoltaica", "Térmica", "Hidráulica", "Eólica", "Otras ERNC"]);
+      assert.deepEqual(filas, ["Solar fotovoltaica", "Térmica", "Hidráulica", "Eólica", "Otras ERNC", "Almacenamiento stand-alone"]);
       // el desglose en tabla está plegado y se abre a pedido
       assert.equal(await pagina.locator("#capacidad-tabla details").evaluate((d) => d.open), false);
-      assert.equal(await pagina.locator("#capacidad-grafico svg.dona path").count(), 5);
+      assert.equal(await pagina.locator("#capacidad-grafico svg.dona path").count(), 6);
       await pagina.locator("#capacidad-tabla summary").click();
       const tabla = await pagina.locator("#capacidad-tabla").innerText();
       assert.match(tabla, /Total general\s+40\.552/);
