@@ -14,16 +14,22 @@ for r in rows:
         continue
     mw, mwh = num(r["Potencia Almacenamiento [MW]"]), num(r["Capacidad Almacenamiento [MWh]"])
     if r["Tecnología"] == "BESS":
-        rel = [x.strip() for x in r["Proyecto Relacionado"].replace("\ufeff", "").split(",") if x.strip()]
+        txt = r["Proyecto Relacionado"].replace("\ufeff", "").strip()
+        # el nombre completo puede traer comas ("..., Fase I"): primero entero, luego separado por comas
+        rel = [txt] if nm(txt) in by else [x.strip() for x in txt.split(",") if x.strip()]
         ts = sorted({TEC.get(by[nm(x)]["Tecnología"], by[nm(x)]["Tecnología"]) for x in rel if nm(x) in by and by[nm(x)]["Tecnología"] != "BESS"})
         k = ts[0] if len(ts) == 1 else ("stand-alone" if not ts else "ambigua")
+        if k == "stand-alone" and "alfalfal" in nm(r["Nombre"]):
+            k = "hidraulica"  # sin relación declarada en el Mapa; Alfalfal es central hidráulica (AES Andes). Revisar.
         out.append([r["Nombre"].replace("\ufeff", ""), r["Titular"], mw, mwh, r["Proyecto Relacionado"].replace("\ufeff", ""), "|".join(ts), k])
     elif mw or mwh:
         k = TEC.get(r["Tecnología"], r["Tecnología"])
     else:
         continue
     t = tot[k]; t[0] += 1; t[1] += mw; t[2] += mwh
-T3 = {"stand-alone": 758, "solar": 2782, "eolica": 73, "hidraulica": 60}
+T3 = {"stand-alone": 758, "solar": 2782, "eolica": 73, "hidraulica": 60}  # boletín oct-26
+if len(sys.argv) > 3 and sys.argv[3] == "nov":
+    T3 = {"stand-alone": 758, "solar": 2989, "eolica": 73, "hidraulica": 60}  # boletín nov-26
 print(f"{'clase':12}{'n':>4}{'MW Mapa':>10}{'MWh':>9}{'Tabla3':>8}{'dif':>8}")
 for k in ["stand-alone", "solar", "eolica", "hidraulica"]:
     n, mw, mwh = tot.get(k, [0, 0, 0]); print(f"{k:12}{n:>4}{mw:>10.1f}{mwh:>9.0f}{T3[k]:>8}{mw - T3[k]:>8.1f}")
