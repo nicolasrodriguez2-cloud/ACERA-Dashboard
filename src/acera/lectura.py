@@ -36,6 +36,7 @@ class Fila:
     mw: float | None
     mw_alm: float | None
     mwh: float | None
+    relacionado: str = ""  # Proyecto Relacionado: planta o plantas con las que va
 
     @property
     def tiene_almacenamiento(self) -> bool:
@@ -99,7 +100,8 @@ def _leer(ruta: Path) -> list[Fila]:
                 clasificacion=_limpio(r["Clasificación"]),
                 url_seia=_limpio(r["Url SEIA"]),
                 incluye_almacenamiento=_limpio(r["Incluye Almacenamiento"]) == "Sí",
-                mw=cifras[0], mw_alm=cifras[1], mwh=cifras[2]))
+                mw=cifras[0], mw_alm=cifras[1], mwh=cifras[2],
+                relacionado=_limpio(r["Proyecto Relacionado"])))
     if invalidas:
         listado = "; ".join(invalidas[:MAX_INVALIDAS])
         resto = f" (y {len(invalidas) - MAX_INVALIDAS} más)" if len(invalidas) > MAX_INVALIDAS else ""

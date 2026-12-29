@@ -947,12 +947,12 @@ def test_csv_real_humo(tmp_path, correr):
     codigo, out, err = correr(raiz, "procesar")
     assert codigo == 0, out + err
     datos = datos_html(raiz)
-    assert len(datos["proyectos"]) == 1829
+    assert len(datos["proyectos"]) == 1839
     sel = [p for p in datos["proyectos"]
            if p["estado"] in datos["estados_por_defecto"] and ((p["mwh"] or 0) > 0 or (p["mw_alm"] or 0) > 0)]
-    assert round(sum(p["mw_alm"] or 0 for p in sel)) == 5802
+    assert round(sum(p["mw_alm"] or 0 for p in sel)) == 6769
     md = leer(raiz, "docs/resumen-pr.md")  # el primer mes todo es nuevo: cabe en un PR
-    assert "## Proyectos nuevos (1829)" in md and "y 1629 más" in md and len(md) < 65000
+    assert "## Proyectos nuevos (1839)" in md and "y 1639 más" in md and len(md) < 65000
     assert hashlib.sha256((raiz / CSV).read_bytes()).hexdigest() == hashlib.sha256(
         (raiz / "historial" / "2026-11" / "Mapa de Proyectos ACERA.csv").read_bytes()).hexdigest()
 
@@ -1835,7 +1835,7 @@ def test_procesar_arma_la_potencia_instalada_desde_los_boletines(raiz, correr, m
     monkeypatch.setattr(boletin, "_pdf_a_texto", lambda ruta: texto)
     codigo, _, _ = correr(raiz, "procesar")
     assert codigo == 0
-    assert leer(raiz, "datos/matriz_potencia.csv").splitlines()[-1] == "2026-10,11993.0,20941.0,6857.0,3.0,758.0,40552.0,3438.0"
+    assert leer(raiz, "datos/matriz_potencia.csv").splitlines()[-1] == "2026-10,11993.0,20941.0,6857.0,3.0,758.0,40552.0,3438.0,73.0,145.0,2782.0,13370.0,60.0,249.0,3672.0,17202.0"
     matriz = datos_html(raiz)["matriz"]
     assert matriz["potencia"]["total_mw"] == 40552.0 and matriz["potencia"]["periodo"] == "2026-10"
     assert datos_html(raiz, "dashboard_sin_interno.html")["matriz"]["potencia"]["total_mw"] == 40552.0

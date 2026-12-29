@@ -278,3 +278,28 @@ a.insignia:hover { color: var(--tinta); border-color: var(--tinta-2); }
 .explicacion li { margin: .3rem 0; }
 .tabla-scroll { overflow-x: auto; max-width: 100%; }
 #conciliacion table { font-size: .85rem; }
+#desglose-almacenamiento table { font-size: .85rem; width: 100%; }
+#desglose-almacenamiento .chips { margin-bottom: .6rem; }
+#desglose-almacenamiento .regiones-lista { margin-bottom: .75rem; }
+#desglose-almacenamiento .regiones-lista li { grid-template-columns: 11em minmax(40px, 1fr) 6.5em; }
+#desglose-almacenamiento .fila-total th, #desglose-almacenamiento .fila-total td { font-weight: 600; border-top: 1px solid var(--borde); }
+@media (max-width: 760px) { #desglose-almacenamiento .regiones-lista li { grid-template-columns: 8.5em minmax(24px, 1fr) 5.8em; } }
+#desglose-almacenamiento td, #desglose-almacenamiento th.num { white-space: nowrap; }
+#desglose-almacenamiento th[scope="row"] { text-align: left; }
+.tarjeta-grafico:has(#desglose-almacenamiento) { align-self: start; }
+
+/* desglose BESS ejecutivo */
+.alm-titular { margin: 4px 0 10px; font-size: 0.95rem; }
+.alm-titular strong { font-size: 1.6rem; font-weight: 600; margin-right: 4px; }
+.alm-bloques { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.alm-bloque { display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border: 1px solid var(--borde); border-radius: 8px; min-width: 0; }
+.alm-bloque-nombre { font-size: 0.8rem; color: var(--tinta-2); display: flex; align-items: center; gap: 6px; }
+.alm-bloque-nombre .muestra { flex: 0 0 10px; width: 10px; height: 10px; border-radius: 2px; }
+.alm-bloque-cifra { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.alm-bloque-sub { font-size: 0.78rem; color: var(--tinta-2); }
+.alm-apilada { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--pista); margin-bottom: 14px; }
+.alm-apilada span { display: block; height: 100%; }
+#desglose-almacenamiento .dona-con-leyenda { margin-bottom: 8px; }
+.aviso-bess { margin: 10px 0 6px; padding: 8px 10px; font-size: 0.82rem; line-height: 1.35; background: var(--aviso-fondo); color: var(--aviso-tinta); border: 1px solid var(--aviso-borde); border-radius: 8px; }
+.aviso-bess strong { display: block; }
+.alm-sub { margin: 0 0 10px; font-size: 0.9rem; color: var(--tinta-2); }

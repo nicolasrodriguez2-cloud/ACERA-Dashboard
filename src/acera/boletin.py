@@ -174,8 +174,12 @@ def ultimo_valor(csv_entrada: Path) -> dict | None:
 
 # --- Potencia instalada: tabla "Potencia Neta [MW]" (Tabla 3, Capacidad instalada) ---
 
+# Almacenamiento asociado a otras tecnologías (columna "Almacenamiento [MW] / Capacidad [MWh]" de
+# la Tabla 3): son subconjuntos de Eólica, Solar e Hidráulica, no filas nuevas del total.
+ASOCIADO = ("eolica", "solar", "hidraulica", "total")
 COLUMNAS_POTENCIA = ("periodo", "mw_termica", "mw_ernc", "mw_hidraulica", "mw_ernc_h2",
-                     "mw_almacenamiento", "mw_total", "mwh_almacenamiento")
+                     "mw_almacenamiento", "mw_total", "mwh_almacenamiento",
+                     *(f"{u}_alm_{a}" for a in ASOCIADO for u in ("mw", "mwh")))
 CATEGORIAS = ("termica", "ernc", "hidraulica", "ernc_h2", "almacenamiento")
 # Solo las filas de nivel superior de la tabla; Biogás, Eólica, Solar, Carbón, BESS, etc. son
 # subfilas de una de ellas y sumarlas aparte contaría dos veces.
@@ -190,6 +194,12 @@ _TITULO_CAPACIDAD = re.compile(r"tabla\s*\d+\s*[:.\-]?\s*capacidad\s+instalada\s
 _MW_MWH = re.compile(r"(\d+(?:\.\d{3})*(?:,\d+)?)\s*MW\s*/\s*(\d+(?:\.\d{3})*(?:,\d+)?)\s*MWh", re.IGNORECASE)
 TOLERANCIA_SUMA = 0.005  # las cinco categorías deben sumar el total con 0,5 % de diferencia como máximo
 MAX_MW = 200000.0
+_FILA_ASOCIADO = {
+    "eolica": re.compile(r"^\s*eolica(?:\s*\[\d+\])*\s+\d", re.IGNORECASE),
+    "solar": re.compile(r"^\s*solar fotovoltaica(?:\s*\[\d+\])*\s+\d", re.IGNORECASE),
+    "hidraulica": re.compile(r"^\s*hidraulica convencional(?:\s*\[\d+\])*\s+\d", re.IGNORECASE),
+    "total": re.compile(r"^\s*total general(?:\s*\[\d+\])*\s+\d", re.IGNORECASE),
+}
 
 
 def _periodo_de(titulo: re.Match) -> str | None:
@@ -258,28 +268,49 @@ def _leer_potencia(texto: str) -> tuple[dict | None, str]:
     suma = sum(valores[c] for c in CATEGORIAS)
     if abs(suma - total) > TOLERANCIA_SUMA * total:
         return None, f"las cinco categorías no suman el total ({suma:g} MW contra {total:g} MW)"
-    return {"periodo": periodo, "mw": {c: valores[c] for c in CATEGORIAS}, "mw_total": total,
-            "mwh_almacenamiento": mwh_alm}, ""
+    # Almacenamiento asociado: solo lo que la tabla trae como "N MW / M MWh"; nunca se estima.
+    asociado: dict[str, list[float]] = {}
+    for linea in seccion.splitlines():
+        for clave, patron in _FILA_ASOCIADO.items():
+            if clave not in asociado and patron.match(linea):
+                par = _MW_MWH.search(linea)
+                if par:
+                    asociado[clave] = [_a_float(par.group(1)), _a_float(par.group(2))]
+    pot = {"periodo": periodo, "mw": {c: valores[c] for c in CATEGORIAS}, "mw_total": total,
+           "mwh_almacenamiento": mwh_alm}
+    if asociado:
+        pot["almacenamiento_asociado"] = asociado
+    return pot, ""
 
 
 def leer_potencia(texto: str) -> dict | None:
     """Potencia neta instalada por categoría del boletín, o None (nunca se adivina).
 
     Devuelve {"periodo", "mw": {termica, ernc, hidraulica, ernc_h2, almacenamiento}, "mw_total",
-    "mwh_almacenamiento"}. `mwh_almacenamiento` es el MWh de la fila Almacenamiento (stand-alone)
-    y es None si la tabla no lo trae. None también si falta una fila de nivel superior o si las
+    "mwh_almacenamiento"} y, si la tabla lo trae, "almacenamiento_asociado" {eolica, solar,
+    hidraulica, total: [MW, MWh]} (baterías dentro de esas tecnologías). `mwh_almacenamiento` es el
+    MWh de la fila Almacenamiento (stand-alone) y es None si la tabla no lo trae. None también si falta una fila de nivel superior o si las
     cinco categorías no suman el total con 0,5 % de tolerancia.
     """
     return _leer_potencia(texto)[0]
 
 
 def _tupla_potencia(p: dict) -> tuple:
-    return (*(p["mw"][c] for c in CATEGORIAS), p["mw_total"], p["mwh_almacenamiento"])
+    aso = p.get("almacenamiento_asociado") or {}
+    extra = []
+    for a in ASOCIADO:
+        extra.extend(aso[a] if a in aso else (None, None))
+    return (*(p["mw"][c] for c in CATEGORIAS), p["mw_total"], p["mwh_almacenamiento"], *extra)
 
 
 def _desde_tupla(periodo: str, t: tuple) -> dict:
-    return {"periodo": periodo, "mw": dict(zip(CATEGORIAS, t[:5])), "mw_total": t[5],
-            "mwh_almacenamiento": t[6]}
+    p = {"periodo": periodo, "mw": dict(zip(CATEGORIAS, t[:5])), "mw_total": t[5],
+         "mwh_almacenamiento": t[6]}
+    aso = {a: [t[7 + 2 * i], t[8 + 2 * i]] for i, a in enumerate(ASOCIADO)
+           if len(t) > 8 + 2 * i and t[7 + 2 * i] is not None and t[8 + 2 * i] is not None}
+    if aso:
+        p["almacenamiento_asociado"] = aso
+    return p
 
 
 def _leer_csv_potencia(ruta: Path) -> dict[str, tuple]:
@@ -290,9 +321,14 @@ def _leer_csv_potencia(ruta: Path) -> dict[str, tuple]:
         for r in csv.DictReader(f):
             try:
                 mwh = (r["mwh_almacenamiento"] or "").strip()
+                extra = []
+                for a in ASOCIADO:
+                    for u in ("mw", "mwh"):
+                        v = (r.get(f"{u}_alm_{a}") or "").strip()
+                        extra.append(float(v) if v else None)
                 filas[(r["periodo"] or "").strip()] = (
                     *(float(r[f"mw_{c}"]) for c in CATEGORIAS), float(r["mw_total"]),
-                    float(mwh) if mwh else None)
+                    float(mwh) if mwh else None, *extra)
             except (KeyError, TypeError, ValueError):
                 continue
     filas.pop("", None)

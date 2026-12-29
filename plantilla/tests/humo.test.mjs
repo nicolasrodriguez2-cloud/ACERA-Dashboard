@@ -153,7 +153,7 @@ test("humo navegador", async (t) => {
     assert.equal(await filas(pagina), 1);
     await pagina.fill("#busqueda", "");
     // con "En Calificación" hay 112 proyectos: se muestran 100 y "Mostrar más" el resto
-    await pagina.getByRole("button", { name: /En Calificación/ }).click();
+    await pagina.locator("#estados").getByRole("button", { name: /En Calificación/ }).click();
     assert.equal(await filas(pagina), 100);
     await pagina.click("#mostrar-mas");
     assert.equal(await filas(pagina), 112);
@@ -220,9 +220,9 @@ test("humo navegador", async (t) => {
     assert.equal(await marcadores(), 7);
     assert.equal(await pagina.locator("#mapa-regiones .regiones-lista li").count(), 16);
     // sumar "En Construcción" agrega el proyecto de Los Ríos; "Aprobado" agrega el de Tarapacá
-    await pagina.getByRole("button", { name: /En Construcción/ }).click();
+    await pagina.locator("#estados").getByRole("button", { name: /En Construcción/ }).click();
     assert.equal(await marcadores(), 8);
-    await pagina.getByRole("button", { name: /Aprobado/ }).click();
+    await pagina.locator("#estados").getByRole("button", { name: /Aprobado/ }).click();
     assert.equal(await marcadores(), 9);
     // un filtro de tecnología reduce los marcadores: BESS = ids 2, 3, 5, 8 y 9
     await pagina.locator("#dona-tecnologia .chip-almacenamiento").click();

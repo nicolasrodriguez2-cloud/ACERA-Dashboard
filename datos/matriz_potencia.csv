@@ -1,2 +1,3 @@
-periodo,mw_termica,mw_ernc,mw_hidraulica,mw_ernc_h2,mw_almacenamiento,mw_total,mwh_almacenamiento
-2026-10,11993.0,20941.0,6857.0,3.0,758.0,40552.0,3438.0
+periodo,mw_termica,mw_ernc,mw_hidraulica,mw_ernc_h2,mw_almacenamiento,mw_total,mwh_almacenamiento,mw_alm_eolica,mwh_alm_eolica,mw_alm_solar,mwh_alm_solar,mw_alm_hidraulica,mwh_alm_hidraulica,mw_alm_total,mwh_alm_total
+2026-10,11993.0,20941.0,6857.0,3.0,758.0,40552.0,3438.0,73.0,145.0,2782.0,13370.0,60.0,249.0,3672.0,17202.0
+2026-11,11993.0,21151.0,6857.0,3.0,758.0,40763.0,3438.0,73.0,145.0,2989.0,14385.0,60.0,249.0,3879.0,18217.0

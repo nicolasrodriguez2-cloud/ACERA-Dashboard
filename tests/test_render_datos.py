@@ -313,7 +313,7 @@ def test_titular_vacio_se_conserva_vacio():
     assert _titulares([fila(2, "A", ""), fila(3, "B", "Algo SpA")]) == ["", "Algo SpA"]
 
 
-def test_con_el_csv_real_engie_suma_1385_mw_por_titular_canonico():
+def test_con_el_csv_real_engie_suma_1381_mw_por_titular_canonico():
     from collections import defaultdict
     from acera.lectura import leer_csv
     from acera.normalizar import normalizar
@@ -328,7 +328,7 @@ def test_con_el_csv_real_engie_suma_1385_mw_por_titular_canonico():
             suma[p["titular"]] += p["mw"]
     engie = {t: v for t, v in suma.items() if normalizar(t) == "engie energia chile"}
     assert len(engie) == 1, engie  # un solo titular, no uno por grafía
-    assert abs(sum(engie.values()) - 1385) <= 1
+    assert abs(sum(engie.values()) - 1381.42) <= 1
     # ningún par de titulares mostrados comparte la clave normalizada
     claves = [normalizar(t) for t in suma]
     assert len(claves) == len(set(claves))
@@ -492,3 +492,12 @@ def test_el_csv_del_repo_agrupa_las_tres_sociedades_de_enel():
     r = cargar_reglas(Path(__file__).resolve().parent.parent / "datos" / "grupos_titular.csv")
     for t in ("Enel Green Power Chile S.A.", "Enel Green Power del Sur SpA", "Enel Green Power SpA"):
         assert grupo_de(t, r) == "Enel"
+
+
+def test_potencia_json_incluye_almacenamiento_asociado():
+    from acera.render import _potencia_json
+    p = dict(POTENCIA, almacenamiento_asociado={"solar": [2782.0, 13370.0], "total": [3672.0, 17202.0]})
+    j = _potencia_json(p)
+    assert j["almacenamiento_asociado"] == {"solar": {"mw": 2782.0, "mwh": 13370.0},
+                                            "total": {"mw": 3672.0, "mwh": 17202.0}}
+    assert "almacenamiento_asociado" not in _potencia_json(POTENCIA)

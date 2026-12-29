@@ -269,8 +269,10 @@ def test_un_pdf_con_el_mismo_valor_guardado_no_avisa(tmp_path, monkeypatch):
 POTENCIA_TXT = (Path(__file__).parent / "fixtures" / "boletin_tabla_potencia_2026-10.txt").read_text(
     encoding="utf-8")
 CABECERA_POT = ("periodo,mw_termica,mw_ernc,mw_hidraulica,mw_ernc_h2,mw_almacenamiento,mw_total,"
-                "mwh_almacenamiento\n")
-FILA_OCT = "2026-10,11993.0,20941.0,6857.0,3.0,758.0,40552.0,3438.0\n"
+                "mwh_almacenamiento,mw_alm_eolica,mwh_alm_eolica,mw_alm_solar,mwh_alm_solar,"
+                "mw_alm_hidraulica,mwh_alm_hidraulica,mw_alm_total,mwh_alm_total\n")
+EXTRA_ASOC = "73.0,145.0,2782.0,13370.0,60.0,249.0,3672.0,17202.0"
+FILA_OCT = "2026-10,11993.0,20941.0,6857.0,3.0,758.0,40552.0,3438.0," + EXTRA_ASOC + "\n"
 
 
 def test_leer_potencia_del_boletin_de_octubre():
@@ -280,6 +282,8 @@ def test_leer_potencia_del_boletin_de_octubre():
                "almacenamiento": 758.0},
         "mw_total": 40552.0,
         "mwh_almacenamiento": 3438.0,
+        "almacenamiento_asociado": {"eolica": [73.0, 145.0], "solar": [2782.0, 13370.0],
+                                    "hidraulica": [60.0, 249.0], "total": [3672.0, 17202.0]},
     }
 
 
@@ -341,7 +345,7 @@ def test_actualizar_potencia_un_periodo_por_fila_y_el_mas_reciente_gana(tmp_path
     texto = csv_.read_text(encoding="utf-8")
     assert texto.startswith(CABECERA_POT)
     assert texto.splitlines()[1:] == [
-        "2026-09,11993.0,20941.0,6857.0,3.0,758.0,40553.0,3438.0", FILA_OCT.strip()]
+        "2026-09,11993.0,20941.0,6857.0,3.0,758.0,40553.0,3438.0," + EXTRA_ASOC, FILA_OCT.strip()]
     assert actualizar_potencia(carpeta, csv_) == []  # idempotente
     assert csv_.read_text(encoding="utf-8") == texto
     assert ultima_potencia(csv_) == leer_potencia(POTENCIA_TXT)
@@ -354,7 +358,7 @@ def test_actualizar_potencia_avisa_cifras_distintas_para_el_mismo_periodo(tmp_pa
     avisos = actualizar_potencia(carpeta, csv_)
     assert len(avisos) == 1 and "boletin.pdf y boletin_v2.pdf" in avisos[0]
     assert "2026-10" in avisos[0] and "valores distintos" in avisos[0] and "se usa boletin_v2.pdf" in avisos[0]
-    assert csv_.read_text(encoding="utf-8") == CABECERA_POT + "2026-10,11993.0,20941.0,6857.0,3.0,758.0,40553.0,3438.0\n"
+    assert csv_.read_text(encoding="utf-8") == CABECERA_POT + "2026-10,11993.0,20941.0,6857.0,3.0,758.0,40553.0,3438.0," + EXTRA_ASOC + "\n"
 
 
 def test_actualizar_potencia_valor_guardado_distinto_se_reemplaza_con_aviso(tmp_path, monkeypatch):
@@ -411,3 +415,19 @@ def test_fila_real_con_tres_columnas_de_variacion():
 ])
 def test_fila_de_cinco_columnas_solo_con_el_formato_exacto(fila):
     assert leer_fila_bess(texto_boletin(TITULO_AGO, fila)) is None
+
+
+def test_potencia_guarda_y_devuelve_el_almacenamiento_asociado(tmp_path, monkeypatch):
+    csv_ = tmp_path / "p.csv"
+    carpeta = pdfs_falsos(tmp_path, monkeypatch, {"oct.pdf": POTENCIA_TXT})
+    actualizar_potencia(carpeta, csv_)
+    aso = ultima_potencia(csv_)["almacenamiento_asociado"]
+    assert aso == {"eolica": [73.0, 145.0], "solar": [2782.0, 13370.0],
+                   "hidraulica": [60.0, 249.0], "total": [3672.0, 17202.0]}
+
+
+def test_potencia_sin_columna_de_almacenamiento_asociado_no_lo_inventa():
+    texto = "\n".join(l for l in POTENCIA_TXT.splitlines()
+                      if not l.strip().startswith(("Eólica ", "Solar Fotovoltaica", "Hidráulica Convencional")))
+    pot = leer_potencia(texto)
+    assert pot is None or "eolica" not in pot.get("almacenamiento_asociado", {})
