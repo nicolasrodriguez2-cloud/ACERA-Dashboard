@@ -15,7 +15,7 @@ Solar Oriente SpA,AES Andes,fuente_publica,verificado,prensa,https://www.reporte
 Eléctrica Angamos S.p.A.,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,560.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 Inversiones BOSQUEMAR Ltda,,socio_acera,no_verificado,inferencia,,Socios: AES Chile; Consorcio Eolico,3,557.5,socios en conflicto
 EDF en Chile Holding SpA.,EDF,nombre,verificado,oficial,,Titular: EDF en Chile Holding SpA.,1,557.0,regla grupos_titular.csv
-Parque Solar Las Cunas SpA,FRV,socio_acera,no_verificado,inferencia,https://www.frv.com,Socio ACERA: FRV,1,540.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
+Parque Solar Las Cunas SpA,FRV,fuente_publica,verificado,prensa,https://newenergyevents.com/frvs-us716-million-las-cunas-solar-project-approved-in-chiles-atacama-region/,FRV's US$716 million Las Cunas solar project approved in Chile's Atacama region,1,540.0,titular confirmado como filial del grupo
 Vientos de Taltal SpA,EDPR,fuente_publica,verificado,prensa,https://www.pv-magazine-latam.com/2025/03/13/edp-presenta-a-evaluacion-ambiental-en-chile-el-parque-hibrido-eolico-solar-vientos-de-taltal-de-539-mw/,"EDP presenta a evaluación ambiental en Chile el parque híbrido eólico-solar Vientos de Taltal, de 539 MW",1,539.0,titular confirmado como filial del grupo
 Pampa Unión SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,500.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 GR Cabo de Hornos SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Cabo de Hornos SpA,1,467.5,regla grupos_titular.csv
@@ -38,15 +38,15 @@ SPH BESS Casablanca SpA,SPH,nombre,verificado,oficial,,Titular: SPH BESS Casabla
 Sphera Development SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,381.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 Enel Green Power SpA,Enel,nombre,verificado,oficial,,Titular: Enel Green Power SpA,1,369.6,regla grupos_titular.csv
 RAMADITAS SOLAR SPA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,360.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Andes Solar SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,3,352.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
+Andes Solar SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),3,352.0,titular confirmado como filial del grupo
 Copao Energía SpA,Celeo Redes,socio_acera,no_verificado,inferencia,https://www.celeogroup.com/,Socio ACERA: Celeo Redes,1,351.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Energía Eólica Pampas SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,2,348.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
+Energía Eólica Pampas SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,"AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias) (participación 75,5% en 2022)",2,348.0,titular confirmado como filial del grupo
 Andes Mainstream SpA,Mainstream,nombre,verificado,oficial,,Titular: Andes Mainstream SpA,2,343.2,regla grupos_titular.csv
 Energia Renovable Verano Tres SpA,Verano Energy,nombre,verificado,oficial,,Titular: Energia Renovable Verano Tres SpA,2,343.0,regla grupos_titular.csv
 OPDE CHILE SpA,OPDE,nombre,verificado,oficial,,Titular: OPDE CHILE SpA,3,337.0,regla grupos_titular.csv
 wpd Trumao SpA,wpd,nombre,verificado,oficial,,Titular: wpd Trumao SpA,1,320.0,regla grupos_titular.csv
 Atlas Energía SpA,Atlas,nombre,verificado,oficial,,Titular: Atlas Energía SpA,1,316.8,regla grupos_titular.csv
-Parque Eólico Loncualhue SpA...,FRV,socio_acera,no_verificado,inferencia,https://www.frv.com,Socio ACERA: FRV,1,316.8,socio ACERA vinculado al proyecto; falta fuente de propiedad
+Parque Eólico Loncualhue SpA...,FRV,fuente_publica,verificado,empresa,https://frv.com/en/projects/loncualhue/,Loncualhue - FRV,1,316.8,titular confirmado como filial del grupo
 SPH BESS Itahue SpA,SPH,nombre,verificado,oficial,,Titular: SPH BESS Itahue SpA,1,316.0,regla grupos_titular.csv
 Sonnedix Chile Holding SpA,Sonnedix,nombre,verificado,oficial,,Titular: Sonnedix Chile Holding SpA,2,300.0,regla grupos_titular.csv
 Punta del Sol SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,300.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
@@ -63,7 +63,7 @@ Longotoma Solar SpA,Metlen (ex Mytilineos),socio_acera,no_verificado,inferencia,
 GR PALI AIKE SPA,Grenergy,nombre,verificado,oficial,,Titular: GR PALI AIKE SPA,1,240.0,regla grupos_titular.csv
 Likana Solar SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,240.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 Estepa Solar SpA,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,1,230.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar Fotovoltaico Sol del Desierto SpA,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,1,225.5,socio ACERA vinculado al proyecto; falta fuente de propiedad
+Parque Solar Fotovoltaico Sol del Desierto SpA,Atlas,fuente_publica,verificado,empresa,https://atlasrenewableenergy.com/news-and-insights/atlas-renewable-energys-sol-del-desierto-solar-plant-244-mwp-in-chile-will-avoid-co2-emissions-equivalent-to-47-thousand-vehicles-per-year/,Atlas Renewable Energy's Sol del Desierto Solar Plant (244 MWp) in Chile will avoid CO2 Emissions Equivalent to 47 Thousand Vehicles per Year,1,225.5,titular confirmado como filial del grupo
 CI NMF I Arena ProjectCo SpA,CIP,socio_acera,no_verificado,inferencia,https://www.cip.com,Socio ACERA: CIP,1,223.5,socio ACERA vinculado al proyecto; falta fuente de propiedad
 PARQUE FOTOVOLTAICO  ANDINO LONGOTOMA SPA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,222.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 GR Lenga SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Lenga SpA,1,219.9,regla grupos_titular.csv
@@ -92,7 +92,7 @@ PARQUE FOTOVOLTAICO ANDINO LAS PATAGUAS SPA,Andes Solar,socio_acera,no_verificad
 Sidon Solar SpA,,socio_acera,no_verificado,inferencia,https://www.trinasolar.com,Socio ACERA: Trina Solar,1,150.0,socio 'Trina Solar' es proveedor/constructor; dueño sin dato público
 KSR CUATRO SPA,KSR,nombre,verificado,oficial,,Titular: KSR CUATRO SPA,1,150.0,regla grupos_titular.csv
 Sonnedix Cox Energy Chile SpA,Sonnedix,nombre,verificado,oficial,,Titular: Sonnedix Cox Energy Chile SpA,1,148.9,regla grupos_titular.csv
-Bolero SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,148.9,socio ACERA vinculado al proyecto; falta fuente de propiedad
+Bolero SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),1,148.9,titular confirmado como filial del grupo
 Celulosa Arauco y Constitución S.A.,Arauco,nombre,verificado,oficial,,Titular: Celulosa Arauco y Constitución S.A.,1,145.4,regla grupos_titular.csv
 LAS CARDAS SOLAR SPA,Lader Energy,socio_acera,no_verificado,inferencia,,Socio ACERA: Lader Energy,1,145.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 La Serena Ocho SpA,CCE,socio_acera,no_verificado,inferencia,https://www.cce.solar,Socio ACERA: CCE,1,141.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
@@ -124,7 +124,7 @@ PSF Chirigues SpA,PSF,nombre,verificado,oficial,,Titular: PSF Chirigues SpA,1,10
 CERRO DOMINADOR PV S.A.,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,99.9,socio ACERA vinculado al proyecto; falta fuente de propiedad
 Grupotec Chile SpA,,socio_acera,no_verificado,inferencia,,Socio ACERA: Grupotec,2,99.0,socio 'Grupotec' es proveedor/constructor; dueño sin dato público
 Austriansolar Chile Cuatro SpA,Austrian Solar,socio_acera,no_verificado,inferencia,https://www.austriansolar.com,Socio ACERA: Austrian Solar,1,98.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Andes Solar II SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,2,97.2,socio ACERA vinculado al proyecto; falta fuente de propiedad
+Andes Solar II SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),2,97.2,titular confirmado como filial del grupo
 Parque Eólico Quillagua SpA,Grenergy,socio_acera,no_verificado,inferencia,,Socio ACERA: Grenergy,1,95.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 África Solar SpA,,socio_acera,no_verificado,inferencia,https://www.trinasolar.com,Socio ACERA: Trina Solar,1,95.0,socio 'Trina Solar' es proveedor/constructor; dueño sin dato público
 PSF Canastero Spa,PSF,nombre,verificado,oficial,,Titular: PSF Canastero Spa,1,90.0,regla grupos_titular.csv
@@ -151,7 +151,7 @@ Parque Solar Leyda SpA,Solek,socio_acera,no_verificado,inferencia,https://www.so
 Doña Graciela Solar SPA,Energy Head,socio_acera,no_verificado,inferencia,https://energy-head.com/,Socio ACERA: Energy Head,1,80.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 SOCOMPA SOLAR SPA,Lader Energy,socio_acera,no_verificado,inferencia,,Socio ACERA: Lader Energy,1,80.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 SPH BESS ARGOS SpA,SPH,nombre,verificado,oficial,,Titular: SPH BESS ARGOS SpA,1,80.0,regla grupos_titular.csv
-Energía Eólica San Matías SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,2,79.4,socio ACERA vinculado al proyecto; falta fuente de propiedad
+Energía Eólica San Matías SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),2,79.4,titular confirmado como filial del grupo
 Inca de Varas I S.A.,GPG,socio_acera,no_verificado,inferencia,https://www.globalpower-generation.com,Socio ACERA: GPG Chile,1,79.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 AES GENER S.A.,AES Andes,nombre,verificado,oficial,,Titular: AES GENER S.A.,6,77.2,regla grupos_titular.csv
 GR Rapanui SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Rapanui SpA,1,75.0,regla grupos_titular.csv
@@ -164,10 +164,10 @@ PARSOSY SUNNA SpA,Parsosy,nombre,verificado,oficial,,Titular: PARSOSY SUNNA SpA,
 Fontus Prime Solar SpA,Fontus,nombre,verificado,oficial,,Titular: Fontus Prime Solar SpA,8,66.9,regla grupos_titular.csv
 FRV-X Chile SpA,FRV,socio_acera,no_verificado,inferencia,https://www.frv.com,Socio ACERA: FRV,1,66.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
 SPH BESS ALGOL SPA.,SPH,nombre,verificado,oficial,,Titular: SPH BESS ALGOL SPA.,1,65.0,regla grupos_titular.csv
-Javiera SpA,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,1,63.3,socio ACERA vinculado al proyecto; falta fuente de propiedad
+Javiera SpA,Atlas,fuente_publica,verificado,empresa,https://atlasrenewableenergy.com/projects/,"Our Footprint (Atlas: planta Javiera, Atacama)",1,63.3,titular confirmado como filial del grupo
 Parque Eólico Campo Lindo SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,62.9,socio ACERA vinculado al proyecto; falta fuente de propiedad
 SETF Energías Renovables SpA,SETF,nombre,verificado,oficial,,Titular: SETF Energías Renovables SpA,8,62.5,regla grupos_titular.csv
-Energía Eólica Mesamávida SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,60.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
+Energía Eólica Mesamávida SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),1,60.0,titular confirmado como filial del grupo
 CATALINA DE VERANO SPA,Verano Energy,nombre,verificado,oficial,,Titular: CATALINA DE VERANO SPA,1,60.0,regla grupos_titular.csv
 SPH BESS Naos SpA,SPH,nombre,verificado,oficial,,Titular: SPH BESS Naos SpA,1,60.0,regla grupos_titular.csv
 Wpd Duqueco SpA,wpd,nombre,verificado,oficial,,Titular: Wpd Duqueco SpA,1,58.0,regla grupos_titular.csv
@@ -204,7 +204,7 @@ ORION POWER S.A.,Orion Power,nombre,verificado,oficial,,Titular: ORION POWER S.A
 ENGIE ENERGIA CHILE S.A. (ex - E-CL S.A.),Engie,nombre,verificado,oficial,,Titular: ENGIE ENERGIA CHILE S.A. (ex - E-CL S.A.),4,21.0,regla grupos_titular.csv
 Wpd Inambú SpA,wpd,nombre,verificado,oficial,,Titular: Wpd Inambú SpA,1,21.0,regla grupos_titular.csv
 Windkraft _Villa Alegre 1 SPA,Windkraft,nombre,verificado,oficial,,Titular: Windkraft _Villa Alegre 1 SPA,1,20.4,regla grupos_titular.csv
-EMPRESA ELÉCTRICA ANGAMOS S.A.,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,20.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
+EMPRESA ELÉCTRICA ANGAMOS S.A.,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),1,20.0,titular confirmado como filial del grupo
 ICAFAL LANCUYEN SPA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,20.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
 Parque Apolo I SpA,,socio_acera,no_verificado,inferencia,,Socio ACERA: Sungrow,1,20.0,socio 'Sungrow' es proveedor/constructor; dueño sin dato público
 Planta Solar Santa Isidora SpA.,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,2,18.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
