@@ -778,7 +778,6 @@
     if (p.generadora_url) td.append(el("a", { href: p.generadora_url, target: "_blank", rel: "noopener noreferrer", text: txt,
       title: ok ? "Fuente pública" : "Probable; sin fuente de propiedad verificada" }));
     else td.append(el("span", { text: txt, title: ok ? "Por el nombre del titular" : "Probable; sin fuente de propiedad verificada" }));
-    if (p.operador) td.append(el("div", { class: "nota", text: `Opera: ${p.operador}${p.operador_estado === "verificado" ? "" : " *"}` }));
     return td;
   }
 

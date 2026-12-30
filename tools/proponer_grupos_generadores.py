@@ -55,6 +55,34 @@ for x in filas:
     s = x["Socio ACERA"].strip()
     if s: d["so"][s] += 1; d["url"].setdefault(s, x["Url Socio ACERA"].strip())
     d["g"] = grupo_de(x["Titular"], R)
+NEW = {
+ "Sol del Loa SpA": ("Generadora Metropolitana", "prensa", "https://www.df.cl/empresas/energia/generadora-metropolitana-recibe-aprobacion-para-planta-solar-de-casi-us", "Generadora Metropolitana recibe aprobación para planta solar de casi US$ 500 millones"),
+ "AR Changos Solar SpA": ("AR Energía", "prensa", "https://www.pv-magazine-latam.com/2021/07/29/ar-energia-chile-recibe-aprobacion-para-una-planta-de-47129-mwp-en-chile/", "AR Energía Chile recibe aprobación para una planta de 471,29 MWp en Chile"),
+ "BESS El Salado SpA": ("Flexen", "empresa", "https://www.bnamericas.com/es/perfil-empresa/bess-el-salado-spa", "BNamericas - BESS El Salado SpA (BESS El Salado)"),
+ "BESS HALCÓN 20 SpA": ("Oenergy", "empresa", "https://www.bnamericas.com/en/company-profile/bess-halcon-20-spa", "BNamericas - BESS Halcón 20 SpA (BESS Halcón 20)"),
+ "Mirador del Sur SPA": ("Factor Energía", "prensa", "https://www.nuevopoder.cl/factor-energia-ingresa-inversion-eolica-por-us-650-mills-en-los-muermos/", "Factor Energía ingresa inversión eólica por US$ 650 mills. en Los Muermos"),
+ "Parque Eólico Las Fresias SpA": ("RWE", "prensa", "https://ladiscusion.cl/parque-eolico-de-43-aerogeneradores-se-emplazara-en-predios-forestales-de-yungay/", "Parque eólico de 43 aerogeneradores se emplazará en predios forestales de Yungay"),
+}
+VERIF.update({normalizar(k): v for k, v in NEW.items()})
+# Probables con fuente parcial o contradictoria (no verificados)
+PROB = {"PAUNA SOLAR SPA": ("Engie", "Carta Coordinador 2025 la ve de Engie; Statkraft la desarrolló"),
+        "AR Coihue SpA": ("AR Energía", "solo prefijo AR; sin fuente"), "AR Cerro Tigre SpA": ("AR Energía", "solo prefijo AR; sin fuente"),
+        "BESS Pueblo Hundido SpA": ("Flexen", "dos medios la vinculan a Flexen; otro a Eolia Sur"),
+        "BESS HALCÓN 18 SPA": ("Oenergy", "misma familia BESS Halcón (Oenergy)"),
+        "Aguila Mora SPA": ("Antuko", "BNamericas: pertenece a Antuko Comercialización; sin URL guardada"),
+        "Alto Los Muermos": ("Factor Energía", "Nueva Minería lo atribuye a Factor Energía; Ex-Ante habla de capital chino")}
+PROB = {normalizar(k): v for k, v in PROB.items()}
+# Registro del Ministerio de Energía (oficial): proyecto -> grupo; vale si el grupo difiere del titular
+REG = {}
+for r in csv.DictReader(open("datos/registro_ministerio.csv", encoding="utf-8-sig")):
+    if r["grupo"].strip():
+        REG[normalizar(r["nombre"].lstrip("\ufeff"))] = (r["grupo"].strip(), r["mes"], r["nombre"].lstrip("\ufeff"))
+for x in filas:
+    h = REG.get(normalizar(x["Nombre"].lstrip("\ufeff")))
+    k = normalizar(x["Titular"].strip())
+    if h and normalizar(h[0]) != k and k not in VERIF and not grupo_de(x["Titular"], R):
+        VERIF[k] = (h[0], "oficial", "datos/registro_ministerio.csv",
+                    f"Registro Ministerio de Energía {h[1]}: {h[2]} -> {h[0]}")
 out = []
 for k, d in por.items():
     so = d["so"]
@@ -67,6 +95,9 @@ for k, d in por.items():
         continue
     if d["g"]:
         ev, est, g, cita, url, nota = "nombre", "verificado", d["g"], f"Titular: {d['t']}", "", "regla grupos_titular.csv"
+    elif normalizar(d["t"]) in PROB:
+        g, nota = PROB[normalizar(d["t"])]
+        ev, est, cita, url = "busqueda", "no_verificado", "Fuente parcial", ""
     elif len(so) == 1:
         s = next(iter(so)); url = d["url"][s]
         if s in NO_DUENO:

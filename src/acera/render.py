@@ -168,9 +168,6 @@ def construir_datos(filas: list[Fila], regs: list[Registro], pares: dict[int, st
         if gen:
             p["generadora"] = gen["grupo"]
             p["generadora_estado"] = gen["estado"]
-            if gen.get("operador"):
-                p["operador"] = gen["operador"]
-                p["operador_estado"] = gen.get("operador_estado") or "no_verificado"
             if gen["url"]:
                 p["generadora_url"] = gen["url"]
         if asociadas.get(f.fila):
