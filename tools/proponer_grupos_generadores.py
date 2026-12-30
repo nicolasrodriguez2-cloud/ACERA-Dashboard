@@ -38,6 +38,11 @@ VERIF = {
  "Parque Solar Fotovoltaico Sol del Desierto SpA": ("Atlas", "empresa", "https://atlasrenewableenergy.com/news-and-insights/atlas-renewable-energys-sol-del-desierto-solar-plant-244-mwp-in-chile-will-avoid-co2-emissions-equivalent-to-47-thousand-vehicles-per-year/", "Atlas Renewable Energy's Sol del Desierto Solar Plant (244 MWp) in Chile will avoid CO2 Emissions Equivalent to 47 Thousand Vehicles per Year"),
  "Javiera SpA": ("Atlas", "empresa", "https://atlasrenewableenergy.com/projects/", "Our Footprint (Atlas: planta Javiera, Atacama)"),
 }
+CG = ("ContourGlobal", "empresa", "https://grenergy.eu/wp-content/uploads/2024/12/pr-grenergy-sells-a-portfolio-of-projects-representing-23-of-oasis-de-atacama-for-up-to-us962-million.pdf", "Grenergy sells a portfolio of projects representing 23% of Oasis de Atacama for up to US$962 million")
+VERIF.update({"GR Chañar SpA": CG, "Parque Eólico Quillagua SpA": CG, "Parque Fotovoltaico Nuevo Quillagua SpA": CG})
+# Operador distinto de la dueña. Dato aportado por Nicolas (comercial); sin fuente pública hallada -> no_verificado.
+OPER = {normalizar(k): ("Grenergy", "no_verificado", "", "Opera según Nicolas (30-12-2026); sin fuente pública hallada")
+        for k in ("GR Chañar SpA", "Parque Eólico Quillagua SpA", "Parque Fotovoltaico Nuevo Quillagua SpA")}
 VERIF = {normalizar(k): v for k, v in VERIF.items()}
 num = lambda x: float((x or "0").replace(",", ".") or 0)
 R = cargar_reglas("datos/grupos_titular.csv")
@@ -53,13 +58,15 @@ for x in filas:
 out = []
 for k, d in por.items():
     so = d["so"]
+    if normalizar(d["t"]) in VERIF:
+        g, clase, url, cita = VERIF[normalizar(d["t"])]
+        o = OPER.get(normalizar(d["t"]), ("", "", "", ""))
+        out.append(dict(titular=d["t"], grupo=g, evidencia="fuente_publica", estado="verificado", fuente_clase=clase,
+                        fuente_url=url, cita=cita, proyectos=d["n"], mw=round(d["mw"], 1),
+                        nota="titular confirmado como filial del grupo", operador=o[0], operador_estado=o[1], operador_nota=o[3]))
+        continue
     if d["g"]:
         ev, est, g, cita, url, nota = "nombre", "verificado", d["g"], f"Titular: {d['t']}", "", "regla grupos_titular.csv"
-    elif normalizar(d["t"]) in VERIF:
-        g, clase, url, cita = VERIF[normalizar(d["t"])]
-        ev, est, nota = "fuente_publica", "verificado", "titular confirmado como filial del grupo"
-        out.append(dict(titular=d["t"], grupo=g, evidencia=ev, estado=est, fuente_clase=clase, fuente_url=url,
-                        cita=cita, proyectos=d["n"], mw=round(d["mw"], 1), nota=nota)); continue
     elif len(so) == 1:
         s = next(iter(so)); url = d["url"][s]
         if s in NO_DUENO:
@@ -74,6 +81,7 @@ for k, d in por.items():
         continue
     out.append(dict(titular=d["t"], grupo=g, evidencia=ev, estado=est, fuente_clase="oficial" if ev == "nombre" else "inferencia",
                     fuente_url=url, cita=cita, proyectos=d["n"], mw=round(d["mw"], 1), nota=nota))
+    out[-1].update(operador="", operador_estado="", operador_nota="")
 out.sort(key=lambda r: (-r["mw"]))
 with open("datos/grupos_generadores.csv", "w", encoding="utf-8", newline="") as f:
     w = csv.DictWriter(f, fieldnames=list(out[0])); w.writeheader(); w.writerows(out)

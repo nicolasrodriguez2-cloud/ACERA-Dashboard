@@ -22,3 +22,11 @@ def test_estado_invalido(tmp_path):
     import pytest
     with pytest.raises(ValueError):
         cargar_generadoras(_csv(tmp_path, "quizas"))
+
+
+def test_fuente_publica_gana_al_nombre_y_trae_operador(tmp_path):
+    p = tmp_path / "g.csv"
+    p.write_text("titular,grupo,evidencia,estado,fuente_clase,fuente_url,cita,proyectos,mw,nota,operador,operador_estado,operador_nota\n"
+                 "GR Chañar SpA,ContourGlobal,fuente_publica,verificado,empresa,https://x,t,1,1,,Grenergy,no_verificado,\n", encoding="utf-8")
+    g = generadora_de("GR Chañar SpA", cargar_reglas("datos/grupos_titular.csv"), cargar_generadoras(p))
+    assert g["grupo"] == "ContourGlobal" and g["operador"] == "Grenergy"

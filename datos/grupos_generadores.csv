@@ -1,603 +1,603 @@
-titular,grupo,evidencia,estado,fuente_clase,fuente_url,cita,proyectos,mw,nota
-Colbún S.A.,Colbún,nombre,verificado,oficial,,Titular: Colbún S.A.,15,3465.6,regla grupos_titular.csv
-ENGIE Energía Chile S.A.,Engie,nombre,verificado,oficial,,Titular: ENGIE Energía Chile S.A.,22,3037.2,regla grupos_titular.csv
-Enel Green Power Chile S.A.,Enel,nombre,verificado,oficial,,Titular: Enel Green Power Chile S.A.,36,1922.0,regla grupos_titular.csv
-Enel Green Power del Sur Spa,Enel,nombre,verificado,oficial,,Titular: Enel Green Power del Sur Spa,8,1376.1,regla grupos_titular.csv
-ATLAS DEVELOPMENT CHILE SPA,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,3,900.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Energía Eólica Paposo SpA,AES Andes,fuente_publica,verificado,prensa,https://eldesconcierto.cl/reportajes/el-vinculo-las-empresas-del-embajador-andres-ergas-la-generadora-electrica-estadounidense-aes-andes-n5461164,El vínculo de las empresas del embajador Andrés Ergas con la generadora eléctrica estadounidense AES Andes,1,862.5,titular confirmado como filial del grupo
-Pleiades S.A.,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,1,854.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Eólico Antofagasta SPA,Repsol,fuente_publica,verificado,empresa,https://www.repsol.com/en/press-room/press-releases/2025/repsol-starts-producing-electricity-antofagasta/index.cshtml,"Repsol starts producing electricity at the company's largest wind farm, located in Chile",2,812.8,titular confirmado como filial del grupo
-Solar Elena SpA,Grenergy,socio_acera,no_verificado,inferencia,,Socio ACERA: Grenergy,3,798.4,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CI GMF II Llanura Solar ProjectCo SpA,CIP,fuente_publica,verificado,prensa,https://www.bnamericas.com/en/news/they-unanimously-approve-the-hybrid-llanura-solar-project-which-will-deliver-renewable-energy-day-and-night-from-antofagasta,"Hybrid Llanura Solar project wins unanimous approval, will deliver renewable energy day and night from Antofagasta",1,766.3,titular confirmado como filial del grupo
-San Carlos SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q3/AES-Andes-3Q-2025-Estados-Financieros.pdf,"AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (San Carlos SpA, ex Apatama Solar SpA, subsidiaria desde 25-08-2023)",1,763.6,titular confirmado como filial del grupo
-Acciona Energía Chile SpA,Acciona,nombre,verificado,oficial,,Titular: Acciona Energía Chile SpA,6,722.1,regla grupos_titular.csv
-Solar Oriente SpA,AES Andes,fuente_publica,verificado,prensa,https://www.reporteminero.cl/noticia/noticias/2026/07/tribunal-ambiental-acoge-reclamacion-parque-solar-oriente-aes-andes-tarapaca,Tribunal Ambiental acoge reclamación contra aprobación de Parque Solar Oriente de AES Andes,1,581.5,titular confirmado como filial del grupo
-Eléctrica Angamos S.p.A.,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,560.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Inversiones BOSQUEMAR Ltda,,socio_acera,no_verificado,inferencia,,Socios: AES Chile; Consorcio Eolico,3,557.5,socios en conflicto
-EDF en Chile Holding SpA.,EDF,nombre,verificado,oficial,,Titular: EDF en Chile Holding SpA.,1,557.0,regla grupos_titular.csv
-Parque Solar Las Cunas SpA,FRV,fuente_publica,verificado,prensa,https://newenergyevents.com/frvs-us716-million-las-cunas-solar-project-approved-in-chiles-atacama-region/,FRV's US$716 million Las Cunas solar project approved in Chile's Atacama region,1,540.0,titular confirmado como filial del grupo
-Vientos de Taltal SpA,EDPR,fuente_publica,verificado,prensa,https://www.pv-magazine-latam.com/2025/03/13/edp-presenta-a-evaluacion-ambiental-en-chile-el-parque-hibrido-eolico-solar-vientos-de-taltal-de-539-mw/,"EDP presenta a evaluación ambiental en Chile el parque híbrido eólico-solar Vientos de Taltal, de 539 MW",1,539.0,titular confirmado como filial del grupo
-Pampa Unión SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,500.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Cabo de Hornos SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Cabo de Hornos SpA,1,467.5,regla grupos_titular.csv
-AustriaEnergy Chile Nueve SpA,Austria Energy,socio_acera,no_verificado,inferencia,https://www.austriaenergy.com,Socio ACERA: Austria Energy,1,450.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PLAN 8 Energía Infinita Ltda,UKA,socio_acera,no_verificado,inferencia,https://www.uka-gruppe.de,Socio ACERA: UKA,2,446.2,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar Llanos de Marañón SpA......,FRV,fuente_publica,verificado,prensa,https://www.energias-renovables.com/fotovoltaica/frv-da-un-paso-mas-en-el-20220331,FRV da un paso más en el proyecto solar fotovoltaico Llanos de Marañón en Chile,1,432.0,titular confirmado como filial del grupo
-Solar Antofagasta SpA.,Grenergy,socio_acera,no_verificado,inferencia,,Socio ACERA: Grenergy,1,430.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Flor de Loto SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Flor de Loto SpA,1,430.0,regla grupos_titular.csv
-Arauco BioenergÌa S.A,Arauco,nombre,verificado,oficial,,Titular: Arauco BioenergÌa S.A,7,420.0,regla grupos_titular.csv
-Itahue Energy SPA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,420.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Eolico Tulipanes SpA,Arauco,socio_acera,no_verificado,inferencia,https://www.arauco.cl,Socio ACERA: Arauco,1,410.4,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Cristales SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,400.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Atacama Solar S.A.,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,3,400.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Jinko Power Chile III SpA,Jinko Power,socio_acera,no_verificado,inferencia,https://www.jinkopower.com/en,Socio ACERA: JINKO POWER,1,400.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Algarrobo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Algarrobo SpA,2,399.6,regla grupos_titular.csv
-PACIFIC HYDRO CHILE S.A.,Pacific Hydro,nombre,verificado,oficial,,Titular: PACIFIC HYDRO CHILE S.A.,3,393.1,regla grupos_titular.csv
-Tamarugal Solar SpA.,Krelo,socio_acera,no_verificado,inferencia,,Socio ACERA: Krelo,2,389.9,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Llanos del Sol SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,381.8,socio ACERA vinculado al proyecto; falta fuente de propiedad
-SPH BESS Casablanca SpA,SPH,nombre,verificado,oficial,,Titular: SPH BESS Casablanca SpA,1,381.2,regla grupos_titular.csv
-Sphera Development SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,381.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Enel Green Power SpA,Enel,nombre,verificado,oficial,,Titular: Enel Green Power SpA,1,369.6,regla grupos_titular.csv
-RAMADITAS SOLAR SPA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,360.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Andes Solar SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),3,352.0,titular confirmado como filial del grupo
-Copao Energía SpA,Celeo Redes,socio_acera,no_verificado,inferencia,https://www.celeogroup.com/,Socio ACERA: Celeo Redes,1,351.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Energía Eólica Pampas SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,"AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias) (participación 75,5% en 2022)",2,348.0,titular confirmado como filial del grupo
-Andes Mainstream SpA,Mainstream,nombre,verificado,oficial,,Titular: Andes Mainstream SpA,2,343.2,regla grupos_titular.csv
-Energia Renovable Verano Tres SpA,Verano Energy,nombre,verificado,oficial,,Titular: Energia Renovable Verano Tres SpA,2,343.0,regla grupos_titular.csv
-OPDE CHILE SpA,OPDE,nombre,verificado,oficial,,Titular: OPDE CHILE SpA,3,337.0,regla grupos_titular.csv
-wpd Trumao SpA,wpd,nombre,verificado,oficial,,Titular: wpd Trumao SpA,1,320.0,regla grupos_titular.csv
-Atlas Energía SpA,Atlas,nombre,verificado,oficial,,Titular: Atlas Energía SpA,1,316.8,regla grupos_titular.csv
-Parque Eólico Loncualhue SpA...,FRV,fuente_publica,verificado,empresa,https://frv.com/en/projects/loncualhue/,Loncualhue - FRV,1,316.8,titular confirmado como filial del grupo
-SPH BESS Itahue SpA,SPH,nombre,verificado,oficial,,Titular: SPH BESS Itahue SpA,1,316.0,regla grupos_titular.csv
-Sonnedix Chile Holding SpA,Sonnedix,nombre,verificado,oficial,,Titular: Sonnedix Chile Holding SpA,2,300.0,regla grupos_titular.csv
-Punta del Sol SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,300.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Los Carpinteros Solar SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,300.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CI GMF II La Negra ProjectCo SpA,CIP,socio_acera,no_verificado,inferencia,https://www.cip.com,Socio ACERA: CIP,1,300.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Eólica Los Lagos SpA,SGA SA,socio_acera,no_verificado,inferencia,https://www.sgasa.cl,Socio ACERA: SGA SA,1,283.8,socio ACERA vinculado al proyecto; falta fuente de propiedad
-UKA CHILE & CIA,UKA,socio_acera,no_verificado,inferencia,https://www.uka-gruppe.de,Socio ACERA: UKA,1,280.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Terrazas Solar SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,268.6,socio ACERA vinculado al proyecto; falta fuente de propiedad
-wpd Malleco SPA,wpd,nombre,verificado,oficial,,Titular: wpd Malleco SPA,2,265.8,regla grupos_titular.csv
-Energía Eólica Rinconada SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,258.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parsosy Inti SpA,Parsosy,nombre,verificado,oficial,,Titular: Parsosy Inti SpA,1,250.0,regla grupos_titular.csv
-Austriaenergy Chile Once SpA,Austria Energy,socio_acera,no_verificado,inferencia,https://www.austriaenergy.com,Socio ACERA: Austria Energy,1,242.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Longotoma Solar SpA,Metlen (ex Mytilineos),socio_acera,no_verificado,inferencia,https://mytilineos.com,Socio ACERA: Mytilineos,1,240.8,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR PALI AIKE SPA,Grenergy,nombre,verificado,oficial,,Titular: GR PALI AIKE SPA,1,240.0,regla grupos_titular.csv
-Likana Solar SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,240.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Estepa Solar SpA,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,1,230.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar Fotovoltaico Sol del Desierto SpA,Atlas,fuente_publica,verificado,empresa,https://atlasrenewableenergy.com/news-and-insights/atlas-renewable-energys-sol-del-desierto-solar-plant-244-mwp-in-chile-will-avoid-co2-emissions-equivalent-to-47-thousand-vehicles-per-year/,Atlas Renewable Energy's Sol del Desierto Solar Plant (244 MWp) in Chile will avoid CO2 Emissions Equivalent to 47 Thousand Vehicles per Year,1,225.5,titular confirmado como filial del grupo
-CI NMF I Arena ProjectCo SpA,CIP,socio_acera,no_verificado,inferencia,https://www.cip.com,Socio ACERA: CIP,1,223.5,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PARQUE FOTOVOLTAICO  ANDINO LONGOTOMA SPA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,222.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Lenga SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Lenga SpA,1,219.9,regla grupos_titular.csv
-PSF DON DARÍO SPA,PSF,nombre,verificado,oficial,,Titular: PSF DON DARÍO SPA,1,210.0,regla grupos_titular.csv
-Pillanco SpA,,socio_acera,no_verificado,inferencia,https://www.trinasolar.com,Socio ACERA: Trina Solar,1,208.0,socio 'Trina Solar' es proveedor/constructor; dueño sin dato público
-Ibereólica Cabo Leones II S.A.,Ibereólica,nombre,verificado,oficial,,Titular: Ibereólica Cabo Leones II S.A.,1,205.2,regla grupos_titular.csv
-Parque Fotovoltaico Nuevo Quillagua SpA,Grenergy,socio_acera,no_verificado,inferencia,,Socio ACERA: Grenergy,2,204.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Pacama SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Pacama SpA,1,200.0,regla grupos_titular.csv
-Unión Solar SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,200.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Energía Renovable SPA,Eurus,socio_acera,no_verificado,inferencia,https://www.eurusenergy.com,Socio ACERA: Eurus,1,200.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-BESS GAIA CHILE SpA,Metlen (ex Mytilineos),socio_acera,no_verificado,inferencia,https://mytilineos.com,Socio ACERA: Mytilineos,1,200.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-BESS del Desierto SpA,Atlas,fuente_publica,verificado,prensa,https://www.energy-storage.news/ipp-atlas-inaugurates-800mwh-first-large-scale-standalone-bess-in-chile/,IPP Atlas inaugurates 800MWh 'first large-scale standalone BESS' in Chile,1,198.8,titular confirmado como filial del grupo
-Alwa II SpA,Celeo Redes,socio_acera,no_verificado,inferencia,https://www.celeogroup.com/,Socio ACERA: Celeo Redes,1,198.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Atlas Energía Dos SpA,Atlas,nombre,verificado,oficial,,Titular: Atlas Energía Dos SpA,1,191.3,regla grupos_titular.csv
-Ibereólica Cabo Leones III SpA,Ibereólica,nombre,verificado,oficial,,Titular: Ibereólica Cabo Leones III SpA,1,188.3,regla grupos_titular.csv
-Wind 5 SpA,,socio_acera,no_verificado,inferencia,https://energy.kitchen/,Socio ACERA: Energy Kitchen,1,187.5,socio 'Energy Kitchen' es proveedor/constructor; dueño sin dato público
-BESS Kronos Chile SpA,Metlen (ex Mytilineos),socio_acera,no_verificado,inferencia,https://mytilineos.com,Socio ACERA: Mytilineos,1,180.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Chañar SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Chañar SpA,1,179.8,regla grupos_titular.csv
-GR Las Chinchillas SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Las Chinchillas SpA,1,177.4,regla grupos_titular.csv
-Pampino Solar SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,170.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Fotovoltaica Tarapacá SpA,FRV,socio_acera,no_verificado,inferencia,https://www.frv.com,Socio ACERA: FRV,1,168.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Pelequén SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Pelequén SpA,1,165.0,regla grupos_titular.csv
-PARRAL SOLAR SPA,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,1,160.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Inversiones Fotovoltaicas SpA,Metlen (ex Mytilineos),socio_acera,no_verificado,inferencia,https://mytilineos.com,Socio ACERA: Mytilineos,2,159.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PARQUE FOTOVOLTAICO ANDINO LAS PATAGUAS SPA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,152.6,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Sidon Solar SpA,,socio_acera,no_verificado,inferencia,https://www.trinasolar.com,Socio ACERA: Trina Solar,1,150.0,socio 'Trina Solar' es proveedor/constructor; dueño sin dato público
-KSR CUATRO SPA,KSR,nombre,verificado,oficial,,Titular: KSR CUATRO SPA,1,150.0,regla grupos_titular.csv
-Sonnedix Cox Energy Chile SpA,Sonnedix,nombre,verificado,oficial,,Titular: Sonnedix Cox Energy Chile SpA,1,148.9,regla grupos_titular.csv
-Bolero SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),1,148.9,titular confirmado como filial del grupo
-Celulosa Arauco y Constitución S.A.,Arauco,nombre,verificado,oficial,,Titular: Celulosa Arauco y Constitución S.A.,1,145.4,regla grupos_titular.csv
-LAS CARDAS SOLAR SPA,Lader Energy,socio_acera,no_verificado,inferencia,,Socio ACERA: Lader Energy,1,145.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-La Serena Ocho SpA,CCE,socio_acera,no_verificado,inferencia,https://www.cce.solar,Socio ACERA: CCE,1,141.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Eolico Punta de Talca SpA,EDPR,socio_acera,no_verificado,inferencia,https://WWW.EDP.COM,Socio ACERA: EDPR CHILE,2,139.2,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Andes Solar IV SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,129.7,socio ACERA vinculado al proyecto; falta fuente de propiedad
-La Chupalla Solar SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,129.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CVE Proyecto Cincuenta y Ocho SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Cincuenta y Ocho SpA,1,125.0,regla grupos_titular.csv
-HELIO ATACAMA TRES SPA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,122.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Statkraft Eólico S.A.,Statkraft,nombre,verificado,oficial,,Titular: Statkraft Eólico S.A.,4,122.0,regla grupos_titular.csv
-PARQUE FOTOVOLTAICO ANDINO OCCIDENTE II SPA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,120.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Ollague de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Ollague de Verano SpA,1,120.0,regla grupos_titular.csv
-Mariquina Solar I SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,120.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PSF Guanay SpA,PSF,nombre,verificado,oficial,,Titular: PSF Guanay SpA,1,120.0,regla grupos_titular.csv
-Sonnedix Librillo Solar SpA,Sonnedix,nombre,verificado,oficial,,Titular: Sonnedix Librillo Solar SpA,1,117.0,regla grupos_titular.csv
-Cóndor Los Lagos SpA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,115.2,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Energía Eólica Don Álvaro SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,114.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Chungungo S.A.,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,2,112.4,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Los Llanos Solar SpA,EDPR,socio_acera,no_verificado,inferencia,https://WWW.EDP.COM,Socio ACERA: EDPR CHILE,1,111.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-María Elena Solar S.A.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,109.6,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Cerro Dominador CSP,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,108.3,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Amanecer Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,2,108.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Eólico Los Cururos Ltda,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,107.7,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Empresa Eléctrica Alpes SpA,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,1,105.6,socio ACERA vinculado al proyecto; falta fuente de propiedad
-SunPower Corporation S.p.A.,Pelícano Solar,socio_acera,no_verificado,inferencia,https://www.pelicanosolar.cl,Socio ACERA: Pelícano Solar,1,105.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Trapananda SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Trapananda SpA,1,105.0,regla grupos_titular.csv
-Copec Renovables SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,105.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GPG Solar Chile 2017 SpA,GPG,nombre,verificado,oficial,,Titular: GPG Solar Chile 2017 SpA,1,102.2,regla grupos_titular.csv
-PSF Chirigues SpA,PSF,nombre,verificado,oficial,,Titular: PSF Chirigues SpA,1,100.0,regla grupos_titular.csv
-CERRO DOMINADOR PV S.A.,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,99.9,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Grupotec Chile SpA,,socio_acera,no_verificado,inferencia,,Socio ACERA: Grupotec,2,99.0,socio 'Grupotec' es proveedor/constructor; dueño sin dato público
-Austriansolar Chile Cuatro SpA,Austrian Solar,socio_acera,no_verificado,inferencia,https://www.austriansolar.com,Socio ACERA: Austrian Solar,1,98.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Andes Solar II SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),2,97.2,titular confirmado como filial del grupo
-Parque Eólico Quillagua SpA,Grenergy,socio_acera,no_verificado,inferencia,,Socio ACERA: Grenergy,1,95.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-África Solar SpA,,socio_acera,no_verificado,inferencia,https://www.trinasolar.com,Socio ACERA: Trina Solar,1,95.0,socio 'Trina Solar' es proveedor/constructor; dueño sin dato público
-PSF Canastero Spa,PSF,nombre,verificado,oficial,,Titular: PSF Canastero Spa,1,90.0,regla grupos_titular.csv
-Andino Los Maitenes SPA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,90.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Zapaleri de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Zapaleri de Verano SpA,1,90.0,regla grupos_titular.csv
-Parque Solar Lircay SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,90.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PSF Alianza SpA,PSF,nombre,verificado,oficial,,Titular: PSF Alianza SpA,1,90.0,regla grupos_titular.csv
-Bellavista Solar SpA,Metlen (ex Mytilineos),socio_acera,no_verificado,inferencia,https://mytilineos.com,Socio ACERA: Mytilineos,1,90.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Cururo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Cururo SpA,1,90.0,regla grupos_titular.csv
-KSR SEIS SpA,KSR,nombre,verificado,oficial,,Titular: KSR SEIS SpA,1,90.0,regla grupos_titular.csv
-AustrianSolar Chile Uno SpA,Austrian Solar,socio_acera,no_verificado,inferencia,https://www.austriansolar.com,Socio ACERA: Austrian Solar,1,89.7,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Sol de Los Andes SpA,Austrian Solar,socio_acera,no_verificado,inferencia,https://www.austriansolar.com,Socio ACERA: Austrian Solar,1,89.7,socio ACERA vinculado al proyecto; falta fuente de propiedad
-AUSTRIAN SOLAR CHILE CUATRO SpA,Austrian Solar,socio_acera,no_verificado,inferencia,https://www.austriansolar.com,Socio ACERA: Austrian Solar,1,88.1,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CERRILLO SOLAR SPA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,88.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Sonnedix Parque Eolico Carica SpA,Sonnedix,nombre,verificado,oficial,,Titular: Sonnedix Parque Eolico Carica SpA,1,85.0,regla grupos_titular.csv
-ENLASA Generación Chile S.A.,Enlasa,nombre,verificado,oficial,,Titular: ENLASA Generación Chile S.A.,5,85.0,regla grupos_titular.csv
-Pacific Hydro Punta Sierra SpA,Pacific Hydro,nombre,verificado,oficial,,Titular: Pacific Hydro Punta Sierra SpA,2,84.2,regla grupos_titular.csv
-CCE,CCE,socio_acera,no_verificado,inferencia,https://www.cce.solar,Socio ACERA: CCE,1,84.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Sociedad AM Eólica Alena (Mainstream),Mainstream,nombre,verificado,oficial,,Titular: Sociedad AM Eólica Alena (Mainstream),1,83.9,regla grupos_titular.csv
-LAYLA DE VERANO SPA,Verano Energy,nombre,verificado,oficial,,Titular: LAYLA DE VERANO SPA,1,83.0,regla grupos_titular.csv
-Fontus SCL III SpA,Fontus,nombre,verificado,oficial,,Titular: Fontus SCL III SpA,1,82.0,regla grupos_titular.csv
-GUANAQUITO SOLAR SPA,,socio_acera,no_verificado,inferencia,https://recurrentenergy.com/,Socio ACERA: Canadian Solar,1,80.0,socio 'Canadian Solar' es proveedor/constructor; dueño sin dato público
-Parque Solar Leyda SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,80.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Doña Graciela Solar SPA,Energy Head,socio_acera,no_verificado,inferencia,https://energy-head.com/,Socio ACERA: Energy Head,1,80.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-SOCOMPA SOLAR SPA,Lader Energy,socio_acera,no_verificado,inferencia,,Socio ACERA: Lader Energy,1,80.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-SPH BESS ARGOS SpA,SPH,nombre,verificado,oficial,,Titular: SPH BESS ARGOS SpA,1,80.0,regla grupos_titular.csv
-Energía Eólica San Matías SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),2,79.4,titular confirmado como filial del grupo
-Inca de Varas I S.A.,GPG,socio_acera,no_verificado,inferencia,https://www.globalpower-generation.com,Socio ACERA: GPG Chile,1,79.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-AES GENER S.A.,AES Andes,nombre,verificado,oficial,,Titular: AES GENER S.A.,6,77.2,regla grupos_titular.csv
-GR Rapanui SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Rapanui SpA,1,75.0,regla grupos_titular.csv
-El Pelícano Solar Company SpA,Pelícano Solar,socio_acera,no_verificado,inferencia,https://www.pelicanosolar.cl,Socio ACERA: Pelícano Solar,1,75.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Artemis I SpA,,socio_acera,no_verificado,inferencia,,Socio ACERA: Sungrow,1,75.0,socio 'Sungrow' es proveedor/constructor; dueño sin dato público
-GR Liun SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Liun SpA,2,73.8,regla grupos_titular.csv
-PSF Alicanto Solar SpA,PSF,nombre,verificado,oficial,,Titular: PSF Alicanto Solar SpA,1,70.0,regla grupos_titular.csv
-CLD GENERACION 1 SpA,CLD,nombre,verificado,oficial,,Titular: CLD GENERACION 1 SpA,1,69.8,regla grupos_titular.csv
-PARSOSY SUNNA SpA,Parsosy,nombre,verificado,oficial,,Titular: PARSOSY SUNNA SpA,1,69.0,regla grupos_titular.csv
-Fontus Prime Solar SpA,Fontus,nombre,verificado,oficial,,Titular: Fontus Prime Solar SpA,8,66.9,regla grupos_titular.csv
-FRV-X Chile SpA,FRV,socio_acera,no_verificado,inferencia,https://www.frv.com,Socio ACERA: FRV,1,66.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-SPH BESS ALGOL SPA.,SPH,nombre,verificado,oficial,,Titular: SPH BESS ALGOL SPA.,1,65.0,regla grupos_titular.csv
-Javiera SpA,Atlas,fuente_publica,verificado,empresa,https://atlasrenewableenergy.com/projects/,"Our Footprint (Atlas: planta Javiera, Atacama)",1,63.3,titular confirmado como filial del grupo
-Parque Eólico Campo Lindo SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,62.9,socio ACERA vinculado al proyecto; falta fuente de propiedad
-SETF Energías Renovables SpA,SETF,nombre,verificado,oficial,,Titular: SETF Energías Renovables SpA,8,62.5,regla grupos_titular.csv
-Energía Eólica Mesamávida SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),1,60.0,titular confirmado como filial del grupo
-CATALINA DE VERANO SPA,Verano Energy,nombre,verificado,oficial,,Titular: CATALINA DE VERANO SPA,1,60.0,regla grupos_titular.csv
-SPH BESS Naos SpA,SPH,nombre,verificado,oficial,,Titular: SPH BESS Naos SpA,1,60.0,regla grupos_titular.csv
-Wpd Duqueco SpA,wpd,nombre,verificado,oficial,,Titular: Wpd Duqueco SpA,1,58.0,regla grupos_titular.csv
-Solek Chile Services SpA,Solek,nombre,verificado,oficial,,Titular: Solek Chile Services SpA,7,56.9,regla grupos_titular.csv
-Fotovoltaica Norte Grande 5 SpA,X-Elio,socio_acera,no_verificado,inferencia,https://www.x-elio.com,Socio ACERA: X-Elio,2,55.3,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Fotovoltaica Norte Grande 1 SpA,X-Elio,socio_acera,no_verificado,inferencia,https://www.x-elio.com,Socio ACERA: X-Elio,1,52.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Highview Enlasa SpA,Enlasa,socio_acera,no_verificado,inferencia,https://www.enlasa.com/,Socio ACERA: Enlasa,1,50.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-SOL DE LEON SPA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,50.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Rinconada Solar SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,50.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-AES Andes S.A.,AES Andes,nombre,verificado,oficial,,Titular: AES Andes S.A.,1,49.9,regla grupos_titular.csv
-Eólica La Estrella SpA,OPDE,socio_acera,no_verificado,inferencia,https://WWW.OPDENERGY.COM,Socio ACERA: OpdEnergy,1,49.1,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Inca de Varas II SpA,GPG,socio_acera,no_verificado,inferencia,https://www.globalpower-generation.com,Socio ACERA: GPG Chile,1,46.3,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GPG Generación Distribuida SpA,GPG,nombre,verificado,oficial,,Titular: GPG Generación Distribuida SpA,11,45.1,regla grupos_titular.csv
-CVE Proyecto Treinta y Cuatro SPA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Treinta y Cuatro SPA,1,42.0,regla grupos_titular.csv
-Porvenir Solar Spa,Energy Head,socio_acera,no_verificado,inferencia,https://energy-head.com/,Socio ACERA: Energy Head,1,40.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-SAE Volcán Mentolat SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Mentolat SpA,1,40.0,regla grupos_titular.csv
-SAE Volcán Lanin SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Lanin SpA,1,40.0,regla grupos_titular.csv
-SAE Volcan Melimoyu SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcan Melimoyu SpA,1,40.0,regla grupos_titular.csv
-SAE Volcán Sollipulli SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Sollipulli SpA,1,40.0,regla grupos_titular.csv
-SAE Volcán Hudson SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Hudson SpA,1,40.0,regla grupos_titular.csv
-SAE VOLCÁN ISLUGA SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE VOLCÁN ISLUGA SpA,1,40.0,regla grupos_titular.csv
-SAE Volcán Yate SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Yate SpA,1,40.0,regla grupos_titular.csv
-SAE Volcán Ollahue SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Ollahue SpA,1,40.0,regla grupos_titular.csv
-SAE Volcán Apacheta SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Apacheta SpA,1,40.0,regla grupos_titular.csv
-SAE VOLCÁN AUCANQUILCHA SPA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE VOLCÁN AUCANQUILCHA SPA,1,40.0,regla grupos_titular.csv
-SAE Volcán Puyuhuapi SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Puyuhuapi SpA,1,40.0,regla grupos_titular.csv
-PMGD Holdco SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,4,36.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GRENERGY RENOVABLES PACIFIC LIMITADA,Grenergy,nombre,verificado,oficial,,Titular: GRENERGY RENOVABLES PACIFIC LIMITADA,4,36.0,regla grupos_titular.csv
-Wpd Negrete Spa,wpd,nombre,verificado,oficial,,Titular: Wpd Negrete Spa,1,35.3,regla grupos_titular.csv
-Parque Artemis II SpA,,socio_acera,no_verificado,inferencia,,Socio ACERA: Sungrow,1,35.0,socio 'Sungrow' es proveedor/constructor; dueño sin dato público
-Energy Lancuyen SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,3,27.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-SPS LA HUAYCA S.A,,socio_acera,no_verificado,inferencia,https://enlight.cl/,Socio ACERA: ENLIGHT,1,25.1,socio 'ENLIGHT' es proveedor/constructor; dueño sin dato público
-ORION POWER S.A.,Orion Power,nombre,verificado,oficial,,Titular: ORION POWER S.A.,5,21.5,regla grupos_titular.csv
-ENGIE ENERGIA CHILE S.A. (ex - E-CL S.A.),Engie,nombre,verificado,oficial,,Titular: ENGIE ENERGIA CHILE S.A. (ex - E-CL S.A.),4,21.0,regla grupos_titular.csv
-Wpd Inambú SpA,wpd,nombre,verificado,oficial,,Titular: Wpd Inambú SpA,1,21.0,regla grupos_titular.csv
-Windkraft _Villa Alegre 1 SPA,Windkraft,nombre,verificado,oficial,,Titular: Windkraft _Villa Alegre 1 SPA,1,20.4,regla grupos_titular.csv
-EMPRESA ELÉCTRICA ANGAMOS S.A.,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),1,20.0,titular confirmado como filial del grupo
-ICAFAL LANCUYEN SPA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,20.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-Parque Apolo I SpA,,socio_acera,no_verificado,inferencia,,Socio ACERA: Sungrow,1,20.0,socio 'Sungrow' es proveedor/constructor; dueño sin dato público
-Planta Solar Santa Isidora SpA.,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,2,18.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-Chungungo Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,2,18.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Yumbrel Solar SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,2,18.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Don Pedro SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,2,18.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CMS SPVII SpA,CMS SPV,nombre,verificado,oficial,,Titular: CMS SPVII SpA,2,18.0,regla grupos_titular.csv
-CMS SPVI SpA,CMS SPV,nombre,verificado,oficial,,Titular: CMS SPVI SpA,2,18.0,regla grupos_titular.csv
-Solar Uno SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,2,18.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar Villa Alegre,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,2,18.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Windkraft Villa Alegre 2 SPA,Windkraft,nombre,verificado,oficial,,Titular: Windkraft Villa Alegre 2 SPA,1,16.8,regla grupos_titular.csv
-POZO ALMONTE SOLAR 3 S. A.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,16.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Diego de Almagro Solar SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,2,15.9,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Farmdo Energy Chile SpA.,Farmdo,nombre,verificado,oficial,,Titular: Farmdo Energy Chile SpA.,5,15.0,regla grupos_titular.csv
-GR LUMA SPA,Grenergy,nombre,verificado,oficial,,Titular: GR LUMA SPA,2,15.0,regla grupos_titular.csv
-CVE Proyecto Catorce SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Catorce SpA,3,13.5,regla grupos_titular.csv
-MVC Solar 44 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC Solar 44 SpA,2,13.5,regla grupos_titular.csv
-PANELES ARAUCO S.A.,Arauco,nombre,verificado,oficial,,Titular: PANELES ARAUCO S.A.,1,13.0,regla grupos_titular.csv
-Rigel Solar Spa,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,12.5,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Orion Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,2,12.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Windkraft Cinco Chile SpA,Windkraft,nombre,verificado,oficial,,Titular: Windkraft Cinco Chile SpA,1,11.2,regla grupos_titular.csv
-Quebrada del Sol SpA,Prime Energía,socio_acera,no_verificado,inferencia,https://www.prime-energIa.com,Socio ACERA: Prime Energía,2,10.3,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Eólica La Esperanza S.A.,Eurus,socio_acera,no_verificado,inferencia,https://www.eurusenergy.com,Socio ACERA: Eurus,1,10.3,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Tedlar Marte SpA,Tedlar,nombre,verificado,oficial,,Titular: Tedlar Marte SpA,2,10.2,regla grupos_titular.csv
-GR Piñol SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Piñol SpA,1,9.2,regla grupos_titular.csv
-Solar Ti Cincuenta y Siete SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PLANTA SOLAR LA ESMERALDA SPA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-GR Cerro Castillo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Cerro Castillo SpA,1,9.0,regla grupos_titular.csv
-SOLAR TI CINCUENTA Y CINCO SPA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-SOLAR TI CUARENTA Y TRES SPA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-SOLAR TI CINCUENTA SPA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PSF Los Quilos SpA,PSF,nombre,verificado,oficial,,Titular: PSF Los Quilos SpA,1,9.0,regla grupos_titular.csv
-BLUE SOLAR VEINTE SPA,Blue Solar,nombre,verificado,oficial,,Titular: BLUE SOLAR VEINTE SPA,1,9.0,regla grupos_titular.csv
-BLUE SOLAR DIECISEIS SPA,Blue Solar,nombre,verificado,oficial,,Titular: BLUE SOLAR DIECISEIS SPA,1,9.0,regla grupos_titular.csv
-Concon Solar SpA.,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PSF San Ramon SpA,PSF,nombre,verificado,oficial,,Titular: PSF San Ramon SpA,1,9.0,regla grupos_titular.csv
-Tedlar Mercurio SpA,Tedlar,nombre,verificado,oficial,,Titular: Tedlar Mercurio SpA,2,9.0,regla grupos_titular.csv
-CVE Proyecto Veintidos SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Veintidos SpA,1,9.0,regla grupos_titular.csv
-Tedlar Jupiter SpA,Tedlar,nombre,verificado,oficial,,Titular: Tedlar Jupiter SpA,1,9.0,regla grupos_titular.csv
-San Ramon Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Andromeda Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Farol Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Nahuelbuta SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Nahuelbuta SpA,1,9.0,regla grupos_titular.csv
-Parsosy Belenos SpA,Parsosy,nombre,verificado,oficial,,Titular: Parsosy Belenos SpA,1,9.0,regla grupos_titular.csv
-GR Toromiro SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Toromiro SpA,1,9.0,regla grupos_titular.csv
-Santa Barbara Energy SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,2,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CVE Proyecto Doce SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Doce SpA,1,9.0,regla grupos_titular.csv
-Cauce Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Morro Moreno SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Morro Moreno SpA,1,9.0,regla grupos_titular.csv
-Blue Solar Ocho SpA,Blue Solar,nombre,verificado,oficial,,Titular: Blue Solar Ocho SpA,1,9.0,regla grupos_titular.csv
-Las Tablas Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Andina Solar 2 SpA,Andina Solar,nombre,verificado,oficial,,Titular: Andina Solar 2 SpA,1,9.0,regla grupos_titular.csv
-El Carmelo Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Blue Solar Cinco SpA,Blue Solar,nombre,verificado,oficial,,Titular: Blue Solar Cinco SpA,1,9.0,regla grupos_titular.csv
-CVE Proyecto Veinticinco SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Veinticinco SpA,1,9.0,regla grupos_titular.csv
-CVE Proyecto Treinta SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Treinta SpA,1,9.0,regla grupos_titular.csv
-SOLAR TI CUARENTA SPA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar Benavente SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público
-Toledo Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Blue Solar Doce SpA,Blue Solar,nombre,verificado,oficial,,Titular: Blue Solar Doce SpA,1,9.0,regla grupos_titular.csv
-Bulnes Solar SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Callaqui de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Callaqui de Verano SpA,2,9.0,regla grupos_titular.csv
-Nicolás Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público
-Planta Solar Los Lirios II SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-Libertador Solar 8 SpA,Libertador Solar,nombre,verificado,oficial,,Titular: Libertador Solar 8 SpA,1,9.0,regla grupos_titular.csv
-Tierra Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público
-CVE Proyecto Diecinueve SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Diecinueve SpA,1,9.0,regla grupos_titular.csv
-Michilla Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CVE Proyecto Cuarenta y Siete SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Cuarenta y Siete SpA,1,9.0,regla grupos_titular.csv
-CVE Proyecto Treinta y Uno SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Treinta y Uno SpA,1,9.0,regla grupos_titular.csv
-Toconce de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Toconce de Verano SpA,1,9.0,regla grupos_titular.csv
-CVE Proyecto Veintisiete SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Veintisiete SpA,1,9.0,regla grupos_titular.csv
-Quebrada de Talca Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Angamos Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Corso Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-MVC Solar 17 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC Solar 17 SpA,1,9.0,regla grupos_titular.csv
-Tedlar Diemos SpA,Tedlar,nombre,verificado,oficial,,Titular: Tedlar Diemos SpA,1,9.0,regla grupos_titular.csv
-Parque Solar Numpay SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Generadora Caimanes SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público
-Parque Solar Montaña SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar Alianza SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público
-Parque Solar San Isidro SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público
-Planta Solar Aguas Claras SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-Blue Solar Uno SpA,Blue Solar,nombre,verificado,oficial,,Titular: Blue Solar Uno SpA,1,9.0,regla grupos_titular.csv
-Nain Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público
-CVE Proyecto Once SpA.,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Once SpA.,1,9.0,regla grupos_titular.csv
-GR Temo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Temo SpA,1,9.0,regla grupos_titular.csv
-Planta Solar El Trigal SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-PSF Santa Isabel SpA,PSF,nombre,verificado,oficial,,Titular: PSF Santa Isabel SpA,1,9.0,regla grupos_titular.csv
-SOLAR TI VEINTIDOS SPA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Lleuque SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Lleuque SpA,1,9.0,regla grupos_titular.csv
-Planta Solar Las Torres SpA.,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-Parque Solar Cantillana SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Diego de Almagro Solar 3 S.A.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Windkraft Purranque 2 SPA,Windkraft,nombre,verificado,oficial,,Titular: Windkraft Purranque 2 SPA,1,9.0,regla grupos_titular.csv
-Windkraft Purranque 1 SPA,Windkraft,nombre,verificado,oficial,,Titular: Windkraft Purranque 1 SPA,1,9.0,regla grupos_titular.csv
-Parque Solar Itihue SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar Convento Spa,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar Villa Longaví SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar del Sol SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Andina Solar 10 SpA,Andina Solar,nombre,verificado,oficial,,Titular: Andina Solar 10 SpA,1,9.0,regla grupos_titular.csv
-Gr Peumo SpA,Grenergy,nombre,verificado,oficial,,Titular: Gr Peumo SpA,1,9.0,regla grupos_titular.csv
-Parque Solar Barrancon SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar Pueblo Seco SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público
-GR Lumilla SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Lumilla SpA,1,9.0,regla grupos_titular.csv
-Parque Solar Alsol SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Planta Solar Teresita II SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-Parque Solar Doña Carmen SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PSF Petorca SpA,PSF,nombre,verificado,oficial,,Titular: PSF Petorca SpA,1,9.0,regla grupos_titular.csv
-Planta Solar Lo Miguel II SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-CVE Proyecto Treinta y Cinco SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Treinta y Cinco SpA,1,9.0,regla grupos_titular.csv
-Solar TI Treinta y Cuatro SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Andino Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-La Sierra SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CE Centinela Solar SpA,Grenergy,socio_acera,no_verificado,inferencia,,Socio ACERA: Grenergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Planta Solar La Paz II SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-PSF El Peral SpA,PSF,nombre,verificado,oficial,,Titular: PSF El Peral SpA,1,9.0,regla grupos_titular.csv
-San Eugenio Solar SpA,Energy Head,socio_acera,no_verificado,inferencia,https://energy-head.com/,Socio ACERA: Energy Head,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Las Chilcas Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Caldera Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-La Pena Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público
-Solar TI Veintitrés SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Malloco Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Ceresuela Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CE Uribe Antofagasta Solar SpA,Grenergy,socio_acera,no_verificado,inferencia,,Socio ACERA: Grenergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Fuinque SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Fuinque SpA,1,9.0,regla grupos_titular.csv
-Amunche Solar SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Pan de Azúcar SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Pan de Azúcar SpA,1,9.0,regla grupos_titular.csv
-DPP HOLDING CHILE SPA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Astro Solar Spa.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Lauca SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Lauca SpA,1,9.0,regla grupos_titular.csv
-CALAMA SOLAR I SPA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Paine Energy SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Victoria Solar SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Litre SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Litre SpA,1,9.0,regla grupos_titular.csv
-Xué Solar SpA,OPDE,socio_acera,no_verificado,inferencia,https://WWW.OPDENERGY.COM,Socio ACERA: OpdEnergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Lilen SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Lilen SpA,1,9.0,regla grupos_titular.csv
-GR Pitao SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Pitao SpA,1,9.0,regla grupos_titular.csv
-GR PALMA SpA,Grenergy,nombre,verificado,oficial,,Titular: GR PALMA SpA,1,9.0,regla grupos_titular.csv
-GR Pilo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Pilo SpA,1,9.0,regla grupos_titular.csv
-Parque Solar Ovalle Norte SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Raulí SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Raulí SpA,1,9.0,regla grupos_titular.csv
-Sonnedix Taranto SpA,Sonnedix,nombre,verificado,oficial,,Titular: Sonnedix Taranto SpA,1,9.0,regla grupos_titular.csv
-CVE Proyecto Siete SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Siete SpA,1,9.0,regla grupos_titular.csv
-Cuenca Solar SpA.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Santa Elvira Energy SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CMS SPVIII SpA,CMS SPV,nombre,verificado,oficial,,Titular: CMS SPVIII SpA,1,9.0,regla grupos_titular.csv
-GR Tolhuaca SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Tolhuaca SpA,1,9.0,regla grupos_titular.csv
-SOLAR TI TREINTA Y OCHO SPA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Bronte SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Torres del Paine SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Torres del Paine SpA,1,9.0,regla grupos_titular.csv
-GRUPO ESTELAR SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-EnfraGen Chile Solar SpA,,socio_acera,no_verificado,inferencia,,Socio ACERA: Enfragen,1,9.0,socio 'Enfragen' es proveedor/constructor; dueño sin dato público
-GR Patagonia SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Patagonia SpA,1,9.0,regla grupos_titular.csv
-Parque Solar Lo Chacón SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Licancabur de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Licancabur de Verano SpA,1,9.0,regla grupos_titular.csv
-Solar TI Veintiséis SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CVE PROYECTO TREINTA Y OCHO SPA,CVE,nombre,verificado,oficial,,Titular: CVE PROYECTO TREINTA Y OCHO SPA,1,9.0,regla grupos_titular.csv
-Montajes Cielpanel SpA,,socio_acera,no_verificado,inferencia,https://www.cielpanel.com,Socio ACERA: Cielpanel,1,9.0,socio 'Cielpanel' es proveedor/constructor; dueño sin dato público
-Parque Solar Aurora SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CVE PROYECTO CUARENTA SPA,CVE,nombre,verificado,oficial,,Titular: CVE PROYECTO CUARENTA SPA,1,9.0,regla grupos_titular.csv
-Parque Solar Tabolango SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Enlasa Energia S.A.,Enlasa,nombre,verificado,oficial,,Titular: Enlasa Energia S.A.,1,9.0,regla grupos_titular.csv
-SOLAR TI VEINTIOCHO SPA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-SANTA LAURA ENERGY SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-MVC SOLAR 19 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC SOLAR 19 SpA,1,9.0,regla grupos_titular.csv
-Rodrigo Carlos Sanz Lacaux,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Huacano SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Huacano SpA,1,9.0,regla grupos_titular.csv
-MVC SOLAR 30 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC SOLAR 30 SpA,1,9.0,regla grupos_titular.csv
-GR Carza SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Carza SpA,1,9.0,regla grupos_titular.csv
-MVC SOLAR 11 SPA,MVC Solar,nombre,verificado,oficial,,Titular: MVC SOLAR 11 SPA,1,9.0,regla grupos_titular.csv
-MVC SOLAR 49 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC SOLAR 49 SpA,1,9.0,regla grupos_titular.csv
-Planta Solar San Juan SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-Solar TI Quince SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-MVC SOLAR 60 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC SOLAR 60 SpA,1,9.0,regla grupos_titular.csv
-MVC SOLAR 35 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC SOLAR 35 SpA,1,9.0,regla grupos_titular.csv
-Cocharcas Solar SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-MVC SOLAR 12 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC SOLAR 12 SpA,1,9.0,regla grupos_titular.csv
-Andina Solar 17 Este SPA,Andina Solar,nombre,verificado,oficial,,Titular: Andina Solar 17 Este SPA,1,9.0,regla grupos_titular.csv
-Villa Prat II Energy SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-El Olivar Solar SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Libertador Solar 6 SpA,Libertador Solar,nombre,verificado,oficial,,Titular: Libertador Solar 6 SpA,1,9.0,regla grupos_titular.csv
-PARQUE SOLAR SANTA FE SPA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Nuovosol SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Sinergia Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Solar Brothers SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Tamarugal Solar 1 S.A.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Araucaría SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Araucaría SpA,1,9.0,regla grupos_titular.csv
-Apolo del Norte SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-POZO ALMONTE SOLAR 1 S. A.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CALAMA SOLAR 2 S.p.A.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Ruil SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Ruil SpA,1,9.0,regla grupos_titular.csv
-Andina Solar 13 SpA,Andina Solar,nombre,verificado,oficial,,Titular: Andina Solar 13 SpA,1,9.0,regla grupos_titular.csv
-Hidroeléctrica Dos Valles SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,2,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar El Sauce SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Abra Solar SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CVE Proyecto Cuarenta y Tres SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Cuarenta y Tres SpA,1,9.0,regla grupos_titular.csv
-TAMARINDO SOLAR SPA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PLANTA SOLAR BALMACEDA SPA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-PER LICANCABUR SPA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CVE Proyecto Cuarenta y Ocho SpA.,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Cuarenta y Ocho SpA.,1,9.0,regla grupos_titular.csv
-Gaviota Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CVE Proyecto Sesenta y Cuatro SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Sesenta y Cuatro SpA,1,9.0,regla grupos_titular.csv
-CVE Proyecto Cincuenta SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Cincuenta SpA,1,9.0,regla grupos_titular.csv
-Minerva SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PAMPA PERDIZ SPA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CVE Proyecto Treinta y Dos SpA.,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Treinta y Dos SpA.,1,9.0,regla grupos_titular.csv
-Valle de las Estrellas Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CLD GENERACION 3 SPA,CLD,nombre,verificado,oficial,,Titular: CLD GENERACION 3 SPA,1,9.0,regla grupos_titular.csv
-CLD Generación 7 SPA,CLD,nombre,verificado,oficial,,Titular: CLD Generación 7 SPA,1,9.0,regla grupos_titular.csv
-CLD Generación 4 Spa,CLD,nombre,verificado,oficial,,Titular: CLD Generación 4 Spa,1,9.0,regla grupos_titular.csv
-GR Alerce Costero SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Alerce Costero SpA,1,9.0,regla grupos_titular.csv
-CLD GENERACION 2 SPA,CLD,nombre,verificado,oficial,,Titular: CLD GENERACION 2 SPA,1,9.0,regla grupos_titular.csv
-Parque Solar Neutrón SpA,,socio_acera,no_verificado,inferencia,https://enerside.com/es/,Socio ACERA: Curie,1,9.0,socio 'Curie' es proveedor/constructor; dueño sin dato público
-CVE Proyecto Cuarenta y Cuatro SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Cuarenta y Cuatro SpA,1,9.0,regla grupos_titular.csv
-CLD GENERACION 8 SPA,CLD,nombre,verificado,oficial,,Titular: CLD GENERACION 8 SPA,1,9.0,regla grupos_titular.csv
-PSF BESS Puile SpA,PSF,nombre,verificado,oficial,,Titular: PSF BESS Puile SpA,1,9.0,regla grupos_titular.csv
-CLD GENERACION 5 SPA,CLD,nombre,verificado,oficial,,Titular: CLD GENERACION 5 SPA,1,9.0,regla grupos_titular.csv
-Planta Solar Los Pétalos SpA.,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-CLD GENERACION 9 SPA,CLD,nombre,verificado,oficial,,Titular: CLD GENERACION 9 SPA,1,9.0,regla grupos_titular.csv
-Parque Solar Santa Rebeca SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,8.9,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Canelo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Canelo SpA,1,8.9,regla grupos_titular.csv
-GR Chaquihue SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Chaquihue SpA,1,8.9,regla grupos_titular.csv
-Solarpack Chile Limitada,Solarpack,nombre,verificado,oficial,,Titular: Solarpack Chile Limitada,2,8.8,regla grupos_titular.csv
-Parque Solar Tangua SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,8.8,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar Viveros SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,8.8,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público
-PV Power Chile SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,2,8.7,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Impulso Solar NCI SpA,Impulso Solar,nombre,verificado,oficial,,Titular: Impulso Solar NCI SpA,1,8.5,regla grupos_titular.csv
-Loa Solar SpA,,socio_acera,no_verificado,inferencia,https://www.cabonfree.com,Socio ACERA: Carbon Free,1,8.5,socio 'Carbon Free' es proveedor/constructor; dueño sin dato público
-Maui Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,8.2,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público
-Hidroenersur SpA,,socio_acera,no_verificado,inferencia,https://www.siedchile.cl,Socio ACERA: Sied,1,8.2,socio 'Sied' es proveedor/constructor; dueño sin dato público
-Parque Solar Don Chacho SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,8.1,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR ULMO SpA,Grenergy,nombre,verificado,oficial,,Titular: GR ULMO SpA,1,8.0,regla grupos_titular.csv
-GR Ciprés SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Ciprés SpA,1,8.0,regla grupos_titular.csv
-GR Arrayan SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Arrayan SpA,1,8.0,regla grupos_titular.csv
-GR Alerce Andino SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Alerce Andino SpA,1,8.0,regla grupos_titular.csv
-GR Tamarugo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Tamarugo SpA,1,8.0,regla grupos_titular.csv
-GR Guindo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Guindo SpA,1,8.0,regla grupos_titular.csv
-Torino Solar II Spa,GPG,socio_acera,no_verificado,inferencia,https://www.globalpower-generation.com,Socio ACERA: GPG Chile,1,8.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-SAE Volcán Guallatiri SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Guallatiri SpA,1,8.0,regla grupos_titular.csv
-SAE Volcán Chaitén SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Chaitén SpA,1,8.0,regla grupos_titular.csv
-SAE Volcán Chiliques SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Chiliques SpA,1,8.0,regla grupos_titular.csv
-GR Patagua SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Patagua SpA,2,7.8,regla grupos_titular.csv
-PSF LEOBIO SPA,PSF,nombre,verificado,oficial,,Titular: PSF LEOBIO SPA,1,7.7,regla grupos_titular.csv
-GR Belloto SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Belloto SpA,1,7.5,regla grupos_titular.csv
-POZO ALMONTE SOLAR 2 S. A.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,7.5,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CVE Proyecto Treinta y Siete SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Treinta y Siete SpA,1,7.3,regla grupos_titular.csv
-GR Queulat SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Queulat SpA,1,7.3,regla grupos_titular.csv
-GR Kewiña SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Kewiña SpA,2,7.0,regla grupos_titular.csv
-Solar TI Treinta y Seis SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,7.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR MOLLE SpA,Grenergy,nombre,verificado,oficial,,Titular: GR MOLLE SpA,1,7.0,regla grupos_titular.csv
-PSF Quemados SpA,PSF,nombre,verificado,oficial,,Titular: PSF Quemados SpA,1,7.0,regla grupos_titular.csv
-GR Archipiélago Juan Fernández SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Archipiélago Juan Fernández SpA,1,7.0,regla grupos_titular.csv
-PARQUE SOLAR BADAJOZ SPA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,7.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Sonnedix Metro Expansión SpA,Sonnedix,nombre,verificado,oficial,,Titular: Sonnedix Metro Expansión SpA,1,6.9,regla grupos_titular.csv
-Nextpower III Chile Holdco II SpA,Grenergy,socio_acera,no_verificado,inferencia,,Socio ACERA: Grenergy,1,6.7,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PLANTA SOLAR EL MILAGRO SPA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,6.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-Andina Solar 1 SpA,Andina Solar,nombre,verificado,oficial,,Titular: Andina Solar 1 SpA,1,6.0,regla grupos_titular.csv
-GR Conguillio SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Conguillio SpA,1,6.0,regla grupos_titular.csv
-La Rosa de Sharon SpA,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Fotovoltaico La Ligua SpA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CVE Proyecto Veintiuno SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Veintiuno SpA,1,6.0,regla grupos_titular.csv
-Parque Solar La Rosa II SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,2,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar Tara SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Solar TI Veinticuatro Spa,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Arenisca Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,2,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar La Muralla Dos SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CVE Proyecto Diecisiete SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Diecisiete SpA,1,6.0,regla grupos_titular.csv
-CVE Proyecto Nueve SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Nueve SpA,1,6.0,regla grupos_titular.csv
-GR Villarrica SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Villarrica SpA,1,6.0,regla grupos_titular.csv
-El Condor Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PSF Paine SpA,PSF,nombre,verificado,oficial,,Titular: PSF Paine SpA,1,6.0,regla grupos_titular.csv
-Solar TI Treinta y Siete SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Santa Cecilia Solar SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Lingue SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Lingue SpA,1,6.0,regla grupos_titular.csv
-GR Huingan SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Huingan SpA,1,6.0,regla grupos_titular.csv
-Parque Solar El Paso SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar Meco Chillan SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Champa Solar SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Impulso Solar San José SpA,Impulso Solar,nombre,verificado,oficial,,Titular: Impulso Solar San José SpA,2,6.0,regla grupos_titular.csv
-Parque Solar Santa Marta SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,5.8,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Chester Solar I SpA,,socio_acera,no_verificado,inferencia,https://www.Enertis.com,Socio ACERA: Enertis Chile,1,5.6,socio 'Enertis Chile' es proveedor/constructor; dueño sin dato público
-Parque Solar Retiro SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,5.5,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PSF Los Maitenes SpA,PSF,nombre,verificado,oficial,,Titular: PSF Los Maitenes SpA,1,5.5,regla grupos_titular.csv
-Quilmo Solar SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,5.2,socio ACERA vinculado al proyecto; falta fuente de propiedad
-MVC Solar 38 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC Solar 38 SpA,1,5.0,regla grupos_titular.csv
-GR Alerce SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Alerce SpA,1,5.0,regla grupos_titular.csv
-PSF La Gamboina SpA,PSF,nombre,verificado,oficial,,Titular: PSF La Gamboina SpA,1,5.0,regla grupos_titular.csv
-PLANTA SOLAR EL CARDONAL SPA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,5.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público
-GR Pumalín SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Pumalín SpA,1,4.9,regla grupos_titular.csv
-CVE PROYECTO CINCUENTA Y TRES SPA,CVE,nombre,verificado,oficial,,Titular: CVE PROYECTO CINCUENTA Y TRES SPA,1,4.2,regla grupos_titular.csv
-CVE Proyecto CINCUENTA Y SIETE SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto CINCUENTA Y SIETE SpA,1,4.0,regla grupos_titular.csv
-PSF Puangue SpA,PSF,nombre,verificado,oficial,,Titular: PSF Puangue SpA,1,4.0,regla grupos_titular.csv
-Generadora Eléctrica Roblería Ltda.,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,4.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PSF Las Violetas SpA,PSF,nombre,verificado,oficial,,Titular: PSF Las Violetas SpA,1,4.0,regla grupos_titular.csv
-Parque Fotovoltaico Ocoa II SpA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,3.5,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Joaquín Solar SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,2,3.5,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CVE Proyecto Cuarenta y Dos SpA.,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Cuarenta y Dos SpA.,1,3.4,regla grupos_titular.csv
-CVE Proyecto Ocho SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Ocho SpA,2,3.4,regla grupos_titular.csv
-Blue Solar Diecisiete SpA,Blue Solar,nombre,verificado,oficial,,Titular: Blue Solar Diecisiete SpA,1,3.0,regla grupos_titular.csv
-Isluga de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Isluga de Verano SpA,1,3.0,regla grupos_titular.csv
-CVE Proyecto Veintiocho SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Veintiocho SpA,1,3.0,regla grupos_titular.csv
-Tortuga Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,3.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público
-Tauro Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,3.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público
-Osa Mayor Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,3.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público
-Tocorpuri del Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Tocorpuri del Verano SpA,1,3.0,regla grupos_titular.csv
-CVE Proyecto Quince SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Quince SpA,1,3.0,regla grupos_titular.csv
-CVE Proyecto Treinta y Tres SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Treinta y Tres SpA,1,3.0,regla grupos_titular.csv
-CVE Proyecto Veintiseis SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Veintiseis SpA,1,3.0,regla grupos_titular.csv
-Andina Solar 6 SpA,Andina Solar,nombre,verificado,oficial,,Titular: Andina Solar 6 SpA,1,3.0,regla grupos_titular.csv
-HIDROELECTRICA PALACIOS SPA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Sociedad Hidroeléctrica Punta del Viento SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Miscanti de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Miscanti de Verano SpA,1,3.0,regla grupos_titular.csv
-Paniri de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Paniri de Verano SpA,1,3.0,regla grupos_titular.csv
-GR Boldo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Boldo SpA,1,3.0,regla grupos_titular.csv
-San Francisco Solar S.p.A,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Tineo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Tineo SpA,1,3.0,regla grupos_titular.csv
-Parque Fotovoltaico Santa Adriana SpA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Fotovoltaico Ocoa SpA,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Sybac Solar Projecy Company VIII SpA,Sybac,nombre,verificado,oficial,,Titular: Sybac Solar Projecy Company VIII SpA,1,3.0,regla grupos_titular.csv
-GR Meli SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Meli SpA,1,3.0,regla grupos_titular.csv
-GR Guayacán SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Guayacán SpA,1,3.0,regla grupos_titular.csv
-GR Pacific Pan de Azucar SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Pacific Pan de Azucar SpA,1,3.0,regla grupos_titular.csv
-Lingue SpA,OPDE,socio_acera,no_verificado,inferencia,https://WWW.OPDENERGY.COM,Socio ACERA: OpdEnergy,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Coigüe SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Coigüe SpA,1,3.0,regla grupos_titular.csv
-GR Radal SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Radal SpA,1,3.0,regla grupos_titular.csv
-Sybac Solar Project Company I SpA,Sybac,nombre,verificado,oficial,,Titular: Sybac Solar Project Company I SpA,1,3.0,regla grupos_titular.csv
-Parque Solar Villa Seca SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Socompa de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Socompa de Verano SpA,1,3.0,regla grupos_titular.csv
-Corcovado de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Corcovado de Verano SpA,1,3.0,regla grupos_titular.csv
-GR Roble SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Roble SpA,1,3.0,regla grupos_titular.csv
-Pacana del Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Pacana del Verano SpA,1,3.0,regla grupos_titular.csv
-Paruma del Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Paruma del Verano SpA,1,3.0,regla grupos_titular.csv
-Hidroeléctrica Piedras Negras SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Calbuco de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Calbuco de Verano SpA,1,3.0,regla grupos_titular.csv
-Palpana de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Palpana de Verano SpA,1,3.0,regla grupos_titular.csv
-Parsosy Helios SpA,Parsosy,nombre,verificado,oficial,,Titular: Parsosy Helios SpA,1,3.0,regla grupos_titular.csv
-Parque Fotovoltaico Alicahue Solar SpA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Moncuri Energy SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-La Quinta Solar SpA,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Espino SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Espino SpA,1,3.0,regla grupos_titular.csv
-Sybac Solar Systems Chile SpA,Sybac,nombre,verificado,oficial,,Titular: Sybac Solar Systems Chile SpA,1,3.0,regla grupos_titular.csv
-Sybac Solar Project Company VII SpA,Sybac,nombre,verificado,oficial,,Titular: Sybac Solar Project Company VII SpA,1,3.0,regla grupos_titular.csv
-Litre SpA,OPDE,socio_acera,no_verificado,inferencia,https://WWW.OPDENERGY.COM,Socio ACERA: OpdEnergy,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Sybac Solar Project Company X SpA,Sybac,nombre,verificado,oficial,,Titular: Sybac Solar Project Company X SpA,1,3.0,regla grupos_titular.csv
-Sybac Solar Project Company IX SpA,Sybac,nombre,verificado,oficial,,Titular: Sybac Solar Project Company IX SpA,1,3.0,regla grupos_titular.csv
-Valle de la Luna II S.p.A,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parsosy Illapel 5 SpA,Parsosy,nombre,verificado,oficial,,Titular: Parsosy Illapel 5 SpA,1,3.0,regla grupos_titular.csv
-PFV Las Codornices SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Parque Solar Santa Laura SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PSF El Salitral S.A.,PSF,nombre,verificado,oficial,,Titular: PSF El Salitral S.A.,1,3.0,regla grupos_titular.csv
-Parque Solar Cuz Cuz SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Hidroeléctrica Los Corrales SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Fotovoltaica Algarrobo SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Angela Solar SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PFV Las Perdices SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Quillay SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Quillay SpA,1,3.0,regla grupos_titular.csv
-Altos de la Manga Energy SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-GR Laurel SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Laurel SpA,1,3.0,regla grupos_titular.csv
-Parronal Energy SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PV Power Spa,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-CVE Proyecto Seis SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Seis SpA,1,3.0,regla grupos_titular.csv
-GR Tiaca SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Tiaca SpA,1,3.0,regla grupos_titular.csv
-Sybac Solar Project Company II SpA,Sybac,nombre,verificado,oficial,,Titular: Sybac Solar Project Company II SpA,2,3.0,regla grupos_titular.csv
-Blue Solar Veinticuatro SpA,Blue Solar,nombre,verificado,oficial,,Titular: Blue Solar Veinticuatro SpA,1,3.0,regla grupos_titular.csv
-CVE Proyecto Dieciocho SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Dieciocho SpA,1,2.9,regla grupos_titular.csv
-Renovalia Chile Siete S.p.A.,,socio_acera,no_verificado,inferencia,https://www.disagrupo.es,Socio ACERA: DISA Chile,1,2.9,socio 'DISA Chile' es proveedor/constructor; dueño sin dato público
-Renovalia Chile Seis S.p.A.,,socio_acera,no_verificado,inferencia,https://www.disagrupo.es,Socio ACERA: DISA Chile,1,2.9,socio 'DISA Chile' es proveedor/constructor; dueño sin dato público
-Solek Desarrollos SpA,Solek,nombre,verificado,oficial,,Titular: Solek Desarrollos SpA,1,2.8,regla grupos_titular.csv
-Solar TI Once SpA,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,2.8,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Tricahue SpA,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,2.8,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Caputara del Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Caputara del Verano SpA,1,2.8,regla grupos_titular.csv
-Libertador Solar 11 SpA,Libertador Solar,nombre,verificado,oficial,,Titular: Libertador Solar 11 SpA,1,2.8,regla grupos_titular.csv
-Libertador Solar 4 SpA,Libertador Solar,nombre,verificado,oficial,,Titular: Libertador Solar 4 SpA,1,2.8,regla grupos_titular.csv
-Libertador Solar 10 SpA,Libertador Solar,nombre,verificado,oficial,,Titular: Libertador Solar 10 SpA,1,2.8,regla grupos_titular.csv
-Libertador Solar 2 SpA,Libertador Solar,nombre,verificado,oficial,,Titular: Libertador Solar 2 SpA,1,2.8,regla grupos_titular.csv
-Libertador Solar 7 SpA,Libertador Solar,nombre,verificado,oficial,,Titular: Libertador Solar 7 SpA,1,2.8,regla grupos_titular.csv
-Solar TI Cuatro SpA,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,2.7,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Solar TI Diez SpA,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,2.7,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Impulso Solar Las Lloysas SpA,Impulso Solar,nombre,verificado,oficial,,Titular: Impulso Solar Las Lloysas SpA,1,2.7,regla grupos_titular.csv
-Cato Solar SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,2.6,socio ACERA vinculado al proyecto; falta fuente de propiedad
-IMPULSO SOLAR EL RESPLANDOR SPA,Impulso Solar,nombre,verificado,oficial,,Titular: IMPULSO SOLAR EL RESPLANDOR SPA,1,2.6,regla grupos_titular.csv
-Parque Solar El Conquistador SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,2.5,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público
-El Agrio Hidro SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,2.5,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Linzor de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Linzor de Verano SpA,1,2.4,regla grupos_titular.csv
-Parque Solar Santa Cruz SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,2.3,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Los Padres Hidro SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,2.2,socio ACERA vinculado al proyecto; falta fuente de propiedad
-PSF Lomas Coloradas S.A.,PSF,nombre,verificado,oficial,,Titular: PSF Lomas Coloradas S.A.,1,2.0,regla grupos_titular.csv
-PSF Pama S.A.,PSF,nombre,verificado,oficial,,Titular: PSF Pama S.A.,1,2.0,regla grupos_titular.csv
-Parque Solar SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,1,2.0,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Acotango de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Acotango de Verano SpA,1,1.9,regla grupos_titular.csv
-Energía Eólica Los Olmos SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,1.6,socio ACERA vinculado al proyecto; falta fuente de propiedad
-Tedlar Luna SpA,Tedlar,nombre,verificado,oficial,,Titular: Tedlar Luna SpA,1,1.5,regla grupos_titular.csv
-Tedlar Fobos SpA,Tedlar,nombre,verificado,oficial,,Titular: Tedlar Fobos SpA,1,1.2,regla grupos_titular.csv
-IBEREOLICA ERNC ANTOFAGASTA SPA,Ibereólica,nombre,verificado,oficial,,Titular: IBEREOLICA ERNC ANTOFAGASTA SPA,1,1.2,regla grupos_titular.csv
-ATACAMA SOLAR S. A.,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,0.6,socio ACERA vinculado al proyecto; falta fuente de propiedad
+titular,grupo,evidencia,estado,fuente_clase,fuente_url,cita,proyectos,mw,nota,operador,operador_estado,operador_nota
+Colbún S.A.,Colbún,nombre,verificado,oficial,,Titular: Colbún S.A.,15,3465.6,regla grupos_titular.csv,,,
+ENGIE Energía Chile S.A.,Engie,nombre,verificado,oficial,,Titular: ENGIE Energía Chile S.A.,22,3037.2,regla grupos_titular.csv,,,
+Enel Green Power Chile S.A.,Enel,nombre,verificado,oficial,,Titular: Enel Green Power Chile S.A.,36,1922.0,regla grupos_titular.csv,,,
+Enel Green Power del Sur Spa,Enel,nombre,verificado,oficial,,Titular: Enel Green Power del Sur Spa,8,1376.1,regla grupos_titular.csv,,,
+ATLAS DEVELOPMENT CHILE SPA,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,3,900.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Energía Eólica Paposo SpA,AES Andes,fuente_publica,verificado,prensa,https://eldesconcierto.cl/reportajes/el-vinculo-las-empresas-del-embajador-andres-ergas-la-generadora-electrica-estadounidense-aes-andes-n5461164,El vínculo de las empresas del embajador Andrés Ergas con la generadora eléctrica estadounidense AES Andes,1,862.5,titular confirmado como filial del grupo,,,
+Pleiades S.A.,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,1,854.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Eólico Antofagasta SPA,Repsol,fuente_publica,verificado,empresa,https://www.repsol.com/en/press-room/press-releases/2025/repsol-starts-producing-electricity-antofagasta/index.cshtml,"Repsol starts producing electricity at the company's largest wind farm, located in Chile",2,812.8,titular confirmado como filial del grupo,,,
+Solar Elena SpA,Grenergy,socio_acera,no_verificado,inferencia,,Socio ACERA: Grenergy,3,798.4,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CI GMF II Llanura Solar ProjectCo SpA,CIP,fuente_publica,verificado,prensa,https://www.bnamericas.com/en/news/they-unanimously-approve-the-hybrid-llanura-solar-project-which-will-deliver-renewable-energy-day-and-night-from-antofagasta,"Hybrid Llanura Solar project wins unanimous approval, will deliver renewable energy day and night from Antofagasta",1,766.3,titular confirmado como filial del grupo,,,
+San Carlos SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q3/AES-Andes-3Q-2025-Estados-Financieros.pdf,"AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (San Carlos SpA, ex Apatama Solar SpA, subsidiaria desde 25-08-2023)",1,763.6,titular confirmado como filial del grupo,,,
+Acciona Energía Chile SpA,Acciona,nombre,verificado,oficial,,Titular: Acciona Energía Chile SpA,6,722.1,regla grupos_titular.csv,,,
+Solar Oriente SpA,AES Andes,fuente_publica,verificado,prensa,https://www.reporteminero.cl/noticia/noticias/2026/07/tribunal-ambiental-acoge-reclamacion-parque-solar-oriente-aes-andes-tarapaca,Tribunal Ambiental acoge reclamación contra aprobación de Parque Solar Oriente de AES Andes,1,581.5,titular confirmado como filial del grupo,,,
+Eléctrica Angamos S.p.A.,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,560.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Inversiones BOSQUEMAR Ltda,,socio_acera,no_verificado,inferencia,,Socios: AES Chile; Consorcio Eolico,3,557.5,socios en conflicto,,,
+EDF en Chile Holding SpA.,EDF,nombre,verificado,oficial,,Titular: EDF en Chile Holding SpA.,1,557.0,regla grupos_titular.csv,,,
+Parque Solar Las Cunas SpA,FRV,fuente_publica,verificado,prensa,https://newenergyevents.com/frvs-us716-million-las-cunas-solar-project-approved-in-chiles-atacama-region/,FRV's US$716 million Las Cunas solar project approved in Chile's Atacama region,1,540.0,titular confirmado como filial del grupo,,,
+Vientos de Taltal SpA,EDPR,fuente_publica,verificado,prensa,https://www.pv-magazine-latam.com/2025/03/13/edp-presenta-a-evaluacion-ambiental-en-chile-el-parque-hibrido-eolico-solar-vientos-de-taltal-de-539-mw/,"EDP presenta a evaluación ambiental en Chile el parque híbrido eólico-solar Vientos de Taltal, de 539 MW",1,539.0,titular confirmado como filial del grupo,,,
+Pampa Unión SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,500.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Cabo de Hornos SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Cabo de Hornos SpA,1,467.5,regla grupos_titular.csv,,,
+AustriaEnergy Chile Nueve SpA,Austria Energy,socio_acera,no_verificado,inferencia,https://www.austriaenergy.com,Socio ACERA: Austria Energy,1,450.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PLAN 8 Energía Infinita Ltda,UKA,socio_acera,no_verificado,inferencia,https://www.uka-gruppe.de,Socio ACERA: UKA,2,446.2,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Solar Llanos de Marañón SpA......,FRV,fuente_publica,verificado,prensa,https://www.energias-renovables.com/fotovoltaica/frv-da-un-paso-mas-en-el-20220331,FRV da un paso más en el proyecto solar fotovoltaico Llanos de Marañón en Chile,1,432.0,titular confirmado como filial del grupo,,,
+Solar Antofagasta SpA.,Grenergy,socio_acera,no_verificado,inferencia,,Socio ACERA: Grenergy,1,430.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Flor de Loto SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Flor de Loto SpA,1,430.0,regla grupos_titular.csv,,,
+Arauco BioenergÌa S.A,Arauco,nombre,verificado,oficial,,Titular: Arauco BioenergÌa S.A,7,420.0,regla grupos_titular.csv,,,
+Itahue Energy SPA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,420.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Eolico Tulipanes SpA,Arauco,socio_acera,no_verificado,inferencia,https://www.arauco.cl,Socio ACERA: Arauco,1,410.4,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Cristales SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,400.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Atacama Solar S.A.,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,3,400.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Jinko Power Chile III SpA,Jinko Power,socio_acera,no_verificado,inferencia,https://www.jinkopower.com/en,Socio ACERA: JINKO POWER,1,400.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Algarrobo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Algarrobo SpA,2,399.6,regla grupos_titular.csv,,,
+PACIFIC HYDRO CHILE S.A.,Pacific Hydro,nombre,verificado,oficial,,Titular: PACIFIC HYDRO CHILE S.A.,3,393.1,regla grupos_titular.csv,,,
+Tamarugal Solar SpA.,Krelo,socio_acera,no_verificado,inferencia,,Socio ACERA: Krelo,2,389.9,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Llanos del Sol SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,381.8,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+SPH BESS Casablanca SpA,SPH,nombre,verificado,oficial,,Titular: SPH BESS Casablanca SpA,1,381.2,regla grupos_titular.csv,,,
+Sphera Development SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,381.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Enel Green Power SpA,Enel,nombre,verificado,oficial,,Titular: Enel Green Power SpA,1,369.6,regla grupos_titular.csv,,,
+RAMADITAS SOLAR SPA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,360.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Andes Solar SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),3,352.0,titular confirmado como filial del grupo,,,
+Copao Energía SpA,Celeo Redes,socio_acera,no_verificado,inferencia,https://www.celeogroup.com/,Socio ACERA: Celeo Redes,1,351.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Energía Eólica Pampas SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,"AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias) (participación 75,5% en 2022)",2,348.0,titular confirmado como filial del grupo,,,
+Andes Mainstream SpA,Mainstream,nombre,verificado,oficial,,Titular: Andes Mainstream SpA,2,343.2,regla grupos_titular.csv,,,
+Energia Renovable Verano Tres SpA,Verano Energy,nombre,verificado,oficial,,Titular: Energia Renovable Verano Tres SpA,2,343.0,regla grupos_titular.csv,,,
+OPDE CHILE SpA,OPDE,nombre,verificado,oficial,,Titular: OPDE CHILE SpA,3,337.0,regla grupos_titular.csv,,,
+wpd Trumao SpA,wpd,nombre,verificado,oficial,,Titular: wpd Trumao SpA,1,320.0,regla grupos_titular.csv,,,
+Atlas Energía SpA,Atlas,nombre,verificado,oficial,,Titular: Atlas Energía SpA,1,316.8,regla grupos_titular.csv,,,
+Parque Eólico Loncualhue SpA...,FRV,fuente_publica,verificado,empresa,https://frv.com/en/projects/loncualhue/,Loncualhue - FRV,1,316.8,titular confirmado como filial del grupo,,,
+SPH BESS Itahue SpA,SPH,nombre,verificado,oficial,,Titular: SPH BESS Itahue SpA,1,316.0,regla grupos_titular.csv,,,
+Sonnedix Chile Holding SpA,Sonnedix,nombre,verificado,oficial,,Titular: Sonnedix Chile Holding SpA,2,300.0,regla grupos_titular.csv,,,
+Punta del Sol SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,300.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Los Carpinteros Solar SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,300.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CI GMF II La Negra ProjectCo SpA,CIP,socio_acera,no_verificado,inferencia,https://www.cip.com,Socio ACERA: CIP,1,300.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Eólica Los Lagos SpA,SGA SA,socio_acera,no_verificado,inferencia,https://www.sgasa.cl,Socio ACERA: SGA SA,1,283.8,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+UKA CHILE & CIA,UKA,socio_acera,no_verificado,inferencia,https://www.uka-gruppe.de,Socio ACERA: UKA,1,280.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Terrazas Solar SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,268.6,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+wpd Malleco SPA,wpd,nombre,verificado,oficial,,Titular: wpd Malleco SPA,2,265.8,regla grupos_titular.csv,,,
+Energía Eólica Rinconada SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,258.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parsosy Inti SpA,Parsosy,nombre,verificado,oficial,,Titular: Parsosy Inti SpA,1,250.0,regla grupos_titular.csv,,,
+Austriaenergy Chile Once SpA,Austria Energy,socio_acera,no_verificado,inferencia,https://www.austriaenergy.com,Socio ACERA: Austria Energy,1,242.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Longotoma Solar SpA,Metlen (ex Mytilineos),socio_acera,no_verificado,inferencia,https://mytilineos.com,Socio ACERA: Mytilineos,1,240.8,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR PALI AIKE SPA,Grenergy,nombre,verificado,oficial,,Titular: GR PALI AIKE SPA,1,240.0,regla grupos_titular.csv,,,
+Likana Solar SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,240.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Estepa Solar SpA,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,1,230.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Solar Fotovoltaico Sol del Desierto SpA,Atlas,fuente_publica,verificado,empresa,https://atlasrenewableenergy.com/news-and-insights/atlas-renewable-energys-sol-del-desierto-solar-plant-244-mwp-in-chile-will-avoid-co2-emissions-equivalent-to-47-thousand-vehicles-per-year/,Atlas Renewable Energy's Sol del Desierto Solar Plant (244 MWp) in Chile will avoid CO2 Emissions Equivalent to 47 Thousand Vehicles per Year,1,225.5,titular confirmado como filial del grupo,,,
+CI NMF I Arena ProjectCo SpA,CIP,socio_acera,no_verificado,inferencia,https://www.cip.com,Socio ACERA: CIP,1,223.5,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PARQUE FOTOVOLTAICO  ANDINO LONGOTOMA SPA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,222.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Lenga SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Lenga SpA,1,219.9,regla grupos_titular.csv,,,
+PSF DON DARÍO SPA,PSF,nombre,verificado,oficial,,Titular: PSF DON DARÍO SPA,1,210.0,regla grupos_titular.csv,,,
+Pillanco SpA,,socio_acera,no_verificado,inferencia,https://www.trinasolar.com,Socio ACERA: Trina Solar,1,208.0,socio 'Trina Solar' es proveedor/constructor; dueño sin dato público,,,
+Ibereólica Cabo Leones II S.A.,Ibereólica,nombre,verificado,oficial,,Titular: Ibereólica Cabo Leones II S.A.,1,205.2,regla grupos_titular.csv,,,
+Parque Fotovoltaico Nuevo Quillagua SpA,ContourGlobal,fuente_publica,verificado,empresa,https://grenergy.eu/wp-content/uploads/2024/12/pr-grenergy-sells-a-portfolio-of-projects-representing-23-of-oasis-de-atacama-for-up-to-us962-million.pdf,Grenergy sells a portfolio of projects representing 23% of Oasis de Atacama for up to US$962 million,2,204.0,titular confirmado como filial del grupo,Grenergy,no_verificado,Opera según Nicolas (30-12-2026); sin fuente pública hallada
+GR Pacama SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Pacama SpA,1,200.0,regla grupos_titular.csv,,,
+Unión Solar SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,200.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Energía Renovable SPA,Eurus,socio_acera,no_verificado,inferencia,https://www.eurusenergy.com,Socio ACERA: Eurus,1,200.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+BESS GAIA CHILE SpA,Metlen (ex Mytilineos),socio_acera,no_verificado,inferencia,https://mytilineos.com,Socio ACERA: Mytilineos,1,200.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+BESS del Desierto SpA,Atlas,fuente_publica,verificado,prensa,https://www.energy-storage.news/ipp-atlas-inaugurates-800mwh-first-large-scale-standalone-bess-in-chile/,IPP Atlas inaugurates 800MWh 'first large-scale standalone BESS' in Chile,1,198.8,titular confirmado como filial del grupo,,,
+Alwa II SpA,Celeo Redes,socio_acera,no_verificado,inferencia,https://www.celeogroup.com/,Socio ACERA: Celeo Redes,1,198.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Atlas Energía Dos SpA,Atlas,nombre,verificado,oficial,,Titular: Atlas Energía Dos SpA,1,191.3,regla grupos_titular.csv,,,
+Ibereólica Cabo Leones III SpA,Ibereólica,nombre,verificado,oficial,,Titular: Ibereólica Cabo Leones III SpA,1,188.3,regla grupos_titular.csv,,,
+Wind 5 SpA,,socio_acera,no_verificado,inferencia,https://energy.kitchen/,Socio ACERA: Energy Kitchen,1,187.5,socio 'Energy Kitchen' es proveedor/constructor; dueño sin dato público,,,
+BESS Kronos Chile SpA,Metlen (ex Mytilineos),socio_acera,no_verificado,inferencia,https://mytilineos.com,Socio ACERA: Mytilineos,1,180.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Chañar SpA,ContourGlobal,fuente_publica,verificado,empresa,https://grenergy.eu/wp-content/uploads/2024/12/pr-grenergy-sells-a-portfolio-of-projects-representing-23-of-oasis-de-atacama-for-up-to-us962-million.pdf,Grenergy sells a portfolio of projects representing 23% of Oasis de Atacama for up to US$962 million,1,179.8,titular confirmado como filial del grupo,Grenergy,no_verificado,Opera según Nicolas (30-12-2026); sin fuente pública hallada
+GR Las Chinchillas SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Las Chinchillas SpA,1,177.4,regla grupos_titular.csv,,,
+Pampino Solar SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,170.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Fotovoltaica Tarapacá SpA,FRV,socio_acera,no_verificado,inferencia,https://www.frv.com,Socio ACERA: FRV,1,168.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Pelequén SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Pelequén SpA,1,165.0,regla grupos_titular.csv,,,
+PARRAL SOLAR SPA,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,1,160.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Inversiones Fotovoltaicas SpA,Metlen (ex Mytilineos),socio_acera,no_verificado,inferencia,https://mytilineos.com,Socio ACERA: Mytilineos,2,159.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PARQUE FOTOVOLTAICO ANDINO LAS PATAGUAS SPA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,152.6,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Sidon Solar SpA,,socio_acera,no_verificado,inferencia,https://www.trinasolar.com,Socio ACERA: Trina Solar,1,150.0,socio 'Trina Solar' es proveedor/constructor; dueño sin dato público,,,
+KSR CUATRO SPA,KSR,nombre,verificado,oficial,,Titular: KSR CUATRO SPA,1,150.0,regla grupos_titular.csv,,,
+Sonnedix Cox Energy Chile SpA,Sonnedix,nombre,verificado,oficial,,Titular: Sonnedix Cox Energy Chile SpA,1,148.9,regla grupos_titular.csv,,,
+Bolero SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),1,148.9,titular confirmado como filial del grupo,,,
+Celulosa Arauco y Constitución S.A.,Arauco,nombre,verificado,oficial,,Titular: Celulosa Arauco y Constitución S.A.,1,145.4,regla grupos_titular.csv,,,
+LAS CARDAS SOLAR SPA,Lader Energy,socio_acera,no_verificado,inferencia,,Socio ACERA: Lader Energy,1,145.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+La Serena Ocho SpA,CCE,socio_acera,no_verificado,inferencia,https://www.cce.solar,Socio ACERA: CCE,1,141.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Eolico Punta de Talca SpA,EDPR,socio_acera,no_verificado,inferencia,https://WWW.EDP.COM,Socio ACERA: EDPR CHILE,2,139.2,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Andes Solar IV SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,129.7,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+La Chupalla Solar SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,129.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CVE Proyecto Cincuenta y Ocho SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Cincuenta y Ocho SpA,1,125.0,regla grupos_titular.csv,,,
+HELIO ATACAMA TRES SPA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,122.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Statkraft Eólico S.A.,Statkraft,nombre,verificado,oficial,,Titular: Statkraft Eólico S.A.,4,122.0,regla grupos_titular.csv,,,
+PARQUE FOTOVOLTAICO ANDINO OCCIDENTE II SPA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,120.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Ollague de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Ollague de Verano SpA,1,120.0,regla grupos_titular.csv,,,
+Mariquina Solar I SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,120.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PSF Guanay SpA,PSF,nombre,verificado,oficial,,Titular: PSF Guanay SpA,1,120.0,regla grupos_titular.csv,,,
+Sonnedix Librillo Solar SpA,Sonnedix,nombre,verificado,oficial,,Titular: Sonnedix Librillo Solar SpA,1,117.0,regla grupos_titular.csv,,,
+Cóndor Los Lagos SpA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,115.2,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Energía Eólica Don Álvaro SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,114.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Chungungo S.A.,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,2,112.4,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Los Llanos Solar SpA,EDPR,socio_acera,no_verificado,inferencia,https://WWW.EDP.COM,Socio ACERA: EDPR CHILE,1,111.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+María Elena Solar S.A.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,109.6,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Cerro Dominador CSP,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,108.3,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Amanecer Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,2,108.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Eólico Los Cururos Ltda,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,107.7,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Empresa Eléctrica Alpes SpA,Atlas,socio_acera,no_verificado,inferencia,https://www.AtlasRenewableEnergy.com,Socio ACERA: Atlas Renewable Energy,1,105.6,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+SunPower Corporation S.p.A.,Pelícano Solar,socio_acera,no_verificado,inferencia,https://www.pelicanosolar.cl,Socio ACERA: Pelícano Solar,1,105.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Trapananda SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Trapananda SpA,1,105.0,regla grupos_titular.csv,,,
+Copec Renovables SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,105.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GPG Solar Chile 2017 SpA,GPG,nombre,verificado,oficial,,Titular: GPG Solar Chile 2017 SpA,1,102.2,regla grupos_titular.csv,,,
+PSF Chirigues SpA,PSF,nombre,verificado,oficial,,Titular: PSF Chirigues SpA,1,100.0,regla grupos_titular.csv,,,
+CERRO DOMINADOR PV S.A.,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,99.9,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Grupotec Chile SpA,,socio_acera,no_verificado,inferencia,,Socio ACERA: Grupotec,2,99.0,socio 'Grupotec' es proveedor/constructor; dueño sin dato público,,,
+Austriansolar Chile Cuatro SpA,Austrian Solar,socio_acera,no_verificado,inferencia,https://www.austriansolar.com,Socio ACERA: Austrian Solar,1,98.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Andes Solar II SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),2,97.2,titular confirmado como filial del grupo,,,
+Parque Eólico Quillagua SpA,ContourGlobal,fuente_publica,verificado,empresa,https://grenergy.eu/wp-content/uploads/2024/12/pr-grenergy-sells-a-portfolio-of-projects-representing-23-of-oasis-de-atacama-for-up-to-us962-million.pdf,Grenergy sells a portfolio of projects representing 23% of Oasis de Atacama for up to US$962 million,1,95.0,titular confirmado como filial del grupo,Grenergy,no_verificado,Opera según Nicolas (30-12-2026); sin fuente pública hallada
+África Solar SpA,,socio_acera,no_verificado,inferencia,https://www.trinasolar.com,Socio ACERA: Trina Solar,1,95.0,socio 'Trina Solar' es proveedor/constructor; dueño sin dato público,,,
+PSF Canastero Spa,PSF,nombre,verificado,oficial,,Titular: PSF Canastero Spa,1,90.0,regla grupos_titular.csv,,,
+Andino Los Maitenes SPA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,90.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Zapaleri de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Zapaleri de Verano SpA,1,90.0,regla grupos_titular.csv,,,
+Parque Solar Lircay SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,90.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PSF Alianza SpA,PSF,nombre,verificado,oficial,,Titular: PSF Alianza SpA,1,90.0,regla grupos_titular.csv,,,
+Bellavista Solar SpA,Metlen (ex Mytilineos),socio_acera,no_verificado,inferencia,https://mytilineos.com,Socio ACERA: Mytilineos,1,90.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Cururo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Cururo SpA,1,90.0,regla grupos_titular.csv,,,
+KSR SEIS SpA,KSR,nombre,verificado,oficial,,Titular: KSR SEIS SpA,1,90.0,regla grupos_titular.csv,,,
+AustrianSolar Chile Uno SpA,Austrian Solar,socio_acera,no_verificado,inferencia,https://www.austriansolar.com,Socio ACERA: Austrian Solar,1,89.7,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Sol de Los Andes SpA,Austrian Solar,socio_acera,no_verificado,inferencia,https://www.austriansolar.com,Socio ACERA: Austrian Solar,1,89.7,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+AUSTRIAN SOLAR CHILE CUATRO SpA,Austrian Solar,socio_acera,no_verificado,inferencia,https://www.austriansolar.com,Socio ACERA: Austrian Solar,1,88.1,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CERRILLO SOLAR SPA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,88.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Sonnedix Parque Eolico Carica SpA,Sonnedix,nombre,verificado,oficial,,Titular: Sonnedix Parque Eolico Carica SpA,1,85.0,regla grupos_titular.csv,,,
+ENLASA Generación Chile S.A.,Enlasa,nombre,verificado,oficial,,Titular: ENLASA Generación Chile S.A.,5,85.0,regla grupos_titular.csv,,,
+Pacific Hydro Punta Sierra SpA,Pacific Hydro,nombre,verificado,oficial,,Titular: Pacific Hydro Punta Sierra SpA,2,84.2,regla grupos_titular.csv,,,
+CCE,CCE,socio_acera,no_verificado,inferencia,https://www.cce.solar,Socio ACERA: CCE,1,84.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Sociedad AM Eólica Alena (Mainstream),Mainstream,nombre,verificado,oficial,,Titular: Sociedad AM Eólica Alena (Mainstream),1,83.9,regla grupos_titular.csv,,,
+LAYLA DE VERANO SPA,Verano Energy,nombre,verificado,oficial,,Titular: LAYLA DE VERANO SPA,1,83.0,regla grupos_titular.csv,,,
+Fontus SCL III SpA,Fontus,nombre,verificado,oficial,,Titular: Fontus SCL III SpA,1,82.0,regla grupos_titular.csv,,,
+GUANAQUITO SOLAR SPA,,socio_acera,no_verificado,inferencia,https://recurrentenergy.com/,Socio ACERA: Canadian Solar,1,80.0,socio 'Canadian Solar' es proveedor/constructor; dueño sin dato público,,,
+Parque Solar Leyda SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,80.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Doña Graciela Solar SPA,Energy Head,socio_acera,no_verificado,inferencia,https://energy-head.com/,Socio ACERA: Energy Head,1,80.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+SOCOMPA SOLAR SPA,Lader Energy,socio_acera,no_verificado,inferencia,,Socio ACERA: Lader Energy,1,80.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+SPH BESS ARGOS SpA,SPH,nombre,verificado,oficial,,Titular: SPH BESS ARGOS SpA,1,80.0,regla grupos_titular.csv,,,
+Energía Eólica San Matías SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),2,79.4,titular confirmado como filial del grupo,,,
+Inca de Varas I S.A.,GPG,socio_acera,no_verificado,inferencia,https://www.globalpower-generation.com,Socio ACERA: GPG Chile,1,79.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+AES GENER S.A.,AES Andes,nombre,verificado,oficial,,Titular: AES GENER S.A.,6,77.2,regla grupos_titular.csv,,,
+GR Rapanui SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Rapanui SpA,1,75.0,regla grupos_titular.csv,,,
+El Pelícano Solar Company SpA,Pelícano Solar,socio_acera,no_verificado,inferencia,https://www.pelicanosolar.cl,Socio ACERA: Pelícano Solar,1,75.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Artemis I SpA,,socio_acera,no_verificado,inferencia,,Socio ACERA: Sungrow,1,75.0,socio 'Sungrow' es proveedor/constructor; dueño sin dato público,,,
+GR Liun SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Liun SpA,2,73.8,regla grupos_titular.csv,,,
+PSF Alicanto Solar SpA,PSF,nombre,verificado,oficial,,Titular: PSF Alicanto Solar SpA,1,70.0,regla grupos_titular.csv,,,
+CLD GENERACION 1 SpA,CLD,nombre,verificado,oficial,,Titular: CLD GENERACION 1 SpA,1,69.8,regla grupos_titular.csv,,,
+PARSOSY SUNNA SpA,Parsosy,nombre,verificado,oficial,,Titular: PARSOSY SUNNA SpA,1,69.0,regla grupos_titular.csv,,,
+Fontus Prime Solar SpA,Fontus,nombre,verificado,oficial,,Titular: Fontus Prime Solar SpA,8,66.9,regla grupos_titular.csv,,,
+FRV-X Chile SpA,FRV,socio_acera,no_verificado,inferencia,https://www.frv.com,Socio ACERA: FRV,1,66.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+SPH BESS ALGOL SPA.,SPH,nombre,verificado,oficial,,Titular: SPH BESS ALGOL SPA.,1,65.0,regla grupos_titular.csv,,,
+Javiera SpA,Atlas,fuente_publica,verificado,empresa,https://atlasrenewableenergy.com/projects/,"Our Footprint (Atlas: planta Javiera, Atacama)",1,63.3,titular confirmado como filial del grupo,,,
+Parque Eólico Campo Lindo SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,62.9,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+SETF Energías Renovables SpA,SETF,nombre,verificado,oficial,,Titular: SETF Energías Renovables SpA,8,62.5,regla grupos_titular.csv,,,
+Energía Eólica Mesamávida SpA,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),1,60.0,titular confirmado como filial del grupo,,,
+CATALINA DE VERANO SPA,Verano Energy,nombre,verificado,oficial,,Titular: CATALINA DE VERANO SPA,1,60.0,regla grupos_titular.csv,,,
+SPH BESS Naos SpA,SPH,nombre,verificado,oficial,,Titular: SPH BESS Naos SpA,1,60.0,regla grupos_titular.csv,,,
+Wpd Duqueco SpA,wpd,nombre,verificado,oficial,,Titular: Wpd Duqueco SpA,1,58.0,regla grupos_titular.csv,,,
+Solek Chile Services SpA,Solek,nombre,verificado,oficial,,Titular: Solek Chile Services SpA,7,56.9,regla grupos_titular.csv,,,
+Fotovoltaica Norte Grande 5 SpA,X-Elio,socio_acera,no_verificado,inferencia,https://www.x-elio.com,Socio ACERA: X-Elio,2,55.3,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Fotovoltaica Norte Grande 1 SpA,X-Elio,socio_acera,no_verificado,inferencia,https://www.x-elio.com,Socio ACERA: X-Elio,1,52.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Highview Enlasa SpA,Enlasa,socio_acera,no_verificado,inferencia,https://www.enlasa.com/,Socio ACERA: Enlasa,1,50.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+SOL DE LEON SPA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,50.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Rinconada Solar SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,50.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+AES Andes S.A.,AES Andes,nombre,verificado,oficial,,Titular: AES Andes S.A.,1,49.9,regla grupos_titular.csv,,,
+Eólica La Estrella SpA,OPDE,socio_acera,no_verificado,inferencia,https://WWW.OPDENERGY.COM,Socio ACERA: OpdEnergy,1,49.1,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Inca de Varas II SpA,GPG,socio_acera,no_verificado,inferencia,https://www.globalpower-generation.com,Socio ACERA: GPG Chile,1,46.3,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GPG Generación Distribuida SpA,GPG,nombre,verificado,oficial,,Titular: GPG Generación Distribuida SpA,11,45.1,regla grupos_titular.csv,,,
+CVE Proyecto Treinta y Cuatro SPA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Treinta y Cuatro SPA,1,42.0,regla grupos_titular.csv,,,
+Porvenir Solar Spa,Energy Head,socio_acera,no_verificado,inferencia,https://energy-head.com/,Socio ACERA: Energy Head,1,40.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+SAE Volcán Mentolat SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Mentolat SpA,1,40.0,regla grupos_titular.csv,,,
+SAE Volcán Lanin SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Lanin SpA,1,40.0,regla grupos_titular.csv,,,
+SAE Volcan Melimoyu SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcan Melimoyu SpA,1,40.0,regla grupos_titular.csv,,,
+SAE Volcán Sollipulli SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Sollipulli SpA,1,40.0,regla grupos_titular.csv,,,
+SAE Volcán Hudson SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Hudson SpA,1,40.0,regla grupos_titular.csv,,,
+SAE VOLCÁN ISLUGA SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE VOLCÁN ISLUGA SpA,1,40.0,regla grupos_titular.csv,,,
+SAE Volcán Yate SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Yate SpA,1,40.0,regla grupos_titular.csv,,,
+SAE Volcán Ollahue SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Ollahue SpA,1,40.0,regla grupos_titular.csv,,,
+SAE Volcán Apacheta SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Apacheta SpA,1,40.0,regla grupos_titular.csv,,,
+SAE VOLCÁN AUCANQUILCHA SPA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE VOLCÁN AUCANQUILCHA SPA,1,40.0,regla grupos_titular.csv,,,
+SAE Volcán Puyuhuapi SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Puyuhuapi SpA,1,40.0,regla grupos_titular.csv,,,
+PMGD Holdco SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,4,36.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GRENERGY RENOVABLES PACIFIC LIMITADA,Grenergy,nombre,verificado,oficial,,Titular: GRENERGY RENOVABLES PACIFIC LIMITADA,4,36.0,regla grupos_titular.csv,,,
+Wpd Negrete Spa,wpd,nombre,verificado,oficial,,Titular: Wpd Negrete Spa,1,35.3,regla grupos_titular.csv,,,
+Parque Artemis II SpA,,socio_acera,no_verificado,inferencia,,Socio ACERA: Sungrow,1,35.0,socio 'Sungrow' es proveedor/constructor; dueño sin dato público,,,
+Energy Lancuyen SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,3,27.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+SPS LA HUAYCA S.A,,socio_acera,no_verificado,inferencia,https://enlight.cl/,Socio ACERA: ENLIGHT,1,25.1,socio 'ENLIGHT' es proveedor/constructor; dueño sin dato público,,,
+ORION POWER S.A.,Orion Power,nombre,verificado,oficial,,Titular: ORION POWER S.A.,5,21.5,regla grupos_titular.csv,,,
+ENGIE ENERGIA CHILE S.A. (ex - E-CL S.A.),Engie,nombre,verificado,oficial,,Titular: ENGIE ENERGIA CHILE S.A. (ex - E-CL S.A.),4,21.0,regla grupos_titular.csv,,,
+Wpd Inambú SpA,wpd,nombre,verificado,oficial,,Titular: Wpd Inambú SpA,1,21.0,regla grupos_titular.csv,,,
+Windkraft _Villa Alegre 1 SPA,Windkraft,nombre,verificado,oficial,,Titular: Windkraft _Villa Alegre 1 SPA,1,20.4,regla grupos_titular.csv,,,
+EMPRESA ELÉCTRICA ANGAMOS S.A.,AES Andes,fuente_publica,verificado,empresa,https://s27.q4cdn.com/957035463/files/doc_financials/2025/q4/AES-Andes-4Q-2025-Estados-Financieros.pdf,AES Andes S.A. y Subsidiarias Estados Financieros Consolidados (lista de subsidiarias),1,20.0,titular confirmado como filial del grupo,,,
+ICAFAL LANCUYEN SPA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,20.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+Parque Apolo I SpA,,socio_acera,no_verificado,inferencia,,Socio ACERA: Sungrow,1,20.0,socio 'Sungrow' es proveedor/constructor; dueño sin dato público,,,
+Planta Solar Santa Isidora SpA.,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,2,18.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+Chungungo Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,2,18.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Yumbrel Solar SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,2,18.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Don Pedro SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,2,18.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CMS SPVII SpA,CMS SPV,nombre,verificado,oficial,,Titular: CMS SPVII SpA,2,18.0,regla grupos_titular.csv,,,
+CMS SPVI SpA,CMS SPV,nombre,verificado,oficial,,Titular: CMS SPVI SpA,2,18.0,regla grupos_titular.csv,,,
+Solar Uno SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,2,18.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Solar Villa Alegre,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,2,18.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Windkraft Villa Alegre 2 SPA,Windkraft,nombre,verificado,oficial,,Titular: Windkraft Villa Alegre 2 SPA,1,16.8,regla grupos_titular.csv,,,
+POZO ALMONTE SOLAR 3 S. A.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,16.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Diego de Almagro Solar SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,2,15.9,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Farmdo Energy Chile SpA.,Farmdo,nombre,verificado,oficial,,Titular: Farmdo Energy Chile SpA.,5,15.0,regla grupos_titular.csv,,,
+GR LUMA SPA,Grenergy,nombre,verificado,oficial,,Titular: GR LUMA SPA,2,15.0,regla grupos_titular.csv,,,
+CVE Proyecto Catorce SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Catorce SpA,3,13.5,regla grupos_titular.csv,,,
+MVC Solar 44 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC Solar 44 SpA,2,13.5,regla grupos_titular.csv,,,
+PANELES ARAUCO S.A.,Arauco,nombre,verificado,oficial,,Titular: PANELES ARAUCO S.A.,1,13.0,regla grupos_titular.csv,,,
+Rigel Solar Spa,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,12.5,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Orion Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,2,12.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Windkraft Cinco Chile SpA,Windkraft,nombre,verificado,oficial,,Titular: Windkraft Cinco Chile SpA,1,11.2,regla grupos_titular.csv,,,
+Quebrada del Sol SpA,Prime Energía,socio_acera,no_verificado,inferencia,https://www.prime-energIa.com,Socio ACERA: Prime Energía,2,10.3,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Eólica La Esperanza S.A.,Eurus,socio_acera,no_verificado,inferencia,https://www.eurusenergy.com,Socio ACERA: Eurus,1,10.3,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Tedlar Marte SpA,Tedlar,nombre,verificado,oficial,,Titular: Tedlar Marte SpA,2,10.2,regla grupos_titular.csv,,,
+GR Piñol SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Piñol SpA,1,9.2,regla grupos_titular.csv,,,
+Solar Ti Cincuenta y Siete SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PLANTA SOLAR LA ESMERALDA SPA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+GR Cerro Castillo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Cerro Castillo SpA,1,9.0,regla grupos_titular.csv,,,
+SOLAR TI CINCUENTA Y CINCO SPA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+SOLAR TI CUARENTA Y TRES SPA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+SOLAR TI CINCUENTA SPA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PSF Los Quilos SpA,PSF,nombre,verificado,oficial,,Titular: PSF Los Quilos SpA,1,9.0,regla grupos_titular.csv,,,
+BLUE SOLAR VEINTE SPA,Blue Solar,nombre,verificado,oficial,,Titular: BLUE SOLAR VEINTE SPA,1,9.0,regla grupos_titular.csv,,,
+BLUE SOLAR DIECISEIS SPA,Blue Solar,nombre,verificado,oficial,,Titular: BLUE SOLAR DIECISEIS SPA,1,9.0,regla grupos_titular.csv,,,
+Concon Solar SpA.,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PSF San Ramon SpA,PSF,nombre,verificado,oficial,,Titular: PSF San Ramon SpA,1,9.0,regla grupos_titular.csv,,,
+Tedlar Mercurio SpA,Tedlar,nombre,verificado,oficial,,Titular: Tedlar Mercurio SpA,2,9.0,regla grupos_titular.csv,,,
+CVE Proyecto Veintidos SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Veintidos SpA,1,9.0,regla grupos_titular.csv,,,
+Tedlar Jupiter SpA,Tedlar,nombre,verificado,oficial,,Titular: Tedlar Jupiter SpA,1,9.0,regla grupos_titular.csv,,,
+San Ramon Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Andromeda Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Farol Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Nahuelbuta SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Nahuelbuta SpA,1,9.0,regla grupos_titular.csv,,,
+Parsosy Belenos SpA,Parsosy,nombre,verificado,oficial,,Titular: Parsosy Belenos SpA,1,9.0,regla grupos_titular.csv,,,
+GR Toromiro SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Toromiro SpA,1,9.0,regla grupos_titular.csv,,,
+Santa Barbara Energy SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,2,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CVE Proyecto Doce SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Doce SpA,1,9.0,regla grupos_titular.csv,,,
+Cauce Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Morro Moreno SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Morro Moreno SpA,1,9.0,regla grupos_titular.csv,,,
+Blue Solar Ocho SpA,Blue Solar,nombre,verificado,oficial,,Titular: Blue Solar Ocho SpA,1,9.0,regla grupos_titular.csv,,,
+Las Tablas Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Andina Solar 2 SpA,Andina Solar,nombre,verificado,oficial,,Titular: Andina Solar 2 SpA,1,9.0,regla grupos_titular.csv,,,
+El Carmelo Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Blue Solar Cinco SpA,Blue Solar,nombre,verificado,oficial,,Titular: Blue Solar Cinco SpA,1,9.0,regla grupos_titular.csv,,,
+CVE Proyecto Veinticinco SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Veinticinco SpA,1,9.0,regla grupos_titular.csv,,,
+CVE Proyecto Treinta SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Treinta SpA,1,9.0,regla grupos_titular.csv,,,
+SOLAR TI CUARENTA SPA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Solar Benavente SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público,,,
+Toledo Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Blue Solar Doce SpA,Blue Solar,nombre,verificado,oficial,,Titular: Blue Solar Doce SpA,1,9.0,regla grupos_titular.csv,,,
+Bulnes Solar SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Callaqui de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Callaqui de Verano SpA,2,9.0,regla grupos_titular.csv,,,
+Nicolás Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público,,,
+Planta Solar Los Lirios II SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+Libertador Solar 8 SpA,Libertador Solar,nombre,verificado,oficial,,Titular: Libertador Solar 8 SpA,1,9.0,regla grupos_titular.csv,,,
+Tierra Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público,,,
+CVE Proyecto Diecinueve SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Diecinueve SpA,1,9.0,regla grupos_titular.csv,,,
+Michilla Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CVE Proyecto Cuarenta y Siete SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Cuarenta y Siete SpA,1,9.0,regla grupos_titular.csv,,,
+CVE Proyecto Treinta y Uno SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Treinta y Uno SpA,1,9.0,regla grupos_titular.csv,,,
+Toconce de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Toconce de Verano SpA,1,9.0,regla grupos_titular.csv,,,
+CVE Proyecto Veintisiete SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Veintisiete SpA,1,9.0,regla grupos_titular.csv,,,
+Quebrada de Talca Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Angamos Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Corso Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+MVC Solar 17 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC Solar 17 SpA,1,9.0,regla grupos_titular.csv,,,
+Tedlar Diemos SpA,Tedlar,nombre,verificado,oficial,,Titular: Tedlar Diemos SpA,1,9.0,regla grupos_titular.csv,,,
+Parque Solar Numpay SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Generadora Caimanes SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público,,,
+Parque Solar Montaña SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Solar Alianza SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público,,,
+Parque Solar San Isidro SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público,,,
+Planta Solar Aguas Claras SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+Blue Solar Uno SpA,Blue Solar,nombre,verificado,oficial,,Titular: Blue Solar Uno SpA,1,9.0,regla grupos_titular.csv,,,
+Nain Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público,,,
+CVE Proyecto Once SpA.,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Once SpA.,1,9.0,regla grupos_titular.csv,,,
+GR Temo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Temo SpA,1,9.0,regla grupos_titular.csv,,,
+Planta Solar El Trigal SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+PSF Santa Isabel SpA,PSF,nombre,verificado,oficial,,Titular: PSF Santa Isabel SpA,1,9.0,regla grupos_titular.csv,,,
+SOLAR TI VEINTIDOS SPA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Lleuque SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Lleuque SpA,1,9.0,regla grupos_titular.csv,,,
+Planta Solar Las Torres SpA.,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+Parque Solar Cantillana SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Diego de Almagro Solar 3 S.A.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Windkraft Purranque 2 SPA,Windkraft,nombre,verificado,oficial,,Titular: Windkraft Purranque 2 SPA,1,9.0,regla grupos_titular.csv,,,
+Windkraft Purranque 1 SPA,Windkraft,nombre,verificado,oficial,,Titular: Windkraft Purranque 1 SPA,1,9.0,regla grupos_titular.csv,,,
+Parque Solar Itihue SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Solar Convento Spa,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Solar Villa Longaví SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Solar del Sol SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Andina Solar 10 SpA,Andina Solar,nombre,verificado,oficial,,Titular: Andina Solar 10 SpA,1,9.0,regla grupos_titular.csv,,,
+Gr Peumo SpA,Grenergy,nombre,verificado,oficial,,Titular: Gr Peumo SpA,1,9.0,regla grupos_titular.csv,,,
+Parque Solar Barrancon SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Solar Pueblo Seco SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público,,,
+GR Lumilla SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Lumilla SpA,1,9.0,regla grupos_titular.csv,,,
+Parque Solar Alsol SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Planta Solar Teresita II SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+Parque Solar Doña Carmen SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PSF Petorca SpA,PSF,nombre,verificado,oficial,,Titular: PSF Petorca SpA,1,9.0,regla grupos_titular.csv,,,
+Planta Solar Lo Miguel II SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+CVE Proyecto Treinta y Cinco SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Treinta y Cinco SpA,1,9.0,regla grupos_titular.csv,,,
+Solar TI Treinta y Cuatro SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Andino Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+La Sierra SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CE Centinela Solar SpA,Grenergy,socio_acera,no_verificado,inferencia,,Socio ACERA: Grenergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Planta Solar La Paz II SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+PSF El Peral SpA,PSF,nombre,verificado,oficial,,Titular: PSF El Peral SpA,1,9.0,regla grupos_titular.csv,,,
+San Eugenio Solar SpA,Energy Head,socio_acera,no_verificado,inferencia,https://energy-head.com/,Socio ACERA: Energy Head,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Las Chilcas Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Caldera Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+La Pena Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,9.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público,,,
+Solar TI Veintitrés SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Malloco Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Ceresuela Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CE Uribe Antofagasta Solar SpA,Grenergy,socio_acera,no_verificado,inferencia,,Socio ACERA: Grenergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Fuinque SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Fuinque SpA,1,9.0,regla grupos_titular.csv,,,
+Amunche Solar SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Pan de Azúcar SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Pan de Azúcar SpA,1,9.0,regla grupos_titular.csv,,,
+DPP HOLDING CHILE SPA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Astro Solar Spa.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Lauca SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Lauca SpA,1,9.0,regla grupos_titular.csv,,,
+CALAMA SOLAR I SPA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Paine Energy SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Victoria Solar SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Litre SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Litre SpA,1,9.0,regla grupos_titular.csv,,,
+Xué Solar SpA,OPDE,socio_acera,no_verificado,inferencia,https://WWW.OPDENERGY.COM,Socio ACERA: OpdEnergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Lilen SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Lilen SpA,1,9.0,regla grupos_titular.csv,,,
+GR Pitao SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Pitao SpA,1,9.0,regla grupos_titular.csv,,,
+GR PALMA SpA,Grenergy,nombre,verificado,oficial,,Titular: GR PALMA SpA,1,9.0,regla grupos_titular.csv,,,
+GR Pilo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Pilo SpA,1,9.0,regla grupos_titular.csv,,,
+Parque Solar Ovalle Norte SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Raulí SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Raulí SpA,1,9.0,regla grupos_titular.csv,,,
+Sonnedix Taranto SpA,Sonnedix,nombre,verificado,oficial,,Titular: Sonnedix Taranto SpA,1,9.0,regla grupos_titular.csv,,,
+CVE Proyecto Siete SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Siete SpA,1,9.0,regla grupos_titular.csv,,,
+Cuenca Solar SpA.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Santa Elvira Energy SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CMS SPVIII SpA,CMS SPV,nombre,verificado,oficial,,Titular: CMS SPVIII SpA,1,9.0,regla grupos_titular.csv,,,
+GR Tolhuaca SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Tolhuaca SpA,1,9.0,regla grupos_titular.csv,,,
+SOLAR TI TREINTA Y OCHO SPA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Bronte SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Torres del Paine SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Torres del Paine SpA,1,9.0,regla grupos_titular.csv,,,
+GRUPO ESTELAR SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+EnfraGen Chile Solar SpA,,socio_acera,no_verificado,inferencia,,Socio ACERA: Enfragen,1,9.0,socio 'Enfragen' es proveedor/constructor; dueño sin dato público,,,
+GR Patagonia SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Patagonia SpA,1,9.0,regla grupos_titular.csv,,,
+Parque Solar Lo Chacón SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Licancabur de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Licancabur de Verano SpA,1,9.0,regla grupos_titular.csv,,,
+Solar TI Veintiséis SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CVE PROYECTO TREINTA Y OCHO SPA,CVE,nombre,verificado,oficial,,Titular: CVE PROYECTO TREINTA Y OCHO SPA,1,9.0,regla grupos_titular.csv,,,
+Montajes Cielpanel SpA,,socio_acera,no_verificado,inferencia,https://www.cielpanel.com,Socio ACERA: Cielpanel,1,9.0,socio 'Cielpanel' es proveedor/constructor; dueño sin dato público,,,
+Parque Solar Aurora SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CVE PROYECTO CUARENTA SPA,CVE,nombre,verificado,oficial,,Titular: CVE PROYECTO CUARENTA SPA,1,9.0,regla grupos_titular.csv,,,
+Parque Solar Tabolango SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Enlasa Energia S.A.,Enlasa,nombre,verificado,oficial,,Titular: Enlasa Energia S.A.,1,9.0,regla grupos_titular.csv,,,
+SOLAR TI VEINTIOCHO SPA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+SANTA LAURA ENERGY SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+MVC SOLAR 19 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC SOLAR 19 SpA,1,9.0,regla grupos_titular.csv,,,
+Rodrigo Carlos Sanz Lacaux,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Huacano SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Huacano SpA,1,9.0,regla grupos_titular.csv,,,
+MVC SOLAR 30 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC SOLAR 30 SpA,1,9.0,regla grupos_titular.csv,,,
+GR Carza SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Carza SpA,1,9.0,regla grupos_titular.csv,,,
+MVC SOLAR 11 SPA,MVC Solar,nombre,verificado,oficial,,Titular: MVC SOLAR 11 SPA,1,9.0,regla grupos_titular.csv,,,
+MVC SOLAR 49 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC SOLAR 49 SpA,1,9.0,regla grupos_titular.csv,,,
+Planta Solar San Juan SpA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+Solar TI Quince SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+MVC SOLAR 60 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC SOLAR 60 SpA,1,9.0,regla grupos_titular.csv,,,
+MVC SOLAR 35 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC SOLAR 35 SpA,1,9.0,regla grupos_titular.csv,,,
+Cocharcas Solar SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+MVC SOLAR 12 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC SOLAR 12 SpA,1,9.0,regla grupos_titular.csv,,,
+Andina Solar 17 Este SPA,Andina Solar,nombre,verificado,oficial,,Titular: Andina Solar 17 Este SPA,1,9.0,regla grupos_titular.csv,,,
+Villa Prat II Energy SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+El Olivar Solar SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Libertador Solar 6 SpA,Libertador Solar,nombre,verificado,oficial,,Titular: Libertador Solar 6 SpA,1,9.0,regla grupos_titular.csv,,,
+PARQUE SOLAR SANTA FE SPA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Nuovosol SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Sinergia Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Solar Brothers SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Tamarugal Solar 1 S.A.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Araucaría SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Araucaría SpA,1,9.0,regla grupos_titular.csv,,,
+Apolo del Norte SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+POZO ALMONTE SOLAR 1 S. A.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CALAMA SOLAR 2 S.p.A.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Ruil SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Ruil SpA,1,9.0,regla grupos_titular.csv,,,
+Andina Solar 13 SpA,Andina Solar,nombre,verificado,oficial,,Titular: Andina Solar 13 SpA,1,9.0,regla grupos_titular.csv,,,
+Hidroeléctrica Dos Valles SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,2,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Solar El Sauce SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Abra Solar SpA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CVE Proyecto Cuarenta y Tres SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Cuarenta y Tres SpA,1,9.0,regla grupos_titular.csv,,,
+TAMARINDO SOLAR SPA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PLANTA SOLAR BALMACEDA SPA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+PER LICANCABUR SPA,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CVE Proyecto Cuarenta y Ocho SpA.,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Cuarenta y Ocho SpA.,1,9.0,regla grupos_titular.csv,,,
+Gaviota Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CVE Proyecto Sesenta y Cuatro SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Sesenta y Cuatro SpA,1,9.0,regla grupos_titular.csv,,,
+CVE Proyecto Cincuenta SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Cincuenta SpA,1,9.0,regla grupos_titular.csv,,,
+Minerva SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PAMPA PERDIZ SPA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CVE Proyecto Treinta y Dos SpA.,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Treinta y Dos SpA.,1,9.0,regla grupos_titular.csv,,,
+Valle de las Estrellas Solar SpA,DPP Holding,socio_acera,no_verificado,inferencia,https://www.distributedpowerpartners.com,Socio ACERA: DPP Holding Chile,1,9.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CLD GENERACION 3 SPA,CLD,nombre,verificado,oficial,,Titular: CLD GENERACION 3 SPA,1,9.0,regla grupos_titular.csv,,,
+CLD Generación 7 SPA,CLD,nombre,verificado,oficial,,Titular: CLD Generación 7 SPA,1,9.0,regla grupos_titular.csv,,,
+CLD Generación 4 Spa,CLD,nombre,verificado,oficial,,Titular: CLD Generación 4 Spa,1,9.0,regla grupos_titular.csv,,,
+GR Alerce Costero SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Alerce Costero SpA,1,9.0,regla grupos_titular.csv,,,
+CLD GENERACION 2 SPA,CLD,nombre,verificado,oficial,,Titular: CLD GENERACION 2 SPA,1,9.0,regla grupos_titular.csv,,,
+Parque Solar Neutrón SpA,,socio_acera,no_verificado,inferencia,https://enerside.com/es/,Socio ACERA: Curie,1,9.0,socio 'Curie' es proveedor/constructor; dueño sin dato público,,,
+CVE Proyecto Cuarenta y Cuatro SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Cuarenta y Cuatro SpA,1,9.0,regla grupos_titular.csv,,,
+CLD GENERACION 8 SPA,CLD,nombre,verificado,oficial,,Titular: CLD GENERACION 8 SPA,1,9.0,regla grupos_titular.csv,,,
+PSF BESS Puile SpA,PSF,nombre,verificado,oficial,,Titular: PSF BESS Puile SpA,1,9.0,regla grupos_titular.csv,,,
+CLD GENERACION 5 SPA,CLD,nombre,verificado,oficial,,Titular: CLD GENERACION 5 SPA,1,9.0,regla grupos_titular.csv,,,
+Planta Solar Los Pétalos SpA.,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,9.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+CLD GENERACION 9 SPA,CLD,nombre,verificado,oficial,,Titular: CLD GENERACION 9 SPA,1,9.0,regla grupos_titular.csv,,,
+Parque Solar Santa Rebeca SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,8.9,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Canelo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Canelo SpA,1,8.9,regla grupos_titular.csv,,,
+GR Chaquihue SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Chaquihue SpA,1,8.9,regla grupos_titular.csv,,,
+Solarpack Chile Limitada,Solarpack,nombre,verificado,oficial,,Titular: Solarpack Chile Limitada,2,8.8,regla grupos_titular.csv,,,
+Parque Solar Tangua SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,8.8,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Solar Viveros SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,8.8,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público,,,
+PV Power Chile SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,2,8.7,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Impulso Solar NCI SpA,Impulso Solar,nombre,verificado,oficial,,Titular: Impulso Solar NCI SpA,1,8.5,regla grupos_titular.csv,,,
+Loa Solar SpA,,socio_acera,no_verificado,inferencia,https://www.cabonfree.com,Socio ACERA: Carbon Free,1,8.5,socio 'Carbon Free' es proveedor/constructor; dueño sin dato público,,,
+Maui Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,8.2,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público,,,
+Hidroenersur SpA,,socio_acera,no_verificado,inferencia,https://www.siedchile.cl,Socio ACERA: Sied,1,8.2,socio 'Sied' es proveedor/constructor; dueño sin dato público,,,
+Parque Solar Don Chacho SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,8.1,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR ULMO SpA,Grenergy,nombre,verificado,oficial,,Titular: GR ULMO SpA,1,8.0,regla grupos_titular.csv,,,
+GR Ciprés SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Ciprés SpA,1,8.0,regla grupos_titular.csv,,,
+GR Arrayan SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Arrayan SpA,1,8.0,regla grupos_titular.csv,,,
+GR Alerce Andino SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Alerce Andino SpA,1,8.0,regla grupos_titular.csv,,,
+GR Tamarugo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Tamarugo SpA,1,8.0,regla grupos_titular.csv,,,
+GR Guindo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Guindo SpA,1,8.0,regla grupos_titular.csv,,,
+Torino Solar II Spa,GPG,socio_acera,no_verificado,inferencia,https://www.globalpower-generation.com,Socio ACERA: GPG Chile,1,8.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+SAE Volcán Guallatiri SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Guallatiri SpA,1,8.0,regla grupos_titular.csv,,,
+SAE Volcán Chaitén SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Chaitén SpA,1,8.0,regla grupos_titular.csv,,,
+SAE Volcán Chiliques SpA,SAE Volcán,nombre,verificado,oficial,,Titular: SAE Volcán Chiliques SpA,1,8.0,regla grupos_titular.csv,,,
+GR Patagua SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Patagua SpA,2,7.8,regla grupos_titular.csv,,,
+PSF LEOBIO SPA,PSF,nombre,verificado,oficial,,Titular: PSF LEOBIO SPA,1,7.7,regla grupos_titular.csv,,,
+GR Belloto SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Belloto SpA,1,7.5,regla grupos_titular.csv,,,
+POZO ALMONTE SOLAR 2 S. A.,Zelestra,socio_acera,no_verificado,inferencia,https://zelestra.energy/#,Socio ACERA: Zelestra,1,7.5,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CVE Proyecto Treinta y Siete SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Treinta y Siete SpA,1,7.3,regla grupos_titular.csv,,,
+GR Queulat SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Queulat SpA,1,7.3,regla grupos_titular.csv,,,
+GR Kewiña SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Kewiña SpA,2,7.0,regla grupos_titular.csv,,,
+Solar TI Treinta y Seis SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,7.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR MOLLE SpA,Grenergy,nombre,verificado,oficial,,Titular: GR MOLLE SpA,1,7.0,regla grupos_titular.csv,,,
+PSF Quemados SpA,PSF,nombre,verificado,oficial,,Titular: PSF Quemados SpA,1,7.0,regla grupos_titular.csv,,,
+GR Archipiélago Juan Fernández SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Archipiélago Juan Fernández SpA,1,7.0,regla grupos_titular.csv,,,
+PARQUE SOLAR BADAJOZ SPA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,7.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Sonnedix Metro Expansión SpA,Sonnedix,nombre,verificado,oficial,,Titular: Sonnedix Metro Expansión SpA,1,6.9,regla grupos_titular.csv,,,
+Nextpower III Chile Holdco II SpA,Grenergy,socio_acera,no_verificado,inferencia,,Socio ACERA: Grenergy,1,6.7,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PLANTA SOLAR EL MILAGRO SPA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,6.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+Andina Solar 1 SpA,Andina Solar,nombre,verificado,oficial,,Titular: Andina Solar 1 SpA,1,6.0,regla grupos_titular.csv,,,
+GR Conguillio SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Conguillio SpA,1,6.0,regla grupos_titular.csv,,,
+La Rosa de Sharon SpA,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Fotovoltaico La Ligua SpA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CVE Proyecto Veintiuno SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Veintiuno SpA,1,6.0,regla grupos_titular.csv,,,
+Parque Solar La Rosa II SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,2,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Solar Tara SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Solar TI Veinticuatro Spa,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Arenisca Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,2,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Solar La Muralla Dos SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CVE Proyecto Diecisiete SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Diecisiete SpA,1,6.0,regla grupos_titular.csv,,,
+CVE Proyecto Nueve SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Nueve SpA,1,6.0,regla grupos_titular.csv,,,
+GR Villarrica SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Villarrica SpA,1,6.0,regla grupos_titular.csv,,,
+El Condor Solar SpA,D´E Capital,socio_acera,no_verificado,inferencia,https://www.decapital.cl,Socio ACERA: D´E Capital,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PSF Paine SpA,PSF,nombre,verificado,oficial,,Titular: PSF Paine SpA,1,6.0,regla grupos_titular.csv,,,
+Solar TI Treinta y Siete SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Santa Cecilia Solar SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Lingue SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Lingue SpA,1,6.0,regla grupos_titular.csv,,,
+GR Huingan SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Huingan SpA,1,6.0,regla grupos_titular.csv,,,
+Parque Solar El Paso SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Solar Meco Chillan SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Champa Solar SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,6.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Impulso Solar San José SpA,Impulso Solar,nombre,verificado,oficial,,Titular: Impulso Solar San José SpA,2,6.0,regla grupos_titular.csv,,,
+Parque Solar Santa Marta SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,5.8,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Chester Solar I SpA,,socio_acera,no_verificado,inferencia,https://www.Enertis.com,Socio ACERA: Enertis Chile,1,5.6,socio 'Enertis Chile' es proveedor/constructor; dueño sin dato público,,,
+Parque Solar Retiro SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,5.5,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PSF Los Maitenes SpA,PSF,nombre,verificado,oficial,,Titular: PSF Los Maitenes SpA,1,5.5,regla grupos_titular.csv,,,
+Quilmo Solar SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,5.2,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+MVC Solar 38 SpA,MVC Solar,nombre,verificado,oficial,,Titular: MVC Solar 38 SpA,1,5.0,regla grupos_titular.csv,,,
+GR Alerce SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Alerce SpA,1,5.0,regla grupos_titular.csv,,,
+PSF La Gamboina SpA,PSF,nombre,verificado,oficial,,Titular: PSF La Gamboina SpA,1,5.0,regla grupos_titular.csv,,,
+PLANTA SOLAR EL CARDONAL SPA,,socio_acera,no_verificado,inferencia,https://www.icafal-lancuyen.cl,Socio ACERA: Icafal Lancuyen Spa,1,5.0,socio 'Icafal Lancuyen Spa' es proveedor/constructor; dueño sin dato público,,,
+GR Pumalín SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Pumalín SpA,1,4.9,regla grupos_titular.csv,,,
+CVE PROYECTO CINCUENTA Y TRES SPA,CVE,nombre,verificado,oficial,,Titular: CVE PROYECTO CINCUENTA Y TRES SPA,1,4.2,regla grupos_titular.csv,,,
+CVE Proyecto CINCUENTA Y SIETE SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto CINCUENTA Y SIETE SpA,1,4.0,regla grupos_titular.csv,,,
+PSF Puangue SpA,PSF,nombre,verificado,oficial,,Titular: PSF Puangue SpA,1,4.0,regla grupos_titular.csv,,,
+Generadora Eléctrica Roblería Ltda.,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,4.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PSF Las Violetas SpA,PSF,nombre,verificado,oficial,,Titular: PSF Las Violetas SpA,1,4.0,regla grupos_titular.csv,,,
+Parque Fotovoltaico Ocoa II SpA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,3.5,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Joaquín Solar SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,2,3.5,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CVE Proyecto Cuarenta y Dos SpA.,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Cuarenta y Dos SpA.,1,3.4,regla grupos_titular.csv,,,
+CVE Proyecto Ocho SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Ocho SpA,2,3.4,regla grupos_titular.csv,,,
+Blue Solar Diecisiete SpA,Blue Solar,nombre,verificado,oficial,,Titular: Blue Solar Diecisiete SpA,1,3.0,regla grupos_titular.csv,,,
+Isluga de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Isluga de Verano SpA,1,3.0,regla grupos_titular.csv,,,
+CVE Proyecto Veintiocho SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Veintiocho SpA,1,3.0,regla grupos_titular.csv,,,
+Tortuga Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,3.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público,,,
+Tauro Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,3.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público,,,
+Osa Mayor Solar SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,3.0,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público,,,
+Tocorpuri del Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Tocorpuri del Verano SpA,1,3.0,regla grupos_titular.csv,,,
+CVE Proyecto Quince SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Quince SpA,1,3.0,regla grupos_titular.csv,,,
+CVE Proyecto Treinta y Tres SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Treinta y Tres SpA,1,3.0,regla grupos_titular.csv,,,
+CVE Proyecto Veintiseis SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Veintiseis SpA,1,3.0,regla grupos_titular.csv,,,
+Andina Solar 6 SpA,Andina Solar,nombre,verificado,oficial,,Titular: Andina Solar 6 SpA,1,3.0,regla grupos_titular.csv,,,
+HIDROELECTRICA PALACIOS SPA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Sociedad Hidroeléctrica Punta del Viento SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Miscanti de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Miscanti de Verano SpA,1,3.0,regla grupos_titular.csv,,,
+Paniri de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Paniri de Verano SpA,1,3.0,regla grupos_titular.csv,,,
+GR Boldo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Boldo SpA,1,3.0,regla grupos_titular.csv,,,
+San Francisco Solar S.p.A,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Tineo SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Tineo SpA,1,3.0,regla grupos_titular.csv,,,
+Parque Fotovoltaico Santa Adriana SpA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Fotovoltaico Ocoa SpA,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Sybac Solar Projecy Company VIII SpA,Sybac,nombre,verificado,oficial,,Titular: Sybac Solar Projecy Company VIII SpA,1,3.0,regla grupos_titular.csv,,,
+GR Meli SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Meli SpA,1,3.0,regla grupos_titular.csv,,,
+GR Guayacán SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Guayacán SpA,1,3.0,regla grupos_titular.csv,,,
+GR Pacific Pan de Azucar SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Pacific Pan de Azucar SpA,1,3.0,regla grupos_titular.csv,,,
+Lingue SpA,OPDE,socio_acera,no_verificado,inferencia,https://WWW.OPDENERGY.COM,Socio ACERA: OpdEnergy,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Coigüe SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Coigüe SpA,1,3.0,regla grupos_titular.csv,,,
+GR Radal SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Radal SpA,1,3.0,regla grupos_titular.csv,,,
+Sybac Solar Project Company I SpA,Sybac,nombre,verificado,oficial,,Titular: Sybac Solar Project Company I SpA,1,3.0,regla grupos_titular.csv,,,
+Parque Solar Villa Seca SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Socompa de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Socompa de Verano SpA,1,3.0,regla grupos_titular.csv,,,
+Corcovado de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Corcovado de Verano SpA,1,3.0,regla grupos_titular.csv,,,
+GR Roble SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Roble SpA,1,3.0,regla grupos_titular.csv,,,
+Pacana del Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Pacana del Verano SpA,1,3.0,regla grupos_titular.csv,,,
+Paruma del Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Paruma del Verano SpA,1,3.0,regla grupos_titular.csv,,,
+Hidroeléctrica Piedras Negras SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Calbuco de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Calbuco de Verano SpA,1,3.0,regla grupos_titular.csv,,,
+Palpana de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Palpana de Verano SpA,1,3.0,regla grupos_titular.csv,,,
+Parsosy Helios SpA,Parsosy,nombre,verificado,oficial,,Titular: Parsosy Helios SpA,1,3.0,regla grupos_titular.csv,,,
+Parque Fotovoltaico Alicahue Solar SpA,Andes Solar,socio_acera,no_verificado,inferencia,https://www.andes-solar.com,Socio ACERA: Andes Solar,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Moncuri Energy SpA,Trinergy,socio_acera,no_verificado,inferencia,https://www.trinergy.cl,Socio ACERA: Trinergy,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+La Quinta Solar SpA,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Espino SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Espino SpA,1,3.0,regla grupos_titular.csv,,,
+Sybac Solar Systems Chile SpA,Sybac,nombre,verificado,oficial,,Titular: Sybac Solar Systems Chile SpA,1,3.0,regla grupos_titular.csv,,,
+Sybac Solar Project Company VII SpA,Sybac,nombre,verificado,oficial,,Titular: Sybac Solar Project Company VII SpA,1,3.0,regla grupos_titular.csv,,,
+Litre SpA,OPDE,socio_acera,no_verificado,inferencia,https://WWW.OPDENERGY.COM,Socio ACERA: OpdEnergy,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Sybac Solar Project Company X SpA,Sybac,nombre,verificado,oficial,,Titular: Sybac Solar Project Company X SpA,1,3.0,regla grupos_titular.csv,,,
+Sybac Solar Project Company IX SpA,Sybac,nombre,verificado,oficial,,Titular: Sybac Solar Project Company IX SpA,1,3.0,regla grupos_titular.csv,,,
+Valle de la Luna II S.p.A,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parsosy Illapel 5 SpA,Parsosy,nombre,verificado,oficial,,Titular: Parsosy Illapel 5 SpA,1,3.0,regla grupos_titular.csv,,,
+PFV Las Codornices SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Parque Solar Santa Laura SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PSF El Salitral S.A.,PSF,nombre,verificado,oficial,,Titular: PSF El Salitral S.A.,1,3.0,regla grupos_titular.csv,,,
+Parque Solar Cuz Cuz SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Hidroeléctrica Los Corrales SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Fotovoltaica Algarrobo SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Angela Solar SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PFV Las Perdices SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Quillay SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Quillay SpA,1,3.0,regla grupos_titular.csv,,,
+Altos de la Manga Energy SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+GR Laurel SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Laurel SpA,1,3.0,regla grupos_titular.csv,,,
+Parronal Energy SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PV Power Spa,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,3.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+CVE Proyecto Seis SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Seis SpA,1,3.0,regla grupos_titular.csv,,,
+GR Tiaca SpA,Grenergy,nombre,verificado,oficial,,Titular: GR Tiaca SpA,1,3.0,regla grupos_titular.csv,,,
+Sybac Solar Project Company II SpA,Sybac,nombre,verificado,oficial,,Titular: Sybac Solar Project Company II SpA,2,3.0,regla grupos_titular.csv,,,
+Blue Solar Veinticuatro SpA,Blue Solar,nombre,verificado,oficial,,Titular: Blue Solar Veinticuatro SpA,1,3.0,regla grupos_titular.csv,,,
+CVE Proyecto Dieciocho SpA,CVE,nombre,verificado,oficial,,Titular: CVE Proyecto Dieciocho SpA,1,2.9,regla grupos_titular.csv,,,
+Renovalia Chile Siete S.p.A.,,socio_acera,no_verificado,inferencia,https://www.disagrupo.es,Socio ACERA: DISA Chile,1,2.9,socio 'DISA Chile' es proveedor/constructor; dueño sin dato público,,,
+Renovalia Chile Seis S.p.A.,,socio_acera,no_verificado,inferencia,https://www.disagrupo.es,Socio ACERA: DISA Chile,1,2.9,socio 'DISA Chile' es proveedor/constructor; dueño sin dato público,,,
+Solek Desarrollos SpA,Solek,nombre,verificado,oficial,,Titular: Solek Desarrollos SpA,1,2.8,regla grupos_titular.csv,,,
+Solar TI Once SpA,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,2.8,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Tricahue SpA,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,2.8,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Caputara del Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Caputara del Verano SpA,1,2.8,regla grupos_titular.csv,,,
+Libertador Solar 11 SpA,Libertador Solar,nombre,verificado,oficial,,Titular: Libertador Solar 11 SpA,1,2.8,regla grupos_titular.csv,,,
+Libertador Solar 4 SpA,Libertador Solar,nombre,verificado,oficial,,Titular: Libertador Solar 4 SpA,1,2.8,regla grupos_titular.csv,,,
+Libertador Solar 10 SpA,Libertador Solar,nombre,verificado,oficial,,Titular: Libertador Solar 10 SpA,1,2.8,regla grupos_titular.csv,,,
+Libertador Solar 2 SpA,Libertador Solar,nombre,verificado,oficial,,Titular: Libertador Solar 2 SpA,1,2.8,regla grupos_titular.csv,,,
+Libertador Solar 7 SpA,Libertador Solar,nombre,verificado,oficial,,Titular: Libertador Solar 7 SpA,1,2.8,regla grupos_titular.csv,,,
+Solar TI Cuatro SpA,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,2.7,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Solar TI Diez SpA,CVE,socio_acera,no_verificado,inferencia,https://www.cvegroup.com,Socio ACERA: CVE,1,2.7,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Impulso Solar Las Lloysas SpA,Impulso Solar,nombre,verificado,oficial,,Titular: Impulso Solar Las Lloysas SpA,1,2.7,regla grupos_titular.csv,,,
+Cato Solar SpA,SPH,socio_acera,no_verificado,inferencia,https://www.spheraenergy.com,Socio ACERA: Sphera Energy,1,2.6,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+IMPULSO SOLAR EL RESPLANDOR SPA,Impulso Solar,nombre,verificado,oficial,,Titular: IMPULSO SOLAR EL RESPLANDOR SPA,1,2.6,regla grupos_titular.csv,,,
+Parque Solar El Conquistador SpA,,socio_acera,no_verificado,inferencia,https://www.nalarenewables.com,Socio ACERA: Nala Renewables Chile,1,2.5,socio 'Nala Renewables Chile' es proveedor/constructor; dueño sin dato público,,,
+El Agrio Hidro SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,2.5,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Linzor de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Linzor de Verano SpA,1,2.4,regla grupos_titular.csv,,,
+Parque Solar Santa Cruz SpA,Solek,socio_acera,no_verificado,inferencia,https://www.solek.com,Socio ACERA: Solek,1,2.3,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Los Padres Hidro SpA,Grupo Cerro,socio_acera,no_verificado,inferencia,https://grupocerro.com/,Socio ACERA: Grupo Cerro,1,2.2,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+PSF Lomas Coloradas S.A.,PSF,nombre,verificado,oficial,,Titular: PSF Lomas Coloradas S.A.,1,2.0,regla grupos_titular.csv,,,
+PSF Pama S.A.,PSF,nombre,verificado,oficial,,Titular: PSF Pama S.A.,1,2.0,regla grupos_titular.csv,,,
+Parque Solar SpA,Sonnedix,socio_acera,no_verificado,inferencia,https://www.sonnedix.com,Socio ACERA: Sonnedix,1,2.0,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Acotango de Verano SpA,Verano Energy,nombre,verificado,oficial,,Titular: Acotango de Verano SpA,1,1.9,regla grupos_titular.csv,,,
+Energía Eólica Los Olmos SpA,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,1.6,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,
+Tedlar Luna SpA,Tedlar,nombre,verificado,oficial,,Titular: Tedlar Luna SpA,1,1.5,regla grupos_titular.csv,,,
+Tedlar Fobos SpA,Tedlar,nombre,verificado,oficial,,Titular: Tedlar Fobos SpA,1,1.2,regla grupos_titular.csv,,,
+IBEREOLICA ERNC ANTOFAGASTA SPA,Ibereólica,nombre,verificado,oficial,,Titular: IBEREOLICA ERNC ANTOFAGASTA SPA,1,1.2,regla grupos_titular.csv,,,
+ATACAMA SOLAR S. A.,AES Andes,socio_acera,no_verificado,inferencia,https://www.aesandes.com/es,Socio ACERA: AES Chile,1,0.6,socio ACERA vinculado al proyecto; falta fuente de propiedad,,,

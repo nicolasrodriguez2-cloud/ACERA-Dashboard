@@ -65,13 +65,19 @@ def cargar_generadoras(ruta: Path) -> dict[str, dict]:
                 raise ValueError(f"{Path(ruta).name} fila {n}: estado {r['estado']!r} "
                                  f"(válidos: {', '.join(ESTADOS_GENERADORA)})")
             res[normalizar(r["titular"])] = {"grupo": r["grupo"].strip(), "estado": r["estado"].strip(),
-                                            "url": r["fuente_url"].strip()}
+                                            "url": r["fuente_url"].strip(),
+                                            "fuente_publica": r["evidencia"].strip() == "fuente_publica",
+                                            "operador": (r.get("operador") or "").strip(),
+                                            "operador_estado": (r.get("operador_estado") or "").strip()}
     return res
 
 
 def generadora_de(titular: str, reglas, tabla: dict) -> dict | None:
     """Generadora grande detrás del titular: primero por nombre (verificado), luego la tabla."""
+    t = tabla.get(normalizar(titular))
+    if t and t["fuente_publica"]:  # una fuente pública pesa más que el nombre (p. ej. GR ... vendida a otro dueño)
+        return t
     g = grupo_de(titular, reglas)
     if g:
         return {"grupo": g, "estado": "verificado", "url": ""}
-    return tabla.get(normalizar(titular))
+    return t
